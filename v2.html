@@ -1119,6 +1119,22 @@
 
         function detectEntryModeFromUrl() {
             const params = collectAllUrlParams(window.location.href);
+            const isOAuthCallback = params.has("state") && params.has("code");
+
+            // 若剛經歷 liff.login() 跳轉回來，先還原 sessionStorage 暫存參數（5 分鐘內有效）
+            try {
+                const rawSaved = sessionStorage.getItem("youhuo_v2_pending_params");
+                if (rawSaved) {
+                    const saved = JSON.parse(rawSaved);
+                    if (saved && Date.now() - saved.ts < 5 * 60 * 1000) {
+                        if (!params.has("dryRun") && saved.dryRun) params.set("dryRun", "1");
+                        if (!params.has("nfc_token") && saved.nfcToken) params.set("nfc_token", saved.nfcToken);
+                        if (!params.has("mode") && saved.mode) params.set("mode", saved.mode);
+                        if (!isOAuthCallback && !params.has("code") && saved.code) params.set("code", saved.code);
+                    }
+                    sessionStorage.removeItem("youhuo_v2_pending_params");
+                }
+            } catch (_) {}
 
             if (params.get("dryRun") === "1" || params.get("dryRun") === "true") {
                 state.dryRun = true;
@@ -1127,7 +1143,7 @@
 
             const nfcToken = (params.get("nfc_token") || params.get("nfcToken") || "").trim();
             const modeParam = (params.get("mode") || "").trim().toLowerCase();
-            const codeParam = (params.get("code") || params.get("token") || "").trim();
+            const codeParam = isOAuthCallback ? "" : (params.get("code") || params.get("token") || "").trim();
 
             if (nfcToken || modeParam === "nfc") {
                 state.entryMode = "nfc";
@@ -1137,12 +1153,33 @@
                 state.entryMode = "native_qr";
                 state.preloadedCode = codeParam;
                 state.nfcToken = "";
-            } else {
+            } else if (!state.preloadedCode && !state.nfcToken) {
                 state.entryMode = "qr";
-                state.preloadedCode = "";
-                state.nfcToken = "";
             }
             renderModeUI();
+        }
+
+        function stripNonOAuthCodeFromAddressBar() {
+            try {
+                const u = new URL(window.location.href);
+                // LINE OAuth callback 會同時帶 code 與 state；若只有我們自己的 ?code=，先移出網址避免 liff.init() 誤認為 OAuth code
+                if (u.searchParams.has("code") && !u.searchParams.has("state")) {
+                    u.searchParams.delete("code");
+                    window.history.replaceState({}, document.title, u.toString());
+                }
+            } catch (_) {}
+        }
+
+        function savePendingParamsBeforeLogin() {
+            try {
+                sessionStorage.setItem("youhuo_v2_pending_params", JSON.stringify({
+                    ts: Date.now(),
+                    dryRun: state.dryRun,
+                    mode: state.entryMode,
+                    code: state.preloadedCode,
+                    nfcToken: state.nfcToken
+                }));
+            } catch (_) {}
         }
 
         // ─── 相機偏好（解決 LIFF 相機當機痛點） ───
@@ -1730,13 +1767,21 @@
             setInterval(applySmartShiftHint, 30000);
 
             try {
+                // 先清掉非 OAuth 的 ?code=，避免 liff.init() 誤以為是 LINE OAuth 授權碼而報錯
+                stripNonOAuthCodeFromAddressBar();
+
                 await liff.init({ liffId: CONFIG.LIFF_ID });
                 // 再次解析網址，因為 liff.init 可能已完成 liff.state 轉址
                 detectEntryModeFromUrl();
                 initPreferredScanner();
 
                 if (!liff.isLoggedIn()) {
-                    liff.login({ redirectUri: window.location.href });
+                    savePendingParamsBeforeLogin();
+                    try {
+                        liff.login({ redirectUri: window.location.href });
+                    } catch (_) {
+                        liff.login();
+                    }
                     return;
                 }
 
@@ -1762,7 +1807,13 @@
                 console.error("LIFF init error:", err);
                 document.getElementById("user-name").textContent = "身分讀取失敗";
                 document.getElementById("sync-status").textContent = "初始化失敗";
-                showAlert("LINE LIFF 初始化失敗，請關閉視窗後從 LINE 重新開啟。", "error");
+                const errCode = err?.code ? `[${err.code}] ` : "";
+                const errMsg = err?.message || String(err || "未知錯誤");
+                const inClient = typeof liff !== "undefined" && liff.isInClient ? liff.isInClient() : "unknown";
+                showAlert(
+                    `LINE 身分驗證失敗，請關閉視窗後從 LINE 重新開啟。\n\n除錯資訊：${errCode}${errMsg}\ninClient=${inClient}`,
+                    "error"
+                );
             }
         }
 
