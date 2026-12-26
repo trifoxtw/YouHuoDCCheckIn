@@ -339,25 +339,9 @@
             display: inline-block;
         }
 
-        .shift-btn.is-punched::after {
-            content: "✓";
-            position: absolute;
-            top: 6px;
-            right: 8px;
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: var(--success);
-            color: #ffffff;
-            font-size: 11px;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .shift-btn.is-punched.time-suggested::after {
-            top: 14px;
+        .shift-btn.is-punched .shift-sub.punched::before {
+            content: "✓ ";
+            font-weight: 900;
         }
 
         /* 早診樣式 */
@@ -414,26 +398,84 @@
             transform: translateY(-1px);
         }
 
-        /* 主送出按鈕 */
+        /* 主送出按鈕（兩行結構：上行動作、下行醒目班別標註） */
         #submit-btn {
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 8px;
+            gap: 6px;
             width: 100%;
-            min-height: 54px;
+            min-height: 70px;
             margin: 15px 0 0;
-            padding: 13px 18px;
-            font-size: 16.5px;
+            padding: 12px 16px;
+            font-size: 15px;
             font-weight: 800;
             color: #ffffff;
             background: linear-gradient(135deg, var(--line-green) 0%, var(--line-green-dark) 100%);
             border: none;
-            border-radius: 14px;
+            border-radius: 15px;
             cursor: pointer;
             box-shadow: 0 6px 16px rgba(6, 199, 85, 0.28);
             transition: transform 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease;
+            line-height: 1.2;
         }
+
+        #submit-btn.inline-row {
+            flex-direction: row;
+            min-height: 56px;
+            gap: 8px;
+        }
+
+        .submit-action-line {
+            font-size: 14px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.94);
+            letter-spacing: 0.3px;
+        }
+
+        .submit-target-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 4px 18px;
+            border-radius: 999px;
+            font-size: 18px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+            border: 2px solid #ffffff;
+        }
+
+        .submit-target-pill.shift-morning {
+            background: #ffedd5;
+            color: #9a3412;
+            border-color: #fdba74;
+        }
+
+        .submit-target-pill.shift-afternoon {
+            background: #e0f2fe;
+            color: #075985;
+            border-color: #7dd3fc;
+        }
+
+        .submit-target-pill.shift-evening {
+            background: #ede9fe;
+            color: #3730a3;
+            border-color: #a5b4fc;
+        }
+
+        .submit-target-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .submit-target-pill.shift-morning .submit-target-dot { background: #ea580c; }
+        .submit-target-pill.shift-afternoon .submit-target-dot { background: #0284c7; }
+        .submit-target-pill.shift-evening .submit-target-dot { background: #4f46e5; }
 
         #submit-btn.mode-native {
             background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
@@ -1306,38 +1348,56 @@
             renderSubmitButton();
         }
 
+        function getShiftThemeClass(shiftLabel) {
+            if (!shiftLabel) return "shift-morning";
+            if (shiftLabel.startsWith("早診")) return "shift-morning";
+            if (shiftLabel.startsWith("午診")) return "shift-afternoon";
+            return "shift-evening";
+        }
+
         function renderSubmitButton() {
             const btn = document.getElementById("submit-btn");
-            btn.classList.remove("mode-native", "mode-nfc");
+            btn.classList.remove("mode-native", "mode-nfc", "inline-row");
 
             if (!state.liffReady || !state.userId) {
                 btn.disabled = true;
-                btn.innerHTML = '<span class="spinner"></span> 正在驗證 LINE 身分...';
+                btn.classList.add("inline-row");
+                btn.innerHTML = '<span class="spinner"></span><span>正在驗證 LINE 身分...</span>';
                 return;
             }
 
             if (state.isSubmitting) {
                 btn.disabled = true;
-                btn.innerHTML = '<span class="spinner"></span> 驗證並寫入中...';
+                btn.classList.add("inline-row");
+                btn.innerHTML = '<span class="spinner"></span><span>驗證並寫入中...</span>';
                 return;
             }
 
             if (!state.selectedShift) {
                 btn.disabled = true;
+                btn.classList.add("inline-row");
                 btn.textContent = "請先選擇打卡班別";
                 return;
             }
 
             btn.disabled = false;
+            let actionText = "掃描看板 QR 完成打卡";
             if (state.entryMode === "native_qr") {
                 btn.classList.add("mode-native");
-                btn.textContent = `確認送出「${state.selectedShift}」`;
+                actionText = "確認送出打卡";
             } else if (state.entryMode === "nfc") {
                 btn.classList.add("mode-nfc");
-                btn.textContent = `NFC 確認送出「${state.selectedShift}」`;
-            } else {
-                btn.textContent = `掃描看板 QR 完成「${state.selectedShift}」`;
+                actionText = "NFC 感應確認送出";
             }
+
+            const themeCls = getShiftThemeClass(state.selectedShift);
+            btn.innerHTML = `
+                <span class="submit-action-line">${escapeHtml(actionText)}</span>
+                <span class="submit-target-pill ${themeCls}">
+                    <span class="submit-target-dot"></span>
+                    <span>${escapeHtml(state.selectedShift)}</span>
+                </span>
+            `;
         }
 
         function showAlert(msg, type = "error") {
