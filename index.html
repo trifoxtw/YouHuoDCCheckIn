@@ -1,91 +1,272 @@
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-    <title>LINE LIFF QR Code 打卡</title>
+    <title>悠活牙醫診所 — 助理打卡</title>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
-    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <style>
         :root {
-            --bg-page: #f4f6f9;
+            --bg-page: #f3f6f4;
             --card-bg: #ffffff;
             --text-main: #1f2937;
+            --text-sub: #64748b;
+            --border-soft: #e2e8f0;
+            --brand: #2d6a4f;
+            --brand-soft: #edf6f0;
+            --line-green: #06c755;
+            --line-green-dark: #05a948;
 
             /* 早診：琥珀暖橘系 */
             --morning-bg: #fff7ed;
             --morning-border: #fdba74;
             --morning-text: #9a3412;
             --morning-badge: #ea580c;
-            --morning-glow: rgba(234, 88, 12, 0.24);
+            --morning-glow: rgba(234, 88, 12, 0.22);
 
-            /* 午診：青藍系 */
+            /* 午診：清透青藍系 */
             --afternoon-bg: #f0f9ff;
             --afternoon-border: #7dd3fc;
             --afternoon-text: #075985;
             --afternoon-badge: #0284c7;
-            --afternoon-glow: rgba(2, 132, 199, 0.24);
+            --afternoon-glow: rgba(2, 132, 199, 0.22);
 
-            /* 晚診：靛紫系 */
+            /* 晚診：沉穩靛紫系 */
             --evening-bg: #eef2ff;
             --evening-border: #a5b4fc;
             --evening-text: #3730a3;
             --evening-badge: #4f46e5;
-            --evening-glow: rgba(79, 70, 229, 0.24);
+            --evening-glow: rgba(79, 70, 229, 0.22);
+
+            --danger: #dc2626;
+            --danger-bg: #fef2f2;
+            --danger-border: #fecaca;
+            --warn: #b45309;
+            --warn-bg: #fffbeb;
+            --warn-border: #fde68a;
+            --success: #15803d;
+            --success-bg: #f0fdf4;
+            --success-border: #bbf7d0;
         }
 
         * {
             box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
         }
 
         body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", Arial, sans-serif;
-            text-align: center;
-            padding: 12px 14px 20px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", Arial, sans-serif;
             margin: 0;
-            background-color: var(--bg-page);
+            padding: 12px 14px 28px;
+            background: linear-gradient(180deg, #e9f2ec 0%, var(--bg-page) 160px);
             color: var(--text-main);
+            min-height: 100vh;
         }
 
-        #shift-selection {
+        .container {
             max-width: 440px;
             margin: 0 auto;
+        }
+
+        /* 測試模式橫幅（僅在 ?dryRun=1 時顯示） */
+        .dryrun-banner {
+            display: none;
+            margin-bottom: 10px;
+            padding: 8px 12px;
+            border-radius: 12px;
+            background: #f3e8ff;
+            border: 1.5px solid #c084fc;
+            color: #6b21a8;
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        /* 頂部診所與員工資訊卡 */
+        .header-card {
             background: var(--card-bg);
-            border-radius: 16px;
-            padding: 14px 12px 16px;
+            border-radius: 18px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+            border: 1px solid rgba(45, 106, 79, 0.1);
+        }
+
+        .header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .user-block {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: var(--brand-soft);
+            border: 2px solid #b7e4c7;
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: var(--brand);
+            font-weight: 800;
+            overflow: hidden;
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .user-meta {
+            text-align: left;
+            min-width: 0;
+        }
+
+        .clinic-name {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--brand);
+            letter-spacing: 0.3px;
+        }
+
+        .user-name {
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 1px;
+        }
+
+        .clock-block {
+            text-align: right;
+            flex-shrink: 0;
+        }
+
+        .clock-time {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--brand);
+            font-variant-numeric: tabular-nums;
+            line-height: 1.1;
+        }
+
+        .clock-date {
+            font-size: 11px;
+            color: var(--text-sub);
+            margin-top: 2px;
+        }
+
+        .mode-row {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #f1f5f9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .mode-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .mode-pill.native_qr {
+            background: #e0f2fe;
+            color: #0369a1;
+            border: 1px solid #bae6fd;
+        }
+
+        .mode-pill.nfc {
+            background: #ede9fe;
+            color: #5b21b6;
+            border: 1px solid #ddd6fe;
+        }
+
+        .mode-pill.qr {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        .sync-status {
+            font-size: 11.5px;
+            color: var(--text-sub);
+        }
+
+        /* 主打卡卡片 */
+        .main-card {
+            background: var(--card-bg);
+            border-radius: 18px;
+            padding: 16px 14px 18px;
             box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
         }
 
-        h2 {
-            margin: 0 0 10px;
-            font-size: 18px;
-            font-weight: 700;
+        .section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding: 0 2px;
+        }
+
+        .section-head h2 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 800;
             color: var(--text-main);
-            text-align: left;
-            padding-left: 2px;
+        }
+
+        .section-hint {
+            font-size: 12px;
+            color: var(--text-sub);
         }
 
         .shift-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 8px;
+            gap: 9px;
         }
 
         .shift-btn {
+            position: relative;
             display: flex;
             align-items: center;
             justify-content: flex-start;
-            gap: 8px;
+            gap: 9px;
             width: 100%;
-            min-height: 52px;
+            min-height: 60px;
             margin: 0;
-            padding: 8px 10px;
-            font-size: 15px;
-            font-weight: 700;
-            border-radius: 12px;
+            padding: 9px 10px;
+            border-radius: 13px;
             border: 1.5px solid transparent;
             cursor: pointer;
-            transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease, outline 0.16s ease;
+            transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
             text-align: left;
             line-height: 1.2;
         }
@@ -105,20 +286,65 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 26px;
-            height: 26px;
-            border-radius: 8px;
-            font-size: 13px;
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            font-size: 14px;
             font-weight: 800;
             color: #ffffff;
             flex-shrink: 0;
-            transition: transform 0.2s ease, width 0.2s ease, height 0.2s ease, font-size 0.2s ease, box-shadow 0.2s ease;
+            transition: transform 0.18s ease;
+        }
+
+        .shift-text {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            flex: 1;
         }
 
         .shift-label {
             font-size: 15px;
-            font-weight: 700;
+            font-weight: 800;
             white-space: nowrap;
+        }
+
+        .shift-sub {
+            font-size: 11px;
+            margin-top: 2px;
+            font-weight: 700;
+            opacity: 0.85;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .shift-sub.punched {
+            color: var(--success);
+            opacity: 1;
+        }
+
+        .suggest-tag {
+            position: absolute;
+            top: -7px;
+            right: 8px;
+            padding: 1px 6px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 800;
+            color: #ffffff;
+            background: var(--brand);
+            box-shadow: 0 2px 6px rgba(45, 106, 79, 0.25);
+            display: none;
+        }
+
+        .shift-btn.time-suggested .suggest-tag {
+            display: inline-block;
+        }
+
+        .shift-btn.is-punched .shift-sub.punched::before {
+            content: "✓ ";
+            font-weight: 900;
         }
 
         /* 早診樣式 */
@@ -127,8 +353,16 @@
             border-color: var(--morning-border);
             color: var(--morning-text);
         }
-        .shift-morning .shift-icon {
-            background-color: var(--morning-badge);
+        .shift-morning .shift-icon { background-color: var(--morning-badge); }
+        .shift-morning.time-suggested {
+            background-color: #ffedd5;
+            border-color: #ea580c;
+        }
+        .shift-morning.is-selected {
+            border-width: 2.5px;
+            border-color: #9a3412;
+            box-shadow: 0 4px 14px var(--morning-glow);
+            transform: translateY(-1px);
         }
 
         /* 午診樣式 */
@@ -137,8 +371,16 @@
             border-color: var(--afternoon-border);
             color: var(--afternoon-text);
         }
-        .shift-afternoon .shift-icon {
-            background-color: var(--afternoon-badge);
+        .shift-afternoon .shift-icon { background-color: var(--afternoon-badge); }
+        .shift-afternoon.time-suggested {
+            background-color: #e0f2fe;
+            border-color: #0284c7;
+        }
+        .shift-afternoon.is-selected {
+            border-width: 2.5px;
+            border-color: #075985;
+            box-shadow: 0 4px 14px var(--afternoon-glow);
+            transform: translateY(-1px);
         }
 
         /* 晚診樣式 */
@@ -147,349 +389,1115 @@
             border-color: var(--evening-border);
             color: var(--evening-text);
         }
-        .shift-evening .shift-icon {
-            background-color: var(--evening-badge);
-        }
-
-        /* 符合目前時間區段的視覺突顯 */
-        .shift-btn.time-suggested {
-            filter: saturate(1.15);
-        }
-
-        .shift-btn.time-suggested .shift-icon {
-            width: 32px;
-            height: 32px;
-            font-size: 15px;
-            border-radius: 10px;
-            transform: scale(1.06);
-        }
-
-        .shift-morning.time-suggested {
-            background-color: #ffedd5;
-            border-color: #ea580c;
-            box-shadow: 0 3px 10px var(--morning-glow);
-        }
-        .shift-morning.time-suggested .shift-icon {
-            background-color: #c2410c;
-        }
-
-        .shift-afternoon.time-suggested {
-            background-color: #e0f2fe;
-            border-color: #0284c7;
-            box-shadow: 0 3px 10px var(--afternoon-glow);
-        }
-        .shift-afternoon.time-suggested .shift-icon {
-            background-color: #0369a1;
-        }
-
+        .shift-evening .shift-icon { background-color: var(--evening-badge); }
         .shift-evening.time-suggested {
             background-color: #e0e7ff;
             border-color: #4f46e5;
-            box-shadow: 0 3px 10px var(--evening-glow);
         }
-        .shift-evening.time-suggested .shift-icon {
-            background-color: #3730a3;
-        }
-
-        /* 目前已預選的班別狀態 */
-        .shift-btn.is-selected {
-            border-width: 2.5px;
-            transform: translateY(-1px) scale(1.015);
-        }
-
-        .shift-morning.is-selected {
-            border-color: #9a3412;
-            box-shadow: 0 4px 14px var(--morning-glow);
-        }
-
-        .shift-afternoon.is-selected {
-            border-color: #075985;
-            box-shadow: 0 4px 14px var(--afternoon-glow);
-        }
-
         .shift-evening.is-selected {
+            border-width: 2.5px;
             border-color: #3730a3;
             box-shadow: 0 4px 14px var(--evening-glow);
+            transform: translateY(-1px);
         }
 
-        #submit-checkin-btn {
-            display: block;
+        /* 主送出按鈕（兩行結構：上行動作、下行醒目班別標註） */
+        #submit-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
             width: 100%;
-            margin: 14px 0 0;
-            padding: 13px 20px;
-            font-size: 16px;
-            font-weight: 700;
+            min-height: 70px;
+            margin: 15px 0 0;
+            padding: 12px 16px;
+            font-size: 15px;
+            font-weight: 800;
             color: #ffffff;
-            background-color: #06c755;
+            background: linear-gradient(135deg, var(--line-green) 0%, var(--line-green-dark) 100%);
             border: none;
-            border-radius: 12px;
+            border-radius: 15px;
             cursor: pointer;
-            box-shadow: 0 4px 12px rgba(6, 199, 85, 0.25);
-            transition: transform 0.15s ease, opacity 0.15s ease, background-color 0.15s ease;
+            box-shadow: 0 6px 16px rgba(6, 199, 85, 0.28);
+            transition: transform 0.14s ease, opacity 0.14s ease, box-shadow 0.14s ease;
+            line-height: 1.2;
         }
 
-        #submit-checkin-btn:active:not(:disabled) {
+        #submit-btn.inline-row {
+            flex-direction: row;
+            min-height: 56px;
+            gap: 8px;
+        }
+
+        .submit-action-line {
+            font-size: 14px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.94);
+            letter-spacing: 0.3px;
+        }
+
+        .submit-target-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 4px 18px;
+            border-radius: 999px;
+            font-size: 18px;
+            font-weight: 900;
+            letter-spacing: 1px;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
+            border: 2px solid #ffffff;
+        }
+
+        .submit-target-pill.shift-morning {
+            background: #ffedd5;
+            color: #9a3412;
+            border-color: #fdba74;
+        }
+
+        .submit-target-pill.shift-afternoon {
+            background: #e0f2fe;
+            color: #075985;
+            border-color: #7dd3fc;
+        }
+
+        .submit-target-pill.shift-evening {
+            background: #ede9fe;
+            color: #3730a3;
+            border-color: #a5b4fc;
+        }
+
+        .submit-target-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .submit-target-pill.shift-morning .submit-target-dot { background: #ea580c; }
+        .submit-target-pill.shift-afternoon .submit-target-dot { background: #0284c7; }
+        .submit-target-pill.shift-evening .submit-target-dot { background: #4f46e5; }
+
+        #submit-btn.mode-native {
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            box-shadow: 0 6px 16px rgba(2, 132, 199, 0.28);
+        }
+
+        #submit-btn.mode-nfc {
+            background: linear-gradient(135deg, #6d28d9 0%, #5b21b6 100%);
+            box-shadow: 0 6px 16px rgba(109, 40, 217, 0.28);
+        }
+
+        #submit-btn:active:not(:disabled) {
             transform: scale(0.98);
         }
 
-        #submit-checkin-btn:disabled {
+        #submit-btn:disabled {
             opacity: 0.48;
             cursor: not-allowed;
             box-shadow: none;
             transform: none;
         }
 
-        #fallback-box {
+        /* 相機引擎快速切換列（僅在掃QR打卡模式顯示） */
+        .scanner-pref-bar {
             display: none;
-            max-width: 340px;
-            margin: 14px auto 0;
-            padding: 12px;
-            background: var(--card-bg);
-            border: 1px solid #d1d5db;
+            margin-top: 12px;
+            padding: 9px 11px;
             border-radius: 12px;
-            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+            background: #f8fafc;
+            border: 1px solid var(--border-soft);
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
         }
 
-        #fallback-box button {
-            display: block;
-            margin: 10px auto 0;
-            padding: 9px 18px;
-            font-size: 15px;
-            border-radius: 8px;
+        .scanner-pref-label {
+            font-size: 12px;
+            color: var(--text-sub);
+            font-weight: 700;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .scanner-toggle {
+            display: inline-flex;
+            background: #e2e8f0;
+            border-radius: 999px;
+            padding: 2px;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+
+        .scanner-opt {
+            border: none;
+            background: transparent;
+            color: #475569;
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .scanner-opt.active {
+            background: #ffffff;
+            color: var(--brand);
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.12);
+        }
+
+        /* 狀態提示橫幅 */
+        .alert-box {
+            display: none;
+            margin-top: 12px;
+            padding: 11px 13px;
+            border-radius: 12px;
+            font-size: 13.5px;
+            font-weight: 700;
+            line-height: 1.5;
+            text-align: left;
+            white-space: pre-line;
+        }
+
+        .alert-box.error {
+            background: var(--danger-bg);
+            border: 1px solid var(--danger-border);
+            color: var(--danger);
+        }
+
+        .alert-box.warn {
+            background: var(--warn-bg);
+            border: 1px solid var(--warn-border);
+            color: var(--warn);
+        }
+
+        .alert-box.info {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1d4ed8;
+        }
+
+        /* 網頁相機掃描區 */
+        #scanner-card {
+            display: none;
+            margin-top: 12px;
+            padding: 14px;
+            background: var(--card-bg);
+            border-radius: 18px;
+            border: 1.5px solid #86efac;
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+            text-align: center;
+        }
+
+        .scanner-title {
+            margin: 0 0 8px;
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--brand);
+        }
+
+        #qr-reader {
+            width: 100%;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #0f172a;
+        }
+
+        .scanner-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .btn-secondary {
+            flex: 1;
+            padding: 10px 14px;
+            font-size: 14px;
+            font-weight: 700;
+            border-radius: 10px;
             border: 1px solid #cbd5e1;
             background: #f8fafc;
-            color: #1e293b;
+            color: #334155;
             cursor: pointer;
         }
 
-        #fallback-box button:disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
+        /* 今日打卡紀錄卡 */
+        .today-card {
+            margin-top: 12px;
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 13px 15px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
         }
 
-        #qr-fallback-reader {
-            width: 100%;
+        .today-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
         }
 
-        #result {
-            margin-top: 16px;
-            font-weight: bold;
-            white-space: pre-line;
-            line-height: 1.6;
-            font-size: 15px;
+        .today-title {
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--text-sub);
         }
 
-        #complete-btn {
-            display: none;
-            margin: 18px auto 0;
-            padding: 12px 28px;
-            font-size: 16px;
-            font-weight: bold;
-            background-color: #06c755;
-            color: #ffffff;
+        .today-refresh {
             border: none;
-            border-radius: 10px;
+            background: none;
+            color: var(--brand);
+            font-size: 12px;
+            font-weight: 700;
             cursor: pointer;
+            padding: 2px 6px;
+        }
+
+        .today-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .today-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 7px 10px;
+            border-radius: 10px;
+            background: #f8fafc;
+            font-size: 13px;
+        }
+
+        .today-item-left {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-weight: 700;
+        }
+
+        .today-item-time {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+            font-weight: 800;
+            color: var(--brand);
+        }
+
+        .today-empty {
+            font-size: 12.5px;
+            color: #94a3b8;
+            text-align: center;
+            padding: 6px 0;
+        }
+
+        /* 打卡成功畫面 */
+        #success-card {
+            display: none;
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 26px 18px 22px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+            text-align: center;
+        }
+
+        .success-circle {
+            width: 68px;
+            height: 68px;
+            border-radius: 50%;
+            background: var(--success-bg);
+            border: 3px solid var(--success-border);
+            color: var(--success);
+            font-size: 34px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 14px;
+        }
+
+        .success-title {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--success);
+        }
+
+        .success-detail {
+            margin: 16px 0;
+            padding: 14px;
+            border-radius: 14px;
+            background: #f8fafc;
+            border: 1px solid var(--border-soft);
+            text-align: left;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .detail-label {
+            color: var(--text-sub);
+            font-weight: 600;
+        }
+
+        .detail-val {
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .countdown-text {
+            font-size: 13px;
+            color: var(--text-sub);
+            margin: 12px 0 14px;
+        }
+
+        .success-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-primary-close {
+            flex: 1.4;
+            padding: 13px 16px;
+            font-size: 15px;
+            font-weight: 800;
+            border: none;
+            border-radius: 12px;
+            background: var(--line-green);
+            color: #ffffff;
+            cursor: pointer;
+        }
+
+        .btn-stay {
+            flex: 1;
+            padding: 13px 12px;
+            font-size: 14px;
+            font-weight: 700;
+            border: 1.5px solid var(--border-soft);
+            border-radius: 12px;
+            background: #ffffff;
+            color: var(--text-sub);
+            cursor: pointer;
+        }
+
+        /* 重複打卡確認彈窗 */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.5);
+            backdrop-filter: blur(3px);
+            z-index: 999;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+        }
+
+        .modal-card {
+            width: 100%;
+            max-width: 350px;
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 20px 18px 18px;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+            text-align: center;
+        }
+
+        .modal-icon {
+            font-size: 36px;
+            margin-bottom: 6px;
+        }
+
+        .modal-title {
+            margin: 0 0 8px;
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .modal-msg {
+            margin: 0 0 18px;
+            font-size: 14px;
+            color: var(--text-sub);
+            line-height: 1.6;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 11px 12px;
+            border-radius: 11px;
+            font-size: 14.5px;
+            font-weight: 800;
+            cursor: pointer;
+            border: none;
+        }
+
+        .modal-btn.cancel {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
+        .modal-btn.confirm {
+            background: #ea580c;
+            color: #ffffff;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2.5px solid rgba(255, 255, 255, 0.35);
+            border-top-color: #ffffff;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
         }
     </style>
 </head>
 <body>
-    <div id="shift-selection">
-        <h2>選擇班別進行打卡</h2>
-        <div class="shift-grid">
-            <button type="button" class="shift-btn shift-morning" data-shift="早診上班" onclick="selectShift('早診上班')">
-                <span class="shift-icon">早</span>
-                <span class="shift-label">早診上班</span>
-            </button>
-            <button type="button" class="shift-btn shift-morning" data-shift="早診下班" onclick="selectShift('早診下班')">
-                <span class="shift-icon">早</span>
-                <span class="shift-label">早診下班</span>
-            </button>
-
-            <button type="button" class="shift-btn shift-afternoon" data-shift="午診上班" onclick="selectShift('午診上班')">
-                <span class="shift-icon">午</span>
-                <span class="shift-label">午診上班</span>
-            </button>
-            <button type="button" class="shift-btn shift-afternoon" data-shift="午診下班" onclick="selectShift('午診下班')">
-                <span class="shift-icon">午</span>
-                <span class="shift-label">午診下班</span>
-            </button>
-
-            <button type="button" class="shift-btn shift-evening" data-shift="晚診上班" onclick="selectShift('晚診上班')">
-                <span class="shift-icon">晚</span>
-                <span class="shift-label">晚診上班</span>
-            </button>
-            <button type="button" class="shift-btn shift-evening" data-shift="晚診下班" onclick="selectShift('晚診下班')">
-                <span class="shift-icon">晚</span>
-                <span class="shift-label">晚診下班</span>
-            </button>
+    <div class="container">
+        <div id="dryrun-banner" class="dryrun-banner">
+            🧪 安全試跑模式（僅測試驗證，不會寫入真實打卡表單）
         </div>
-        <button id="submit-checkin-btn" type="button" onclick="submitSelectedShift()">掃描完成打卡</button>
+
+        <!-- 頂部員工與時間卡 -->
+        <div class="header-card">
+            <div class="header-top">
+                <div class="user-block">
+                    <div id="user-avatar" class="avatar">🦷</div>
+                    <div class="user-meta">
+                        <div class="clinic-name">悠活牙醫診所</div>
+                        <div id="user-name" class="user-name">正在讀取 LINE 身分...</div>
+                    </div>
+                </div>
+                <div class="clock-block">
+                    <div id="clock-time" class="clock-time">--:--:--</div>
+                    <div id="clock-date" class="clock-date">載入中</div>
+                </div>
+            </div>
+            <div class="mode-row">
+                <span id="mode-pill" class="mode-pill qr">💬 掃QR打卡模式</span>
+                <span id="sync-status" class="sync-status">連線中...</span>
+            </div>
+        </div>
+
+        <!-- 主班別選擇與打卡卡 -->
+        <div id="main-card" class="main-card">
+            <div class="section-head">
+                <h2>選擇班別</h2>
+                <span id="section-hint" class="section-hint">已依時間自動推薦</span>
+            </div>
+
+            <div class="shift-grid">
+                <button type="button" class="shift-btn shift-morning" data-shift="早診上班" onclick="selectShift('早診上班')">
+                    <span class="suggest-tag">推薦</span>
+                    <span class="shift-icon">早</span>
+                    <span class="shift-text">
+                        <span class="shift-label">早診上班</span>
+                        <span class="shift-sub" data-sub="早診上班">尚未打卡</span>
+                    </span>
+                </button>
+                <button type="button" class="shift-btn shift-morning" data-shift="早診下班" onclick="selectShift('早診下班')">
+                    <span class="suggest-tag">推薦</span>
+                    <span class="shift-icon">早</span>
+                    <span class="shift-text">
+                        <span class="shift-label">早診下班</span>
+                        <span class="shift-sub" data-sub="早診下班">尚未打卡</span>
+                    </span>
+                </button>
+
+                <button type="button" class="shift-btn shift-afternoon" data-shift="午診上班" onclick="selectShift('午診上班')">
+                    <span class="suggest-tag">推薦</span>
+                    <span class="shift-icon">午</span>
+                    <span class="shift-text">
+                        <span class="shift-label">午診上班</span>
+                        <span class="shift-sub" data-sub="午診上班">尚未打卡</span>
+                    </span>
+                </button>
+                <button type="button" class="shift-btn shift-afternoon" data-shift="午診下班" onclick="selectShift('午診下班')">
+                    <span class="suggest-tag">推薦</span>
+                    <span class="shift-icon">午</span>
+                    <span class="shift-text">
+                        <span class="shift-label">午診下班</span>
+                        <span class="shift-sub" data-sub="午診下班">尚未打卡</span>
+                    </span>
+                </button>
+
+                <button type="button" class="shift-btn shift-evening" data-shift="晚診上班" onclick="selectShift('晚診上班')">
+                    <span class="suggest-tag">推薦</span>
+                    <span class="shift-icon">晚</span>
+                    <span class="shift-text">
+                        <span class="shift-label">晚診上班</span>
+                        <span class="shift-sub" data-sub="晚診上班">尚未打卡</span>
+                    </span>
+                </button>
+                <button type="button" class="shift-btn shift-evening" data-shift="晚診下班" onclick="selectShift('晚診下班')">
+                    <span class="suggest-tag">推薦</span>
+                    <span class="shift-icon">晚</span>
+                    <span class="shift-text">
+                        <span class="shift-label">晚診下班</span>
+                        <span class="shift-sub" data-sub="晚診下班">尚未打卡</span>
+                    </span>
+                </button>
+            </div>
+
+            <button id="submit-btn" type="button" disabled onclick="handleSubmitClick()">
+                正在驗證 LINE 身分...
+            </button>
+
+            <!-- 相機引擎切換（僅在掃QR打卡模式顯示） -->
+            <div id="scanner-pref-bar" class="scanner-pref-bar">
+                <span class="scanner-pref-label">掃碼相機</span>
+                <div class="scanner-toggle">
+                    <button id="pref-web" type="button" class="scanner-opt" onclick="setPreferredScanner('web')">📷 網頁相機</button>
+                    <button id="pref-liff" type="button" class="scanner-opt" onclick="setPreferredScanner('liff')">💬 LINE相機</button>
+                </div>
+            </div>
+
+            <div id="alert-box" class="alert-box"></div>
+        </div>
+
+        <!-- 網頁備援 / 快速相機掃描區 -->
+        <div id="scanner-card">
+            <p id="scanner-title" class="scanner-title">📷 請對準看板任一尺寸 QR Code</p>
+            <div id="qr-reader"></div>
+            <div class="scanner-actions">
+                <button type="button" class="btn-secondary" onclick="cancelWebScanner()">取消掃描</button>
+            </div>
+        </div>
+
+        <!-- 打卡成功卡 -->
+        <div id="success-card">
+            <div class="success-circle">✓</div>
+            <h2 id="success-title" class="success-title">打卡成功！</h2>
+            <div class="success-detail">
+                <div class="detail-row">
+                    <span class="detail-label">打卡人員</span>
+                    <span id="res-name" class="detail-val">--</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">打卡班別</span>
+                    <span id="res-shift" class="detail-val">--</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">伺服器時間</span>
+                    <span id="res-time" class="detail-val">--</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">驗證方式</span>
+                    <span id="res-method" class="detail-val">--</span>
+                </div>
+                <div class="detail-row">
+                    <span class="detail-label">表單同步</span>
+                    <span id="res-sync" class="detail-val">--</span>
+                </div>
+            </div>
+            <div id="countdown-text" class="countdown-text">視窗將於 8 秒後自動關閉</div>
+            <div class="success-actions">
+                <button type="button" class="btn-stay" onclick="returnToMainView()">查看今日紀錄</button>
+                <button type="button" class="btn-primary-close" onclick="closeCheckInWindow()">完成並關閉</button>
+            </div>
+        </div>
+
+        <!-- 今日已打卡紀錄 -->
+        <div id="today-card" class="today-card">
+            <div class="today-header">
+                <span class="today-title">📋 今日已打卡紀錄</span>
+                <button type="button" class="today-refresh" onclick="fetchTodayStatus(true)">↻ 重新整理</button>
+            </div>
+            <div id="today-list" class="today-list">
+                <div class="today-empty">讀取中...</div>
+            </div>
+        </div>
     </div>
 
-    <div id="fallback-box">
-        <p style="margin-top: 0; font-size: 14px;">原生掃碼逾時或異常，已改用備援相機掃描：</p>
-        <div id="qr-fallback-reader"></div>
-        <button type="button" onclick="cancelFallbackScanner()">取消備援掃描</button>
+    <!-- 重複打卡確認 Modal -->
+    <div id="dup-modal" class="modal-backdrop">
+        <div class="modal-card">
+            <div class="modal-icon">⚠️</div>
+            <h3 class="modal-title">今天已打過此班別</h3>
+            <p id="dup-modal-msg" class="modal-msg"></p>
+            <div class="modal-actions">
+                <button type="button" class="modal-btn cancel" onclick="closeDupModal()">取消</button>
+                <button type="button" class="modal-btn confirm" onclick="confirmForcePunch()">確定補打</button>
+            </div>
+        </div>
     </div>
-
-    <div id="result"></div>
-    <button id="complete-btn" type="button" onclick="finishAndCloseWindow()">完成打卡</button>
 
     <script>
-        let userId = '';
-        let preloadedCode = '';
-        let html5QrCode = null;
-        let isFallbackRunning = false;
-        let closeTimer = null;
-        let activeIframe = null;
-        let completedShift = '';
-        let completedTime = '';
-        let selectedShift = '';
-        let hasManualSelection = false;
+        const CONFIG = {
+            LIFF_ID: "2008064558-DLpEARY3",
+            CLINIC_ID: "f983b4b6-3351-4d14-a18b-ac6401e4b8a8",
+            API_URL: "https://bjjiqglihidcjbgzpxmc.supabase.co/functions/v1/checkin-v2",
+            LIFF_SCAN_TIMEOUT_MS: 3500,
+            AUTO_CLOSE_SECONDS: 8,
+            PREF_STORAGE_KEY: "youhuo_preferred_scanner_v2"
+        };
 
-        function getTaipeiTotalMinutes() {
+        const VALID_SHIFTS = [
+            "早診上班", "早診下班",
+            "午診上班", "午診下班",
+            "晚診上班", "晚診下班"
+        ];
+
+        const state = {
+            userId: "",
+            displayName: "",
+            pictureUrl: "",
+            liffReady: false,
+            entryMode: "qr",         // "native_qr" | "nfc" | "qr"
+            preloadedCode: "",
+            nfcToken: "",
+            dryRun: false,
+            selectedShift: "",
+            hasManualSelection: false,
+            todayLogs: [],
+            punchedMap: {},          // shiftLabel -> latest timeFormatted (HH:mm)
+            isSubmitting: false,
+            preferredScanner: "liff", // "web" | "liff"
+            html5QrCode: null,
+            isWebScannerRunning: false,
+            pendingForcePayload: null,
+            closeTimer: null
+        };
+
+        // ─── 時間與台北時區工具 ───
+        function getTaipeiParts() {
             const now = new Date();
-            const parts = new Intl.DateTimeFormat('en-GB', {
-                timeZone: 'Asia/Taipei',
-                hour: '2-digit',
-                minute: '2-digit',
+            const parts = new Intl.DateTimeFormat("en-GB", {
+                timeZone: "Asia/Taipei",
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit",
+                weekday: "short",
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit",
                 hour12: false
             }).formatToParts(now);
 
-            const hour = Number(parts.find(p => p.type === 'hour')?.value ?? 0);
-            const minute = Number(parts.find(p => p.type === 'minute')?.value ?? 0);
-            return hour * 60 + minute;
+            const get = (type) => parts.find((p) => p.type === type)?.value || "00";
+            const hour = Number(get("hour"));
+            const minute = Number(get("minute"));
+            return {
+                year: get("year"),
+                month: get("month"),
+                day: get("day"),
+                hour,
+                minute,
+                second: get("second"),
+                totalMinutes: hour * 60 + minute,
+                timeStr: `${get("hour")}:${get("minute")}:${get("second")}`,
+                dateStr: now.toLocaleDateString("zh-TW", {
+                    timeZone: "Asia/Taipei",
+                    month: "numeric",
+                    day: "numeric",
+                    weekday: "short"
+                })
+            };
         }
 
-        function detectSuggestedShift(totalMinutes) {
-            if (totalMinutes >= 7 * 60 && totalMinutes <= 11 * 60) {
-                return '早診上班';
-            }
-            if (totalMinutes >= 11 * 60 + 30 && totalMinutes <= 13 * 60) {
-                return '早診下班';
-            }
-            if (totalMinutes >= 13 * 60 + 30 && totalMinutes <= 15 * 60 + 30) {
-                return '午診上班';
-            }
-            if (totalMinutes >= 17 * 60 && totalMinutes <= 18 * 60) {
-                return '午診下班';
-            }
-            if (totalMinutes >= 18 * 60 && totalMinutes <= 19 * 60 + 30) {
-                return '晚診上班';
-            }
-            if (totalMinutes >= 21 * 60 && totalMinutes <= 22 * 60 + 30) {
-                return '晚診下班';
-            }
-            return '';
+        function updateClock() {
+            const t = getTaipeiParts();
+            document.getElementById("clock-time").textContent = t.timeStr;
+            document.getElementById("clock-date").textContent = t.dateStr;
         }
 
-        function renderShiftSelectionState() {
-            document.querySelectorAll('.shift-btn').forEach((btn) => {
-                const shiftName = btn.getAttribute('data-shift');
-                btn.classList.toggle('is-selected', shiftName === selectedShift);
-            });
-        }
+        // ─── 網址參數解析（同時相容一般 query 與 LIFF liff.state） ───
+        function collectAllUrlParams(rawUrl) {
+            const result = new URLSearchParams();
+            try {
+                const parsed = new URL(rawUrl);
+                parsed.searchParams.forEach((v, k) => result.set(k, v));
 
-        function selectShift(shift) {
-            selectedShift = shift;
-            hasManualSelection = true;
-            document.getElementById('result').innerText = '';
-            renderShiftSelectionState();
-        }
-
-        function applyTimeVisualHint() {
-            const totalMinutes = getTaipeiTotalMinutes();
-            const suggestedShift = detectSuggestedShift(totalMinutes);
-
-            document.querySelectorAll('.shift-btn').forEach((btn) => {
-                const shiftName = btn.getAttribute('data-shift');
-                btn.classList.toggle('time-suggested', Boolean(suggestedShift && shiftName === suggestedShift));
-            });
-
-            if (!hasManualSelection && suggestedShift && !selectedShift) {
-                selectedShift = suggestedShift;
-            }
-            renderShiftSelectionState();
+                const liffState = parsed.searchParams.get("liff.state");
+                if (liffState) {
+                    try {
+                        const decoded = decodeURIComponent(liffState);
+                        const qIdx = decoded.indexOf("?");
+                        const queryPart = qIdx >= 0 ? decoded.slice(qIdx + 1) : (decoded.includes("=") ? decoded.replace(/^\?/, "") : "");
+                        if (queryPart) {
+                            const sp = new URLSearchParams(queryPart);
+                            sp.forEach((v, k) => {
+                                if (!result.has(k)) result.set(k, v);
+                            });
+                        }
+                    } catch (_) {}
+                }
+            } catch (_) {}
+            return result;
         }
 
         function extractCodeFromInput(rawValue) {
-            if (!rawValue) return '';
+            if (!rawValue) return "";
             const trimmed = String(rawValue).trim();
+            if (!trimmed) return "";
 
-            try {
-                const parsedUrl = new URL(trimmed);
-                const directCode = parsedUrl.searchParams.get('code') || parsedUrl.searchParams.get('token');
-                if (directCode) {
-                    return directCode.trim();
-                }
-
-                const liffState = parsedUrl.searchParams.get('liff.state');
-                if (liffState) {
-                    const decodedState = decodeURIComponent(liffState);
-                    const queryPart = decodedState.includes('?')
-                        ? decodedState.split('?')[1]
-                        : decodedState.replace(/^\?/, '');
-                    const stateParams = new URLSearchParams(queryPart);
-                    const stateCode = stateParams.get('code') || stateParams.get('token');
-                    if (stateCode) {
-                        return stateCode.trim();
-                    }
-                }
-            } catch (e) {
-                // 非完整 URL，改以字串規則解析
+            if (/^[a-z][a-z0-9+.-]*:/i.test(trimmed)) {
+                const params = collectAllUrlParams(trimmed);
+                const code = params.get("code") || params.get("token");
+                if (code) return code.trim();
+                return trimmed;
             }
 
             const match = trimmed.match(/[?&](?:code|token)=([^&#]+)/i);
             if (match && match[1]) {
-                return decodeURIComponent(match[1]).trim();
+                try {
+                    return decodeURIComponent(match[1]).trim();
+                } catch (_) {
+                    return match[1].trim();
+                }
             }
-
             return trimmed;
         }
 
-        function checkUrlPreloadedCode() {
-            const extracted = extractCodeFromInput(window.location.href);
-            if (extracted && extracted !== window.location.href.trim()) {
-                preloadedCode = extracted;
-                console.log('網址自帶密鑰:', preloadedCode);
-            }
-        }
+        function detectEntryModeFromUrl() {
+            const params = collectAllUrlParams(window.location.href);
+            const isOAuthCallback = params.has("state") && params.has("code");
 
-        async function initializeLIFF() {
-            applyTimeVisualHint();
-            setInterval(applyTimeVisualHint, 30000);
-            checkUrlPreloadedCode();
-
+            // 若剛經歷 liff.login() 跳轉回來，先還原 sessionStorage 暫存參數（5 分鐘內有效）
             try {
-                await liff.init({ liffId: '2008064558-DLpEARY3' });
-                checkUrlPreloadedCode();
-                if (!liff.isLoggedIn()) {
-                    liff.login();
-                } else {
-                    const profile = await liff.getProfile();
-                    userId = profile.userId;
-                    console.log('User ID:', userId);
+                const rawSaved = sessionStorage.getItem("youhuo_v2_pending_params");
+                if (rawSaved) {
+                    const saved = JSON.parse(rawSaved);
+                    if (saved && Date.now() - saved.ts < 5 * 60 * 1000) {
+                        if (!params.has("dryRun") && saved.dryRun) params.set("dryRun", "1");
+                        if (!params.has("nfc_token") && saved.nfcToken) params.set("nfc_token", saved.nfcToken);
+                        if (!params.has("mode") && saved.mode) params.set("mode", saved.mode);
+                        if (!isOAuthCallback && !params.has("code") && saved.code) params.set("code", saved.code);
+                    }
+                    sessionStorage.removeItem("youhuo_v2_pending_params");
                 }
-            } catch (error) {
-                console.error('LIFF 初始化失敗:', error);
-                document.getElementById('result').innerText = 'LIFF 初始化失敗，請稍後再試。';
+            } catch (_) {}
+
+            if (params.get("dryRun") === "1" || params.get("dryRun") === "true") {
+                state.dryRun = true;
+                document.getElementById("dryrun-banner").style.display = "block";
+            }
+
+            const nfcToken = (params.get("nfc_token") || params.get("nfcToken") || "").trim();
+            const modeParam = (params.get("mode") || "").trim().toLowerCase();
+            const codeParam = isOAuthCallback ? "" : (params.get("code") || params.get("token") || "").trim();
+
+            if (nfcToken || modeParam === "nfc") {
+                state.entryMode = "nfc";
+                state.nfcToken = nfcToken;
+                state.preloadedCode = "";
+            } else if (codeParam) {
+                state.entryMode = "native_qr";
+                state.preloadedCode = codeParam;
+                state.nfcToken = "";
+            } else if (!state.preloadedCode && !state.nfcToken) {
+                state.entryMode = "qr";
+            }
+            renderModeUI();
+        }
+
+        function stripNonOAuthCodeFromAddressBar() {
+            try {
+                const u = new URL(window.location.href);
+                // LINE OAuth callback 會同時帶 code 與 state；若只有我們自己的 ?code=，先移出網址避免 liff.init() 誤認為 OAuth code
+                if (u.searchParams.has("code") && !u.searchParams.has("state")) {
+                    u.searchParams.delete("code");
+                    window.history.replaceState({}, document.title, u.toString());
+                }
+            } catch (_) {}
+        }
+
+        function savePendingParamsBeforeLogin() {
+            try {
+                sessionStorage.setItem("youhuo_v2_pending_params", JSON.stringify({
+                    ts: Date.now(),
+                    dryRun: state.dryRun,
+                    mode: state.entryMode,
+                    code: state.preloadedCode,
+                    nfcToken: state.nfcToken
+                }));
+            } catch (_) {}
+        }
+
+        // ─── 相機偏好（解決 LIFF 相機當機痛點） ───
+        function initPreferredScanner() {
+            const saved = localStorage.getItem(CONFIG.PREF_STORAGE_KEY);
+            if (saved === "web" || saved === "liff") {
+                state.preferredScanner = saved;
+            } else {
+                const inLine = typeof liff !== "undefined" && liff.isInClient && liff.isInClient();
+                state.preferredScanner = inLine ? "liff" : "web";
+            }
+            renderScannerPrefUI();
+        }
+
+        function setPreferredScanner(pref, silent = false) {
+            state.preferredScanner = pref === "web" ? "web" : "liff";
+            try {
+                localStorage.setItem(CONFIG.PREF_STORAGE_KEY, state.preferredScanner);
+            } catch (_) {}
+            renderScannerPrefUI();
+            if (!silent) {
+                showAlert(
+                    state.preferredScanner === "web"
+                        ? "已切換為「網頁快速相機」，之後掃碼會直接秒開，不再等 LINE 相機。"
+                        : "已切換為「LINE 相機」（若逾時仍會自動切網頁相機）。",
+                    "info"
+                );
             }
         }
 
-        function setButtonsDisabled(disabled) {
-            document.querySelectorAll('#shift-selection button, #fallback-box button').forEach(btn => {
-                btn.disabled = disabled;
+        function renderScannerPrefUI() {
+            const bar = document.getElementById("scanner-pref-bar");
+            bar.style.display = state.entryMode === "qr" ? "flex" : "none";
+            document.getElementById("pref-web").classList.toggle("active", state.preferredScanner === "web");
+            document.getElementById("pref-liff").classList.toggle("active", state.preferredScanner === "liff");
+        }
+
+        // ─── 智慧推薦班別（結合今日已打紀錄 + 全天候無空窗時間段） ───
+        function computeSuggestedShift() {
+            const { totalMinutes } = getTaipeiParts();
+            const punched = state.punchedMap;
+
+            // 1. 若剛打過上班卡且還沒打該診下班，優先推薦對應下班
+            if (punched["早診上班"] && !punched["早診下班"] && totalMinutes >= 9 * 60 + 30 && totalMinutes <= 14 * 60) {
+                return "早診下班";
+            }
+            if (punched["午診上班"] && !punched["午診下班"] && totalMinutes >= 14 * 60 + 30 && totalMinutes <= 19 * 60) {
+                return "午診下班";
+            }
+            if (punched["晚診上班"] && !punched["晚診下班"] && totalMinutes >= 19 * 60 + 30) {
+                return "晚診下班";
+            }
+
+            // 2. 全天候無空窗連續時段
+            if (totalMinutes < 11 * 60 + 15) return "早診上班";
+            if (totalMinutes < 13 * 60 + 20) return "早診下班";
+            if (totalMinutes < 16 * 60 + 30) return "午診上班";
+            if (totalMinutes < 18 * 60 + 5)  return "午診下班";
+            if (totalMinutes < 20 * 60 + 30) return "晚診上班";
+            return "晚診下班";
+        }
+
+        function applySmartShiftHint() {
+            const suggested = computeSuggestedShift();
+            document.querySelectorAll(".shift-btn").forEach((btn) => {
+                const s = btn.getAttribute("data-shift");
+                btn.classList.toggle("time-suggested", s === suggested);
+            });
+
+            if (!state.hasManualSelection) {
+                state.selectedShift = suggested;
+            }
+            renderShiftButtons();
+            renderSubmitButton();
+        }
+
+        function selectShift(shift) {
+            if (state.isSubmitting) return;
+            state.selectedShift = shift;
+            state.hasManualSelection = true;
+            hideAlert();
+            renderShiftButtons();
+            renderSubmitButton();
+        }
+
+        function renderShiftButtons() {
+            document.querySelectorAll(".shift-btn").forEach((btn) => {
+                const s = btn.getAttribute("data-shift");
+                const punchedTime = state.punchedMap[s];
+                btn.classList.toggle("is-selected", s === state.selectedShift);
+                btn.classList.toggle("is-punched", Boolean(punchedTime));
+                btn.disabled = state.isSubmitting;
+
+                const subEl = btn.querySelector(`[data-sub="${s}"]`);
+                if (subEl) {
+                    if (punchedTime) {
+                        subEl.textContent = punchedTime;
+                        subEl.classList.add("punched");
+                    } else {
+                        subEl.textContent = "尚未打卡";
+                        subEl.classList.remove("punched");
+                    }
+                }
             });
         }
 
-        function scanWithTimeout(timeoutMs = 5000) {
+        function renderModeUI() {
+            const pill = document.getElementById("mode-pill");
+            pill.className = `mode-pill ${state.entryMode}`;
+
+            if (state.entryMode === "native_qr") {
+                pill.textContent = "📱 相機app 已帶入驗證碼";
+            } else if (state.entryMode === "nfc") {
+                pill.textContent = "📡 NFC 嗶扣感應模式";
+            } else {
+                pill.textContent = "💬 掃QR打卡模式";
+            }
+
+            renderScannerPrefUI();
+            renderSubmitButton();
+        }
+
+        function getShiftThemeClass(shiftLabel) {
+            if (!shiftLabel) return "shift-morning";
+            if (shiftLabel.startsWith("早診")) return "shift-morning";
+            if (shiftLabel.startsWith("午診")) return "shift-afternoon";
+            return "shift-evening";
+        }
+
+        function renderSubmitButton() {
+            const btn = document.getElementById("submit-btn");
+            btn.classList.remove("mode-native", "mode-nfc", "inline-row");
+
+            if (!state.liffReady || !state.userId) {
+                btn.disabled = true;
+                btn.classList.add("inline-row");
+                btn.innerHTML = '<span class="spinner"></span><span>正在驗證 LINE 身分...</span>';
+                return;
+            }
+
+            if (state.isSubmitting) {
+                btn.disabled = true;
+                btn.classList.add("inline-row");
+                btn.innerHTML = '<span class="spinner"></span><span>驗證並寫入中...</span>';
+                return;
+            }
+
+            if (!state.selectedShift) {
+                btn.disabled = true;
+                btn.classList.add("inline-row");
+                btn.textContent = "請先選擇打卡班別";
+                return;
+            }
+
+            btn.disabled = false;
+            let actionText = "掃描看板 QR 完成打卡";
+            if (state.entryMode === "native_qr") {
+                btn.classList.add("mode-native");
+                actionText = "確認送出打卡";
+            } else if (state.entryMode === "nfc") {
+                btn.classList.add("mode-nfc");
+                actionText = "NFC 感應確認送出";
+            }
+
+            const themeCls = getShiftThemeClass(state.selectedShift);
+            btn.innerHTML = `
+                <span class="submit-action-line">${escapeHtml(actionText)}</span>
+                <span class="submit-target-pill ${themeCls}">
+                    <span class="submit-target-dot"></span>
+                    <span>${escapeHtml(state.selectedShift)}</span>
+                </span>
+            `;
+        }
+
+        function showAlert(msg, type = "error") {
+            const box = document.getElementById("alert-box");
+            box.textContent = msg;
+            box.className = `alert-box ${type}`;
+            box.style.display = "block";
+        }
+
+        function hideAlert() {
+            const box = document.getElementById("alert-box");
+            box.style.display = "none";
+            box.textContent = "";
+        }
+
+        // ─── 今日紀錄讀取與顯示 ───
+        function rebuildTodayLogsUI(logs) {
+            state.todayLogs = Array.isArray(logs) ? logs : [];
+            state.punchedMap = {};
+            for (const item of state.todayLogs) {
+                if (item.shiftLabel && item.timeFormatted) {
+                    state.punchedMap[item.shiftLabel] = item.timeFormatted.slice(0, 5);
+                }
+            }
+
+            const listEl = document.getElementById("today-list");
+            if (state.todayLogs.length === 0) {
+                listEl.innerHTML = '<div class="today-empty">今天還沒有打卡紀錄</div>';
+            } else {
+                listEl.innerHTML = state.todayLogs.map((item) => {
+                    const icon = item.verifyMethod === "nfc" ? "📡" : "📷";
+                    return `
+                        <div class="today-item">
+                            <span class="today-item-left">${icon} ${escapeHtml(item.shiftLabel)}</span>
+                            <span class="today-item-time">${escapeHtml(item.timeFormatted)}</span>
+                        </div>
+                    `;
+                }).join("");
+            }
+
+            applySmartShiftHint();
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        async function fetchTodayStatus(manual = false) {
+            if (!state.userId) return;
+            const statusEl = document.getElementById("sync-status");
+            statusEl.textContent = manual ? "更新中..." : "同步今日紀錄...";
+
+            try {
+                const resp = await fetch(CONFIG.API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        action: "status",
+                        clinicId: CONFIG.CLINIC_ID,
+                        userId: state.userId
+                    })
+                });
+                const data = await resp.json();
+                if (!resp.ok || !data.success) {
+                    throw new Error(data.error || "查詢失敗");
+                }
+
+                if (data.fullName) {
+                    state.displayName = data.fullName;
+                    document.getElementById("user-name").textContent = state.displayName;
+                }
+                rebuildTodayLogsUI(data.todayLogs || []);
+                statusEl.textContent = `✓ 已同步 (${(data.serverTimeFormatted || "").slice(0, 5)})`;
+            } catch (err) {
+                console.warn("status sync failed:", err);
+                statusEl.textContent = "離線檢視";
+                document.getElementById("today-list").innerHTML =
+                    '<div class="today-empty">暫時無法讀取今日紀錄，打卡時仍會連線驗證</div>';
+            }
+        }
+
+        // ─── 相機掃描（LINE 原生相機 + 網頁快速相機） ───
+        function scanWithLiffTimeout(timeoutMs) {
             return new Promise((resolve, reject) => {
+                if (typeof liff === "undefined" || !liff.scanCodeV2) {
+                    reject(new Error("LIFF_SCAN_UNAVAILABLE"));
+                    return;
+                }
                 let settled = false;
                 const timer = setTimeout(() => {
                     if (!settled) {
                         settled = true;
-                        reject(new Error('LIFF_SCAN_TIMEOUT'));
+                        reject(new Error("LIFF_SCAN_TIMEOUT"));
                     }
                 }, timeoutMs);
 
@@ -498,7 +1506,7 @@
                         if (!settled) {
                             settled = true;
                             clearTimeout(timer);
-                            resolve(res);
+                            resolve(res?.value || "");
                         }
                     })
                     .catch((err) => {
@@ -511,185 +1519,372 @@
             });
         }
 
-        function startFallbackScanner() {
+        function startWebScanner(titleText) {
             return new Promise(async (resolve, reject) => {
                 if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    reject(new Error('此裝置不支援網頁相機串流'));
+                    reject(new Error("此裝置瀏覽器不支援網頁相機，請改用手機「相機app」直接掃描看板上方藍色 QR Code。"));
                     return;
                 }
 
-                const box = document.getElementById('fallback-box');
-                box.style.display = 'block';
-                html5QrCode = new Html5Qrcode('qr-fallback-reader');
-                isFallbackRunning = true;
+                const card = document.getElementById("scanner-card");
+                document.getElementById("scanner-title").textContent = titleText || "📷 請對準看板任一尺寸 QR Code";
+                card.style.display = "block";
+                card.scrollIntoView({ behavior: "smooth", block: "center" });
+
+                state.html5QrCode = new Html5Qrcode("qr-reader");
+                state.isWebScannerRunning = true;
 
                 try {
-                    await html5QrCode.start(
-                        { facingMode: 'environment' },
-                        { fps: 10, qrbox: { width: 220, height: 220 } },
+                    await state.html5QrCode.start(
+                        { facingMode: "environment" },
+                        { fps: 12, qrbox: { width: 230, height: 230 } },
                         async (decodedText) => {
-                            await stopFallbackScanner();
+                            await stopWebScanner();
                             resolve(decodedText);
                         },
                         () => {}
                     );
                 } catch (err) {
-                    await stopFallbackScanner();
-                    reject(err);
+                    await stopWebScanner();
+                    reject(new Error("無法開啟相機，請確認已允許相機權限，或改用手機「相機app」直接掃描。"));
                 }
             });
         }
 
-        async function stopFallbackScanner() {
-            const box = document.getElementById('fallback-box');
-            if (html5QrCode && isFallbackRunning) {
+        async function stopWebScanner() {
+            const card = document.getElementById("scanner-card");
+            if (state.html5QrCode && state.isWebScannerRunning) {
                 try {
-                    await html5QrCode.stop();
-                    await html5QrCode.clear();
-                } catch (e) {
-                    console.warn('停止備援相機時發生提示:', e);
-                }
+                    await state.html5QrCode.stop();
+                    await state.html5QrCode.clear();
+                } catch (_) {}
             }
-            isFallbackRunning = false;
-            box.style.display = 'none';
+            state.isWebScannerRunning = false;
+            card.style.display = "none";
         }
 
-        async function cancelFallbackScanner() {
-            await stopFallbackScanner();
-            setButtonsDisabled(false);
-            document.getElementById('result').innerText = '已取消掃描，請重試。';
+        async function cancelWebScanner() {
+            await stopWebScanner();
+            state.isSubmitting = false;
+            renderShiftButtons();
+            renderSubmitButton();
+            showAlert("已取消掃描，隨時可以重新點擊打卡。", "info");
         }
 
-        function finishAndCloseWindow() {
-            if (closeTimer) {
-                clearInterval(closeTimer);
-                closeTimer = null;
-            }
-            if (activeIframe && activeIframe.parentNode) {
-                activeIframe.parentNode.removeChild(activeIframe);
-                activeIframe = null;
-            }
+        // ─── 核心送出流程（真驗證 + 雙寫確認） ───
+        async function handleSubmitClick() {
+            if (state.isSubmitting) return;
+            hideAlert();
 
-            if (typeof liff !== 'undefined' && liff.isInClient()) {
-                liff.closeWindow();
-            } else {
-                window.close();
-                document.body.innerHTML = `
-                    <div style="margin-top: 60px; font-family: Arial, sans-serif; text-align: center; padding: 20px;">
-                        <h2>打卡已完成</h2>
-                        <p>打卡診次：${completedShift}</p>
-                        <p>打卡時間：${completedTime}</p>
-                        <p style="color: #666; margin-top: 20px;">資料已送出，您現在可以直接關閉此網頁分頁。</p>
-                    </div>
-                `;
-            }
-        }
-
-        function renderCountdownText(secondsLeft) {
-            document.getElementById('result').innerText =
-                `打卡成功\n打卡診次：${completedShift}\n打卡時間：${completedTime}\n\n視窗將於 ${secondsLeft} 秒後自動關閉`;
-        }
-
-        function submitForm(shift, qrContent) {
-            const formUrl = 'https://docs.google.com/forms/d/e/1FAIpQLSfkXPk4mjvH78PNfsXduF8DPg3vf3fmgIfNJXtCR5aIZR69QQ/formResponse';
-            const prefilledUrl = `${formUrl}?=usp=pp_url&entry.1366094180=${encodeURIComponent(shift)}&entry.538125100=${encodeURIComponent(userId)}&entry.1841717274=${encodeURIComponent(qrContent)}`;
-
-            const iframe = document.createElement('iframe');
-            iframe.style.display = 'none';
-            document.body.appendChild(iframe);
-            activeIframe = iframe;
-
-            let hasStartedCountdown = false;
-
-            function startCloseCountdown() {
-                if (hasStartedCountdown) return;
-                hasStartedCountdown = true;
-
-                completedShift = shift;
-                completedTime = new Date().toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' });
-
-                document.getElementById('shift-selection').style.display = 'none';
-                document.getElementById('fallback-box').style.display = 'none';
-                document.getElementById('complete-btn').style.display = 'inline-block';
-
-                let secondsLeft = 10;
-                renderCountdownText(secondsLeft);
-
-                closeTimer = setInterval(() => {
-                    secondsLeft -= 1;
-                    if (secondsLeft > 0) {
-                        renderCountdownText(secondsLeft);
-                    } else {
-                        finishAndCloseWindow();
-                    }
-                }, 1000);
-            }
-
-            iframe.onload = () => {
-                startCloseCountdown();
-            };
-
-            const fallbackTimer = setTimeout(() => {
-                startCloseCountdown();
-            }, 1500);
-
-            iframe.addEventListener('load', () => clearTimeout(fallbackTimer), { once: true });
-            iframe.src = prefilledUrl;
-        }
-
-        async function submitSelectedShift() {
-            if (!selectedShift) {
-                document.getElementById('result').innerText = '請先選擇一個班別。';
+            if (!state.liffReady || !state.userId) {
+                showAlert("尚未取得 LINE 員工身分，請稍候 1 秒再試。", "warn");
                 return;
             }
-            await checkIn(selectedShift);
+            if (!state.selectedShift || !VALID_SHIFTS.includes(state.selectedShift)) {
+                showAlert("請先選擇一個打卡班別。", "warn");
+                return;
+            }
+
+            if (state.entryMode === "nfc") {
+                if (!state.nfcToken) {
+                    showAlert("未偵測到 NFC 嗶扣驗證碼，請重新靠近櫃台 NFC 嗶扣感應。", "error");
+                    return;
+                }
+                await sendCheckInRequest({
+                    mode: "nfc",
+                    nfcToken: state.nfcToken,
+                    shiftLabel: state.selectedShift,
+                    force: false
+                });
+                return;
+            }
+
+            if (state.entryMode === "native_qr" && state.preloadedCode) {
+                await sendCheckInRequest({
+                    mode: "native_qr",
+                    qrCode: state.preloadedCode,
+                    shiftLabel: state.selectedShift,
+                    force: false
+                });
+                return;
+            }
+
+            // mode === "qr"：需要掃描看板 QR Code
+            state.isSubmitting = true;
+            renderShiftButtons();
+            renderSubmitButton();
+
+            let rawScanned = "";
+            try {
+                const useWebDirectly = state.preferredScanner === "web" || !(typeof liff !== "undefined" && liff.isInClient && liff.isInClient());
+
+                if (useWebDirectly) {
+                    rawScanned = await startWebScanner("📷 網頁快速相機：請對準看板 QR Code");
+                } else {
+                    try {
+                        rawScanned = await scanWithLiffTimeout(CONFIG.LIFF_SCAN_TIMEOUT_MS);
+                    } catch (liffErr) {
+                        console.warn("LIFF scan failed/timeout, falling back to web camera:", liffErr);
+                        // 記住此手機改用網頁快速相機，下次不用再等 3.5 秒！
+                        setPreferredScanner("web", true);
+                        rawScanned = await startWebScanner("📷 LINE 相機無回應，已自動切換為網頁快速相機");
+                    }
+                }
+
+                const cleanCode = extractCodeFromInput(rawScanned);
+                if (!cleanCode) {
+                    throw new Error("未讀取到有效的 QR Code 內容，請重新掃描。");
+                }
+
+                state.isSubmitting = false;
+                await sendCheckInRequest({
+                    mode: "qr",
+                    qrCode: cleanCode,
+                    shiftLabel: state.selectedShift,
+                    force: false
+                });
+            } catch (err) {
+                await stopWebScanner();
+                state.isSubmitting = false;
+                renderShiftButtons();
+                renderSubmitButton();
+                if (err && err.message) {
+                    showAlert(err.message, "error");
+                }
+            }
         }
 
-        async function checkIn(shift) {
+        async function sendCheckInRequest(payload) {
+            state.isSubmitting = true;
+            renderShiftButtons();
+            renderSubmitButton();
+            hideAlert();
+
             try {
-                if (!liff.isLoggedIn()) {
-                    liff.login();
+                const resp = await fetch(CONFIG.API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        action: "submit",
+                        clinicId: CONFIG.CLINIC_ID,
+                        userId: state.userId,
+                        shiftLabel: payload.shiftLabel,
+                        mode: payload.mode,
+                        qrCode: payload.qrCode || undefined,
+                        nfcToken: payload.nfcToken || undefined,
+                        force: Boolean(payload.force),
+                        dryRun: state.dryRun
+                    })
+                });
+
+                const data = await resp.json();
+
+                // 1. 同日已打過 → 彈出親切確認視窗（不必重掃！）
+                if (resp.status === 409 && data.code === "ALREADY_PUNCHED") {
+                    state.isSubmitting = false;
+                    renderShiftButtons();
+                    renderSubmitButton();
+                    openDupModal(data.error || `今天已打過「${payload.shiftLabel}」，確定要補打一次嗎？`, payload);
                     return;
                 }
 
-                setButtonsDisabled(true);
-                await stopFallbackScanner();
-                let rawScannedValue = '';
+                // 2. 60 秒內重複手抖攔截
+                if (resp.status === 429 && data.code === "COOLDOWN") {
+                    state.isSubmitting = false;
+                    renderShiftButtons();
+                    renderSubmitButton();
+                    showAlert(`⏱ ${data.error || "剛剛已打過此班別，請勿重複點擊。"}`, "warn");
+                    return;
+                }
 
-                if (preloadedCode) {
-                    rawScannedValue = preloadedCode;
-                    preloadedCode = '';
-                    console.log('使用網址自帶密鑰:', rawScannedValue);
-                } else {
-                    try {
-                        const result = await scanWithTimeout(5000);
-                        rawScannedValue = result.value;
-                        console.log('原生掃碼原始內容:', rawScannedValue);
-                    } catch (primaryError) {
-                        console.warn('原生掃碼逾時或失敗，改用備援掃描:', primaryError);
-                        document.getElementById('result').innerText = '正在改用備援相機掃描...';
-                        rawScannedValue = await startFallbackScanner();
-                        console.log('備援掃碼原始內容:', rawScannedValue);
+                // 3. 驗證失敗（掃錯條碼、過期 QR、無效 NFC）
+                if (!resp.ok || !data.success) {
+                    state.isSubmitting = false;
+                    // 若是網址帶入的過期 QR，清除 preloadedCode 並切換成可重新掃描模式
+                    if (payload.mode === "native_qr" && data.code === "QR_INVALID") {
+                        state.preloadedCode = "";
+                        state.entryMode = "qr";
+                        renderModeUI();
                     }
+                    renderShiftButtons();
+                    renderSubmitButton();
+                    showAlert(`❌ ${data.error || "打卡驗證失敗，請重試。"}`, "error");
+                    return;
                 }
 
-                const qrContent = extractCodeFromInput(rawScannedValue);
-                console.log('最終送出密鑰:', qrContent);
-
-                if (!qrContent) {
-                    throw new Error('未取得有效 QR Code 內容');
+                // 4. 真正驗證並寫入成功！
+                state.isSubmitting = false;
+                if (Array.isArray(data.todayLogs)) {
+                    rebuildTodayLogsUI(data.todayLogs);
                 }
-
-                submitForm(shift, qrContent);
-            } catch (error) {
-                console.error('QR Code 掃描失敗:', error);
-                await stopFallbackScanner();
-                setButtonsDisabled(false);
-                document.getElementById('result').innerText = 'QR Code 掃描失敗，請重試。';
+                showSuccessScreen(data);
+            } catch (err) {
+                console.error("submit error:", err);
+                state.isSubmitting = false;
+                renderShiftButtons();
+                renderSubmitButton();
+                showAlert("❌ 網路連線失敗，資料尚未寫入！請確認網路後再按一次。", "error");
             }
         }
 
-        initializeLIFF();
+        // ─── 重複打卡確認 Modal ───
+        function openDupModal(msg, payload) {
+            state.pendingForcePayload = payload;
+            document.getElementById("dup-modal-msg").textContent = msg;
+            document.getElementById("dup-modal").style.display = "flex";
+        }
+
+        function closeDupModal() {
+            state.pendingForcePayload = null;
+            document.getElementById("dup-modal").style.display = "none";
+        }
+
+        async function confirmForcePunch() {
+            const payload = state.pendingForcePayload;
+            closeDupModal();
+            if (!payload) return;
+            await sendCheckInRequest({ ...payload, force: true });
+        }
+
+        // ─── 成功畫面與倒數關閉 ───
+        function showSuccessScreen(data) {
+            document.getElementById("main-card").style.display = "none";
+            document.getElementById("scanner-card").style.display = "none";
+
+            const card = document.getElementById("success-card");
+            card.style.display = "block";
+
+            document.getElementById("success-title").textContent = data.dryRun
+                ? "驗證成功（安全試跑）"
+                : "打卡成功！";
+
+            document.getElementById("res-name").textContent = state.displayName || state.userId;
+            document.getElementById("res-shift").textContent = data.shiftLabel || state.selectedShift;
+            document.getElementById("res-time").textContent = `${data.serverDate || ""} ${data.serverTimeFormatted || ""}`.trim();
+
+            const methodLabelMap = {
+                native_qr: "📱 手機相機app QR",
+                qr: "💬 掃QR打卡",
+                nfc: "📡 NFC 嗶扣感應"
+            };
+            document.getElementById("res-method").textContent = methodLabelMap[data.mode] || data.verifyMethod || "QR";
+
+            const syncEl = document.getElementById("res-sync");
+            if (data.dryRun) {
+                syncEl.textContent = "🧪 未寫入（試跑模式）";
+                syncEl.style.color = "#6b21a8";
+            } else if (data.googleFormSynced) {
+                syncEl.textContent = "✓ 資料庫＋試算表已同步";
+                syncEl.style.color = "#15803d";
+            } else {
+                syncEl.textContent = "✓ 資料庫已寫入（試算表待補）";
+                syncEl.style.color = "#b45309";
+            }
+
+            startAutoCloseCountdown();
+        }
+
+        function stopAutoCloseCountdown() {
+            if (state.closeTimer) {
+                clearInterval(state.closeTimer);
+                state.closeTimer = null;
+            }
+        }
+
+        function startAutoCloseCountdown() {
+            stopAutoCloseCountdown();
+            let left = CONFIG.AUTO_CLOSE_SECONDS;
+            const textEl = document.getElementById("countdown-text");
+            textEl.textContent = `視窗將於 ${left} 秒後自動關閉`;
+
+            state.closeTimer = setInterval(() => {
+                left -= 1;
+                if (left > 0) {
+                    textEl.textContent = `視窗將於 ${left} 秒後自動關閉`;
+                } else {
+                    closeCheckInWindow();
+                }
+            }, 1000);
+        }
+
+        function returnToMainView() {
+            stopAutoCloseCountdown();
+            document.getElementById("success-card").style.display = "none";
+            document.getElementById("main-card").style.display = "block";
+            state.hasManualSelection = false;
+            applySmartShiftHint();
+        }
+
+        function closeCheckInWindow() {
+            stopAutoCloseCountdown();
+            if (typeof liff !== "undefined" && liff.isInClient && liff.isInClient()) {
+                liff.closeWindow();
+            } else {
+                window.close();
+                document.getElementById("countdown-text").textContent = "資料已確實寫入，您現在可以直接關閉此網頁分頁。";
+            }
+        }
+
+        // ─── 初始化 ───
+        async function initApp() {
+            updateClock();
+            setInterval(updateClock, 1000);
+            detectEntryModeFromUrl();
+            applySmartShiftHint();
+            setInterval(applySmartShiftHint, 30000);
+
+            try {
+                // 先清掉非 OAuth 的 ?code=，避免 liff.init() 誤以為是 LINE OAuth 授權碼而報錯
+                stripNonOAuthCodeFromAddressBar();
+
+                await liff.init({ liffId: CONFIG.LIFF_ID });
+                // 再次解析網址，因為 liff.init 可能已完成 liff.state 轉址
+                detectEntryModeFromUrl();
+                initPreferredScanner();
+
+                if (!liff.isLoggedIn()) {
+                    savePendingParamsBeforeLogin();
+                    try {
+                        liff.login({ redirectUri: window.location.href });
+                    } catch (_) {
+                        liff.login();
+                    }
+                    return;
+                }
+
+                const profile = await liff.getProfile();
+                state.userId = (profile.userId || "").trim();
+                state.displayName = profile.displayName || "診所助理";
+                state.pictureUrl = profile.pictureUrl || "";
+                state.liffReady = true;
+
+                document.getElementById("user-name").textContent = state.displayName;
+                if (state.pictureUrl) {
+                    const avatarEl = document.getElementById("user-avatar");
+                    avatarEl.innerHTML = "";
+                    const img = document.createElement("img");
+                    img.src = state.pictureUrl;
+                    img.alt = state.displayName;
+                    avatarEl.appendChild(img);
+                }
+
+                renderSubmitButton();
+                await fetchTodayStatus(false);
+            } catch (err) {
+                console.error("LIFF init error:", err);
+                document.getElementById("user-name").textContent = "身分讀取失敗";
+                document.getElementById("sync-status").textContent = "初始化失敗";
+                const errCode = err?.code ? `[${err.code}] ` : "";
+                const errMsg = err?.message || String(err || "未知錯誤");
+                const inClient = typeof liff !== "undefined" && liff.isInClient ? liff.isInClient() : "unknown";
+                showAlert(
+                    `LINE 身分驗證失敗，請關閉視窗後從 LINE 重新開啟。\n\n除錯資訊：${errCode}${errMsg}\ninClient=${inClient}`,
+                    "error"
+                );
+            }
+        }
+
+        initApp();
     </script>
 </body>
 </html>
