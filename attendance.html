@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <title>悠活牙醫診所 — 我的打卡紀錄</title>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="referrer" content="no-referrer">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    <style>
+        :root {
+            --bg-page: #f3f6f4;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-sub: #64748b;
+            --text-muted: #94a3b8;
+            --border-soft: #e2e8f0;
+            --divider: #f1f5f9;
+
+            --brand: #2d6a4f;
+            --brand-dark: #1b4332;
+            --brand-mid: #40916c;
+            --brand-soft: #edf6f0;
+            --brand-border: #b7e4c7;
+
+            --line-green: #06c755;
+            --line-green-dark: #05a948;
+
+            --morning-bg: #fff7ed;
+            --morning-fg: #c2410c;
+            --morning-badge: #ea580c;
+
+            --afternoon-bg: #f0f9ff;
+            --afternoon-fg: #0369a1;
+            --afternoon-badge: #0284c7;
+
+            --evening-bg: #eef2ff;
+            --evening-fg: #3730a3;
+            --evening-badge: #4f46e5;
+
+            --warn-text: #92400e;
+            --warn-bg: #fffbeb;
+            --warn-border: #fde68a;
+
+            --err-text: #b91c1c;
+            --err-bg: #fef2f2;
+            --err-border: #fecaca;
+
+            --preview-text: #6b21a8;
+            --preview-bg: #f3e8ff;
+            --preview-border: #c084fc;
+
+            --radius-card: 18px;
+            --shadow-card: 0 4px 16px rgba(15, 23, 42, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", Arial, sans-serif;
+            margin: 0;
+            padding: 12px 14px calc(32px + env(safe-area-inset-bottom));
+            background: linear-gradient(180deg, #e7f1ea 0%, var(--bg-page) 190px);
+            color: var(--text-main);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 440px;
+            margin: 0 auto;
+        }
+
+        .dryrun-banner {
+            display: none;
+            margin-bottom: 10px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: var(--preview-bg);
+            border: 1.5px solid var(--preview-border);
+            color: var(--preview-text);
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+            line-height: 1.45;
+        }
+        .dryrun-banner small {
+            display: block;
+            margin-top: 2px;
+            font-weight: 500;
+        }
+
+        .nav-tabs {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-bottom: 12px;
+            padding: 4px;
+            background: rgba(255, 255, 255, 0.78);
+            border: 1px solid var(--border-soft);
+            border-radius: 14px;
+        }
+        .nav-tab {
+            text-align: center;
+            text-decoration: none;
+            padding: 9px 10px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-sub);
+            transition: all 0.15s ease;
+        }
+        .nav-tab.active {
+            background: var(--brand);
+            color: #ffffff;
+            box-shadow: 0 3px 10px rgba(45, 106, 79, 0.25);
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius-card);
+            box-shadow: var(--shadow-card);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+
+        .profile-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: var(--brand-soft);
+            border: 2px solid var(--brand-border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--brand);
+            flex-shrink: 0;
+        }
+        .profile-info {
+            min-width: 0;
+            flex: 1;
+        }
+        .clinic-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--brand);
+            margin-bottom: 2px;
+        }
+        .user-name {
+            font-size: 19px;
+            font-weight: 800;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .readonly-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 4px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            background: var(--brand-soft);
+            color: var(--brand);
+            border: 1px solid var(--brand-border);
+        }
+
+        .month-bar {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+            margin-bottom: 12px;
+            scrollbar-width: none;
+        }
+        .month-bar::-webkit-scrollbar { display: none; }
+        .month-pill {
+            flex: 0 0 auto;
+            border: 1px solid var(--border-soft);
+            background: #ffffff;
+            color: var(--text-sub);
+            border-radius: 999px;
+            padding: 7px 14px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            font-variant-numeric: tabular-nums;
+            transition: all 0.15s ease;
+        }
+        .month-pill.active {
+            background: var(--brand);
+            border-color: var(--brand);
+            color: #ffffff;
+            box-shadow: 0 3px 8px rgba(45, 106, 79, 0.25);
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .kpi-box {
+            background: #ffffff;
+            border: 1px solid var(--border-soft);
+            border-radius: 14px;
+            padding: 12px 8px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+        }
+        .kpi-val {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--brand-dark);
+            font-variant-numeric: tabular-nums;
+            line-height: 1.2;
+        }
+        .kpi-label {
+            font-size: 11px;
+            color: var(--text-sub);
+            margin-top: 3px;
+            font-weight: 600;
+        }
+
+        .day-card {
+            background: #ffffff;
+            border: 1px solid var(--border-soft);
+            border-radius: 16px;
+            padding: 14px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        }
+        .day-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--divider);
+            margin-bottom: 10px;
+        }
+        .day-date {
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--text-main);
+            font-variant-numeric: tabular-nums;
+        }
+        .day-weekday {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-sub);
+            margin-left: 6px;
+        }
+        .day-count {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--brand);
+            background: var(--brand-soft);
+            border: 1px solid var(--brand-border);
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+        .day-warn {
+            margin-bottom: 8px;
+            padding: 6px 10px;
+            border-radius: 10px;
+            background: var(--warn-bg);
+            border: 1px solid var(--warn-border);
+            color: var(--warn-text);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .punch-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 10px;
+            border-radius: 12px;
+            margin-bottom: 6px;
+        }
+        .punch-row:last-child { margin-bottom: 0; }
+        .punch-row.morning { background: var(--morning-bg); color: var(--morning-fg); }
+        .punch-row.afternoon { background: var(--afternoon-bg); color: var(--afternoon-fg); }
+        .punch-row.evening { background: var(--evening-bg); color: var(--evening-fg); }
+
+        .punch-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+        .shift-dot {
+            width: 24px;
+            height: 24px;
+            border-radius: 7px;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .morning .shift-dot { background: var(--morning-badge); }
+        .afternoon .shift-dot { background: var(--afternoon-badge); }
+        .evening .shift-dot { background: var(--evening-badge); }
+
+        .shift-name {
+            font-size: 14px;
+            font-weight: 700;
+        }
+        .method-tag {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.78);
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            color: var(--text-sub);
+            margin-left: 4px;
+        }
+        .punch-time {
+            font-size: 15px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.3px;
+        }
+
+        .state-box {
+            text-align: center;
+            padding: 36px 20px;
+        }
+        .state-icon {
+            font-size: 40px;
+            margin-bottom: 10px;
+        }
+        .state-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text-main);
+            margin-bottom: 6px;
+        }
+        .state-desc {
+            font-size: 13px;
+            color: var(--text-sub);
+            line-height: 1.55;
+            margin-bottom: 16px;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border: none;
+            border-radius: 12px;
+            padding: 11px 20px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            background: var(--line-green);
+            color: #ffffff;
+        }
+        .btn.secondary {
+            background: var(--brand);
+        }
+
+        .spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid var(--brand-border);
+            border-top-color: var(--brand);
+            border-radius: 50%;
+            margin: 0 auto 12px;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .footer-note {
+            text-align: center;
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 16px;
+            line-height: 1.5;
+        }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="dryRunBanner" class="dryrun-banner">
+            🧪 範例試閱模式（非真實打卡資料）
+            <small>未連線後端資料庫，僅供檢視手機版面效果</small>
+        </div>
+
+        <nav class="nav-tabs" aria-label="個人查詢選單">
+            <a class="nav-tab active" id="navAttendance" href="./attendance.html">📋 我的打卡紀錄</a>
+            <a class="nav-tab" id="navPayslips" href="./payslips.html">💰 我的薪資條</a>
+        </nav>
+
+        <section class="card" id="profileCard">
+            <div class="profile-row">
+                <div id="avatarBox" class="avatar">醫</div>
+                <div class="profile-info">
+                    <div id="clinicName" class="clinic-label">悠活牙醫診所</div>
+                    <div id="userName" class="user-name">載入身份中…</div>
+                    <div class="readonly-badge">🔒 個人唯讀打卡紀錄</div>
+                </div>
+            </div>
+        </section>
+
+        <div id="monthBar" class="month-bar hidden"></div>
+
+        <div id="kpiGrid" class="kpi-grid hidden">
+            <div class="kpi-box">
+                <div id="kpiDays" class="kpi-val">0</div>
+                <div class="kpi-label">出勤天數</div>
+            </div>
+            <div class="kpi-box">
+                <div id="kpiPunches" class="kpi-val">0</div>
+                <div class="kpi-label">打卡筆數</div>
+            </div>
+            <div class="kpi-box">
+                <div id="kpiMethods" class="kpi-val">0 / 0</div>
+                <div class="kpi-label">QR / NFC</div>
+            </div>
+        </div>
+
+        <div id="loadingBox" class="card state-box">
+            <div class="spinner"></div>
+            <div class="state-title">正在驗證 LINE 身份並載入打卡紀錄…</div>
+            <div class="state-desc">系統僅顯示您本人的紀錄，請稍候</div>
+        </div>
+
+        <div id="errorBox" class="card state-box hidden">
+            <div class="state-icon">⚠️</div>
+            <div id="errorTitle" class="state-title">無法載入打卡紀錄</div>
+            <div id="errorDesc" class="state-desc"></div>
+            <button id="retryBtn" class="btn" type="button">重新載入</button>
+        </div>
+
+        <div id="emptyBox" class="card state-box hidden">
+            <div class="state-icon">📭</div>
+            <div class="state-title">本月尚無打卡紀錄</div>
+            <div class="state-desc">可點選上方月份切換檢視其他月份，或於診所掃碼／感應打卡後再回來確認。</div>
+        </div>
+
+        <div id="daysContainer"></div>
+
+        <div class="footer-note">
+            若發現漏打卡或班別誤按，請於結薪前向診所主管回報修正。<br>
+            本頁資料經 LINE 身份憑證加密驗證，僅供本人唯讀檢視。
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            const LIFF_ID = "2008064558-DLpEARY3";
+            const API_URL = "https://bjjiqglihidcjbgzpxmc.supabase.co/functions/v1/attendance-history-v1";
+            const params = new URLSearchParams(window.location.search);
+            const isDryRun = params.get("dryRun") === "1";
+
+            let currentIdToken = "";
+            let currentMonth = params.get("month") || "";
+
+            const el = (id) => document.getElementById(id);
+
+            function setVisible(node, show) {
+                node.classList.toggle("hidden", !show);
+            }
+
+            if (isDryRun) {
+                el("dryRunBanner").style.display = "block";
+                el("navAttendance").href = "./attendance.html?dryRun=1";
+                el("navPayslips").href = "./payslips.html?dryRun=1";
+            }
+
+            function getShiftVisual(shift) {
+                if (shift === "morning") return { cls: "morning", char: "早" };
+                if (shift === "afternoon") return { cls: "afternoon", char: "午" };
+                return { cls: "evening", char: "晚" };
+            }
+
+            function renderAvatar(name, pictureUrl) {
+                const box = el("avatarBox");
+                box.textContent = "";
+                if (pictureUrl && /^https:\/\//i.test(pictureUrl)) {
+                    const img = document.createElement("img");
+                    img.src = pictureUrl;
+                    img.alt = name || "頭像";
+                    img.className = "avatar";
+                    img.style.padding = "0";
+                    img.onerror = function () {
+                        box.textContent = (name || "醫").slice(0, 1);
+                    };
+                    box.replaceWith(img);
+                    img.id = "avatarBox";
+                } else {
+                    box.textContent = (name || "醫").slice(0, 1);
+                }
+            }
+
+            function renderMonths(months, activeMonth) {
+                const bar = el("monthBar");
+                bar.textContent = "";
+                if (!Array.isArray(months) || months.length === 0) {
+                    setVisible(bar, false);
+                    return;
+                }
+                months.forEach((ym) => {
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "month-pill" + (ym === activeMonth ? " active" : "");
+                    btn.textContent = ym.replace("-", " 年 ") + " 月";
+                    btn.addEventListener("click", () => {
+                        if (ym === currentMonth) return;
+                        currentMonth = ym;
+                        loadHistory(ym);
+                    });
+                    bar.appendChild(btn);
+                });
+                setVisible(bar, true);
+            }
+
+            function renderDays(days) {
+                const container = el("daysContainer");
+                container.textContent = "";
+
+                if (!Array.isArray(days) || days.length === 0) {
+                    setVisible(el("emptyBox"), true);
+                    return;
+                }
+                setVisible(el("emptyBox"), false);
+
+                days.forEach((day) => {
+                    const card = document.createElement("div");
+                    card.className = "day-card";
+
+                    const header = document.createElement("div");
+                    header.className = "day-header";
+
+                    const left = document.createElement("div");
+                    const dSpan = document.createElement("span");
+                    dSpan.className = "day-date";
+                    dSpan.textContent = day.date;
+                    const wSpan = document.createElement("span");
+                    wSpan.className = "day-weekday";
+                    wSpan.textContent = day.weekday ? `（週${day.weekday}）` : "";
+                    left.appendChild(dSpan);
+                    left.appendChild(wSpan);
+
+                    const countBadge = document.createElement("span");
+                    countBadge.className = "day-count";
+                    countBadge.textContent = `${day.punches.length} 筆`;
+
+                    header.appendChild(left);
+                    header.appendChild(countBadge);
+                    card.appendChild(header);
+
+                    if (day.punches.length === 1) {
+                        const warn = document.createElement("div");
+                        warn.className = "day-warn";
+                        warn.textContent = "⚠ 當日僅有 1 筆打卡，請留意是否漏打上班或下班卡。";
+                        card.appendChild(warn);
+                    }
+
+                    day.punches.forEach((p) => {
+                        const vis = getShiftVisual(p.shift);
+                        const row = document.createElement("div");
+                        row.className = `punch-row ${vis.cls}`;
+
+                        const pLeft = document.createElement("div");
+                        pLeft.className = "punch-left";
+
+                        const dot = document.createElement("span");
+                        dot.className = "shift-dot";
+                        dot.textContent = vis.char;
+
+                        const nameWrap = document.createElement("div");
+                        const sName = document.createElement("span");
+                        sName.className = "shift-name";
+                        sName.textContent = p.shiftLabel || `${p.shift}:${p.type}`;
+                        nameWrap.appendChild(sName);
+
+                        const tag = document.createElement("span");
+                        tag.className = "method-tag";
+                        tag.textContent = p.verifyMethod === "nfc" ? "NFC" : (p.isLegacyImport ? "歷史匯入" : "QR");
+                        nameWrap.appendChild(tag);
+
+                        pLeft.appendChild(dot);
+                        pLeft.appendChild(nameWrap);
+
+                        const timeEl = document.createElement("div");
+                        timeEl.className = "punch-time";
+                        timeEl.textContent = p.time;
+
+                        row.appendChild(pLeft);
+                        row.appendChild(timeEl);
+                        card.appendChild(row);
+                    });
+
+                    container.appendChild(card);
+                });
+            }
+
+            function renderPayload(data) {
+                if (data.clinicName) el("clinicName").textContent = data.clinicName;
+                if (data.lineDisplayName) el("userName").textContent = data.lineDisplayName;
+                currentMonth = data.month;
+
+                renderMonths(data.availableMonths, data.month);
+
+                const s = data.summary || { totalPunches: 0, workedDays: 0, qrCount: 0, nfcCount: 0 };
+                el("kpiDays").textContent = String(s.workedDays);
+                el("kpiPunches").textContent = String(s.totalPunches);
+                el("kpiMethods").textContent = `${s.qrCount} / ${s.nfcCount}`;
+                setVisible(el("kpiGrid"), true);
+
+                renderDays(data.days);
+            }
+
+            function showError(title, desc, btnText, onClick) {
+                setVisible(el("loadingBox"), false);
+                setVisible(el("emptyBox"), false);
+                setVisible(el("kpiGrid"), false);
+                el("daysContainer").textContent = "";
+                el("errorTitle").textContent = title;
+                el("errorDesc").textContent = desc;
+                const btn = el("retryBtn");
+                btn.textContent = btnText || "重新載入";
+                btn.onclick = onClick || (() => loadHistory(currentMonth));
+                setVisible(el("errorBox"), true);
+            }
+
+            function getMockData(month) {
+                const target = month || "2026-12";
+                const daysByMonth = {
+                    "2026-12": [
+                        {
+                            date: "2026-12-29", weekday: "二",
+                            punches: [
+                                { id: "m1", time: "08:52:14", shift: "morning", type: "on", shiftLabel: "早診上班", verifyMethod: "qr", isLegacyImport: false },
+                                { id: "m2", time: "17:58:03", shift: "afternoon", type: "off", shiftLabel: "午診下班", verifyMethod: "nfc", isLegacyImport: false }
+                            ]
+                        },
+                        {
+                            date: "2026-12-28", weekday: "一",
+                            punches: [
+                                { id: "m3", time: "13:41:22", shift: "afternoon", type: "on", shiftLabel: "午診上班", verifyMethod: "qr", isLegacyImport: false },
+                                { id: "m4", time: "21:49:10", shift: "evening", type: "off", shiftLabel: "晚診下班", verifyMethod: "qr", isLegacyImport: false }
+                            ]
+                        },
+                        {
+                            date: "2026-12-26", weekday: "六",
+                            punches: [
+                                { id: "m5", time: "09:01:05", shift: "morning", type: "on", shiftLabel: "早診上班", verifyMethod: "qr", isLegacyImport: true }
+                            ]
+                        }
+                    ],
+                    "2026-11": [
+                        {
+                            date: "2026-11-30", weekday: "一",
+                            punches: [
+                                { id: "m6", time: "08:50:11", shift: "morning", type: "on", shiftLabel: "早診上班", verifyMethod: "qr", isLegacyImport: true },
+                                { id: "m7", time: "21:55:34", shift: "evening", type: "off", shiftLabel: "晚診下班", verifyMethod: "qr", isLegacyImport: true }
+                            ]
+                        }
+                    ]
+                };
+                const days = daysByMonth[target] || [];
+                const total = days.reduce((acc, d) => acc + d.punches.length, 0);
+                const nfc = days.reduce((acc, d) => acc + d.punches.filter((p) => p.verifyMethod === "nfc").length, 0);
+                return {
+                    success: true,
+                    clinicName: "悠活牙醫診所",
+                    lineDisplayName: "範例助理（試閱）",
+                    month: target,
+                    availableMonths: ["2026-12", "2026-11", "2026-10", "2026-09"],
+                    summary: { totalPunches: total, workedDays: days.length, qrCount: total - nfc, nfcCount: nfc },
+                    days: days
+                };
+            }
+
+            async function loadHistory(month) {
+                setVisible(el("errorBox"), false);
+                setVisible(el("emptyBox"), false);
+                setVisible(el("loadingBox"), true);
+                el("daysContainer").textContent = "";
+
+                if (isDryRun) {
+                    setTimeout(() => {
+                        setVisible(el("loadingBox"), false);
+                        renderPayload(getMockData(month));
+                    }, 180);
+                    return;
+                }
+
+                try {
+                    const body = { idToken: currentIdToken };
+                    if (month) body.month = month;
+
+                    const resp = await fetch(API_URL, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(body)
+                    });
+                    const data = await resp.json().catch(() => ({}));
+                    setVisible(el("loadingBox"), false);
+
+                    if (!resp.ok || !data.success) {
+                        if (resp.status === 401) {
+                            showError("LINE 身份驗證已過期", data.error || "請重新登入 LINE 後再試。", "重新登入 LINE", () => {
+                                liff.login({ redirectUri: window.location.href });
+                            });
+                            return;
+                        }
+                        showError("載入失敗", data.error || `伺服器回應錯誤（HTTP ${resp.status}）`, "重試");
+                        return;
+                    }
+
+                    renderPayload(data);
+                } catch (err) {
+                    showError("網路連線異常", "無法連線至查詢伺服器，請確認網路狀態後重試。", "重試");
+                }
+            }
+
+            async function init() {
+                if (isDryRun) {
+                    el("userName").textContent = "範例助理（試閱）";
+                    renderAvatar("範", "");
+                    loadHistory(currentMonth || "2026-12");
+                    return;
+                }
+
+                if (typeof liff === "undefined") {
+                    showError("無法載入 LINE SDK", "請確認網路連線，並於 LINE 應用程式內開啟本連結。", "重新整理", () => window.location.reload());
+                    return;
+                }
+
+                try {
+                    await liff.init({ liffId: LIFF_ID });
+                    if (!liff.isLoggedIn()) {
+                        showError("請先登入 LINE", "為保護個人打卡隱私，請透過 LINE 驗證身份後檢視。", "登入 LINE", () => {
+                            liff.login({ redirectUri: window.location.href });
+                        });
+                        return;
+                    }
+
+                    currentIdToken = liff.getIDToken() || "";
+                    if (!currentIdToken) {
+                        showError("無法取得 LINE 驗證憑證", "請重新登入 LINE 後再試一次。", "重新登入 LINE", () => {
+                            liff.logout();
+                            liff.login({ redirectUri: window.location.href });
+                        });
+                        return;
+                    }
+
+                    liff.getProfile().then((prof) => {
+                        if (prof && prof.displayName) {
+                            el("userName").textContent = prof.displayName;
+                            renderAvatar(prof.displayName, prof.pictureUrl || "");
+                        }
+                    }).catch(() => {});
+
+                    await loadHistory(currentMonth);
+                } catch (err) {
+                    showError("LINE 初始化失敗", "請關閉視窗後重新從 LINE 選單開啟。", "重新整理", () => window.location.reload());
+                }
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>
