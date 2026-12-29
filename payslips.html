@@ -763,6 +763,32 @@
             to { transform: rotate(360deg); }
         }
 
+        .nav-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 12px;
+            padding: 4px;
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid var(--border-soft);
+            border-radius: 14px;
+        }
+        .nav-tab {
+            text-align: center;
+            text-decoration: none;
+            padding: 9px 4px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-sub);
+            white-space: nowrap;
+        }
+        .nav-tab.active {
+            background: var(--brand);
+            color: #ffffff;
+            box-shadow: 0 3px 10px rgba(45, 106, 79, 0.25);
+        }
+
         .hidden {
             display: none !important;
         }
@@ -775,6 +801,13 @@
             ⚠️ 範例試閱資料（非真實薪資）
             <small>目前為本機安全預覽模式 ?dryRun=1，不會連線後端或讀取個人資料</small>
         </div>
+
+        <!-- 統一三頁導覽列 -->
+        <nav class="nav-tabs" aria-label="個人查詢選單">
+            <a class="nav-tab" id="navAttendance" href="./attendance.html">📋 打卡紀錄</a>
+            <a class="nav-tab active" id="navPayslips" href="./payslips.html">💰 薪資條</a>
+            <a class="nav-tab" id="navLeave" href="./leave.html">📝 請假/加班</a>
+        </nav>
 
         <!-- 頂部診所與助理資訊卡 -->
         <header class="header-card">
