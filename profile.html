@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>悠活牙醫診所 — 個人資料／綁定</title>
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <style>
+    :root {
+      --bg-page: #f1f7f4;
+      --bg-card: #ffffff;
+      --primary: #0f6b4e;
+      --primary-dark: #0a4e38;
+      --primary-soft: #e6f4ee;
+      --border: #d7e5de;
+      --text-main: #183028;
+      --text-sub: #5c756b;
+      --danger: #b42318;
+      --danger-soft: #fef3f2;
+      --warn: #b54708;
+      --warn-soft: #fffaeb;
+      --radius: 16px;
+      --shadow: 0 4px 16px rgba(15, 107, 78, 0.08);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: env(safe-area-inset-top, 10px) 12px env(safe-area-inset-bottom, 24px);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+
+    .container { max-width: 520px; margin: 0 auto; }
+
+    .nav-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 12px;
+      background: #ffffff;
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      box-shadow: 0 2px 8px rgba(15, 107, 78, 0.05);
+    }
+
+    .nav-link {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 4px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      color: var(--text-sub);
+      white-space: nowrap;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .profile-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .avatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 800;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+    .clinic-tag { font-size: 12px; font-weight: 700; color: var(--primary); }
+    .user-name { font-size: 20px; font-weight: 800; margin-top: 1px; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .badge-ok { background: var(--primary-soft); color: var(--primary-dark); }
+    .badge-new { background: var(--warn-soft); color: var(--warn); }
+
+    .uid-box {
+      margin-top: 12px;
+      background: #f6faf8;
+      border: 1px dashed #b9d4c7;
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .uid-label { font-size: 11px; color: var(--text-sub); font-weight: 700; }
+    .uid-value {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text-main);
+      word-break: break-all;
+      margin-top: 2px;
+    }
+    .btn-copy {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 5px;
+    }
+    .req { color: var(--danger); margin-left: 2px; }
+    .hint { font-size: 11px; color: var(--text-sub); margin-top: 4px; }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      font-size: 15px;
+      color: var(--text-main);
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 107, 78, 0.12);
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .status-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .status-ok { background: var(--primary-soft); color: var(--primary-dark); border: 1px solid #b5decb; }
+    .status-err { background: var(--danger-soft); color: var(--danger); border: 1px solid #f5c2c0; }
+
+    .loading {
+      text-align: center;
+      padding: 36px 12px;
+      color: var(--text-sub);
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .footer-note {
+      text-align: center;
+      color: var(--text-sub);
+      font-size: 12px;
+      margin-top: 8px;
+      line-height: 1.6;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="nav-bar">
+      <a class="nav-link" href="./attendance.html?v=3">📋 打卡紀錄</a>
+      <a class="nav-link" href="./payslips.html?v=3">💰 薪資條</a>
+      <a class="nav-link" href="./leave.html?v=3">📝 請假/加班</a>
+    </nav>
+
+    <div id="loadingBox" class="card loading">正在透過 LINE 驗證身分並讀取資料…</div>
+    <div id="errorBox" class="status-box status-err"></div>
+    <div id="okBox" class="status-box status-ok"></div>
+
+    <div id="mainContent" class="hidden">
+      <div class="card">
+        <div class="profile-head">
+          <div id="avatarBox" class="avatar">悠</div>
+          <div>
+            <div class="clinic-tag">悠活牙醫診所</div>
+            <div id="displayName" class="user-name">—</div>
+            <span id="bindBadge" class="badge badge-new">尚未建檔</span>
+          </div>
+        </div>
+        <div class="uid-box">
+          <div>
+            <div class="uid-label">已自動取得 LINE ID（無需手動填寫）</div>
+            <div id="lineUserIdText" class="uid-value">—</div>
+          </div>
+          <button id="copyUidBtn" class="btn-copy" type="button">複製</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 id="formTitle">👤 個人基本資料與聯絡資訊</h2>
+        <form id="profileForm">
+          <div class="field">
+            <label for="fullName">真實姓名<span class="req">*</span></label>
+            <input id="fullName" type="text" placeholder="請輸入真實中文姓名" required />
+          </div>
+
+          <div id="initialFields">
+            <div class="field">
+              <label for="staffCategory">身分類別<span class="req">*</span></label>
+              <select id="staffCategory">
+                <option value="支援人員">支援人員（他院支援來本院打卡算薪）</option>
+                <option value="本院兼職">本院兼職助理</option>
+                <option value="本院正職">本院正職助理</option>
+              </select>
+              <div class="hint">首次建檔後，身分類別由主管統一管理。</div>
+            </div>
+
+            <div class="field">
+              <label for="homeClinicId">所屬／原任職院區</label>
+              <select id="homeClinicId"></select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="mobile">聯絡電話（手機）<span class="req">*</span></label>
+            <input id="mobile" type="tel" inputmode="tel" placeholder="例如：0912-345-678" required />
+          </div>
+
+          <div class="field">
+            <label for="emergencyContact">緊急聯絡人姓名</label>
+            <input id="emergencyContact" type="text" placeholder="例如：王小明（母親）" />
+          </div>
+
+          <div class="field">
+            <label for="emergencyPhone">緊急聯絡人電話</label>
+            <input id="emergencyPhone" type="tel" inputmode="tel" placeholder="例如：0988-765-432" />
+          </div>
+
+          <div class="field">
+            <label for="address">聯絡地址</label>
+            <input id="address" type="text" placeholder="選填" />
+          </div>
+
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" type="email" inputmode="email" placeholder="選填" />
+          </div>
+
+          <button id="submitBtn" class="btn-submit" type="submit">儲存個人資料</button>
+        </form>
+      </div>
+
+      <div class="footer-note">
+        首次完成建檔後，LINE ID 會自動與您的姓名綁定。<br />
+        日後可隨時回來更新聯絡電話與緊急聯絡人。
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const LIFF_ID = "2008064558-DLpEARY3";
+    const API_URL = "https://bjjiqglihidcjbgzpxmc.supabase.co/functions/v1/staff-profile-v1";
+    const DEFAULT_CLINIC_ID = "f983b4b6-3351-4d14-a18b-ac6401e4b8a8";
+
+    let currentIdToken = "";
+    let currentLineUserId = "";
+    let existingProfile = null;
+
+    const $ = (id) => document.getElementById(id);
+
+    function showError(msg) {
+      const el = $("errorBox");
+      el.textContent = msg;
+      el.style.display = "block";
+      $("okBox").style.display = "none";
+    }
+
+    function showOk(msg) {
+      const el = $("okBox");
+      el.textContent = msg;
+      el.style.display = "block";
+      $("errorBox").style.display = "none";
+    }
+
+    function setAvatar(pictureUrl) {
+      const box = $("avatarBox");
+      if (pictureUrl) {
+        const img = document.createElement("img");
+        img.src = pictureUrl;
+        img.alt = "avatar";
+        box.innerHTML = "";
+        box.appendChild(img);
+      } else {
+        box.textContent = "悠";
+      }
+    }
+
+    async function callApi(payload) {
+      const resp = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken: currentIdToken, ...payload }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.success) {
+        throw new Error(data.error || `伺服器錯誤（HTTP ${resp.status}）`);
+      }
+      return data;
+    }
+
+    function renderProfile(data) {
+      currentLineUserId = data.lineUserId || "";
+      existingProfile = data.profile || null;
+      $("lineUserIdText").textContent = currentLineUserId || "—";
+
+      const clinicsSel = $("homeClinicId");
+      clinicsSel.innerHTML = "";
+      const clinics = Array.isArray(data.clinics) ? data.clinics : [];
+      clinics.forEach((c) => {
+        const opt = document.createElement("option");
+        opt.value = c.id;
+        opt.textContent = c.name;
+        if (c.id === DEFAULT_CLINIC_ID) opt.selected = true;
+        clinicsSel.appendChild(opt);
+      });
+
+      const badge = $("bindBadge");
+      if (existingProfile) {
+        badge.textContent = `已建檔・${existingProfile.staff_category || "助理"}`;
+        badge.className = "badge badge-ok";
+        $("formTitle").textContent = "✏️ 更新聯絡資訊";
+        $("submitBtn").textContent = "儲存更新";
+        $("initialFields").classList.add("hidden");
+
+        $("fullName").value = existingProfile.full_name || data.lineDisplayName || "";
+        $("mobile").value = existingProfile.mobile || "";
+        $("emergencyContact").value = existingProfile.emergency_contact || "";
+        $("emergencyPhone").value = existingProfile.emergency_phone || "";
+        $("address").value = existingProfile.address || "";
+        $("email").value = existingProfile.email || "";
+      } else {
+        badge.textContent = "尚未建檔・請完成綁定";
+        badge.className = "badge badge-new";
+        $("formTitle").textContent = "👤 首次建檔（自動綁定 LINE ID）";
+        $("submitBtn").textContent = "完成建檔並綁定";
+        $("initialFields").classList.remove("hidden");
+        $("fullName").value = data.lineDisplayName || "";
+      }
+    }
+
+    $("copyUidBtn").addEventListener("click", async () => {
+      if (!currentLineUserId) return;
+      try {
+        await navigator.clipboard.writeText(currentLineUserId);
+        $("copyUidBtn").textContent = "已複製";
+        setTimeout(() => ($("copyUidBtn").textContent = "複製"), 1500);
+      } catch {
+        prompt("請複製以下 LINE ID：", currentLineUserId);
+      }
+    });
+
+    $("profileForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = $("submitBtn");
+      btn.disabled = true;
+      btn.textContent = "儲存中…";
+      try {
+        const res = await callApi({
+          action: "upsert",
+          fullName: $("fullName").value.trim(),
+          staffCategory: $("staffCategory").value,
+          homeClinicId: $("homeClinicId").value || DEFAULT_CLINIC_ID,
+          mobile: $("mobile").value.trim(),
+          emergencyContact: $("emergencyContact").value.trim(),
+          emergencyPhone: $("emergencyPhone").value.trim(),
+          address: $("address").value.trim(),
+          email: $("email").value.trim(),
+        });
+        existingProfile = res.profile;
+        showOk(res.mode === "created"
+          ? "✅ 建檔完成！您的 LINE ID 已自動綁定，可立即打卡與使用系統。"
+          : "✅ 已更新您的個人聯絡資訊！");
+        renderProfile({
+          lineUserId: currentLineUserId,
+          lineDisplayName: $("displayName").textContent,
+          profile: existingProfile,
+          clinics: Array.from($("homeClinicId").options).map((o) => ({ id: o.value, name: o.textContent })),
+        });
+      } catch (err) {
+        showError(err.message || "儲存失敗，請稍後再試");
+        btn.disabled = false;
+        btn.textContent = existingProfile ? "儲存更新" : "完成建檔並綁定";
+      }
+      btn.disabled = false;
+    });
+
+    async function init() {
+      try {
+        await liff.init({ liffId: LIFF_ID });
+        if (!liff.isLoggedIn()) {
+          liff.login({ redirectUri: window.location.href });
+          return;
+        }
+        currentIdToken = liff.getIDToken() || "";
+        if (!currentIdToken) {
+          throw new Error("無法取得 LINE 驗證憑證，請從 LINE 重新開啟此頁面。");
+        }
+        const prof = await liff.getProfile().catch(() => ({}));
+        $("displayName").textContent = prof.displayName || "LINE 使用者";
+        setAvatar(prof.pictureUrl);
+
+        const data = await callApi({ action: "get" });
+        renderProfile(data);
+        $("loadingBox").classList.add("hidden");
+        $("mainContent").classList.remove("hidden");
+      } catch (err) {
+        $("loadingBox").classList.add("hidden");
+        showError(err.message || "初始化失敗，請確認是從 LINE 內開啟此連結。");
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
