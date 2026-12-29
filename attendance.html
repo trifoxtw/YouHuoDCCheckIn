@@ -97,23 +97,23 @@
 
         .nav-tabs {
             display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
             margin-bottom: 12px;
             padding: 4px;
-            background: rgba(255, 255, 255, 0.78);
+            background: rgba(255, 255, 255, 0.8);
             border: 1px solid var(--border-soft);
             border-radius: 14px;
         }
         .nav-tab {
             text-align: center;
             text-decoration: none;
-            padding: 9px 10px;
+            padding: 9px 4px;
             border-radius: 10px;
-            font-size: 13px;
+            font-size: 12px;
             font-weight: 700;
             color: var(--text-sub);
-            transition: all 0.15s ease;
+            white-space: nowrap;
         }
         .nav-tab.active {
             background: var(--brand);
@@ -410,8 +410,9 @@
         </div>
 
         <nav class="nav-tabs" aria-label="個人查詢選單">
-            <a class="nav-tab active" id="navAttendance" href="./attendance.html">📋 我的打卡紀錄</a>
-            <a class="nav-tab" id="navPayslips" href="./payslips.html">💰 我的薪資條</a>
+            <a class="nav-tab active" id="navAttendance" href="./attendance.html">📋 打卡紀錄</a>
+            <a class="nav-tab" id="navPayslips" href="./payslips.html">💰 薪資條</a>
+            <a class="nav-tab" id="navLeave" href="./leave.html">📝 請假/加班</a>
         </nav>
 
         <section class="card" id="profileCard">
@@ -491,6 +492,7 @@
                 el("dryRunBanner").style.display = "block";
                 el("navAttendance").href = "./attendance.html?dryRun=1";
                 el("navPayslips").href = "./payslips.html?dryRun=1";
+                el("navLeave").href = "./leave.html?dryRun=1";
             }
 
             function getShiftVisual(shift) {
