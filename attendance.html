@@ -417,7 +417,7 @@
 
         <section class="card" id="profileCard">
             <div class="profile-row">
-                <div id="avatarBox" class="avatar">醫</div>
+                <div id="avatarBox" class="avatar">悠</div>
                 <div class="profile-info">
                     <div id="clinicName" class="clinic-label">悠活牙醫診所</div>
                     <div id="userName" class="user-name">載入身份中…</div>
@@ -510,12 +510,12 @@
                     img.className = "avatar";
                     img.style.padding = "0";
                     img.onerror = function () {
-                        box.textContent = (name || "醫").slice(0, 1);
+                        box.textContent = (el("clinicName").textContent || "悠").trim().slice(0, 1);
                     };
                     box.replaceWith(img);
                     img.id = "avatarBox";
                 } else {
-                    box.textContent = (name || "醫").slice(0, 1);
+                    box.textContent = (el("clinicName").textContent || "悠").trim().slice(0, 1);
                 }
             }
 
