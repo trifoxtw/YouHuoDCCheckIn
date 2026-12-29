@@ -890,7 +890,7 @@
                     <div id="clock-date" class="clock-date">載入中</div>
                 </div>
             </div>
-            <div class="mode-row">
+            <div class="mode-row" style="display:none;">
                 <span id="mode-pill" class="mode-pill qr">💬 掃QR打卡模式</span>
                 <span id="sync-status" class="sync-status">連線中...</span>
             </div>
@@ -1384,7 +1384,7 @@
             }
 
             btn.disabled = false;
-            let actionText = "掃描看板 QR 完成打卡";
+            let actionText = "按此掃描QR Code完成打卡";
             if (state.entryMode === "native_qr") {
                 btn.classList.add("mode-native");
                 actionText = "確認送出打卡";
