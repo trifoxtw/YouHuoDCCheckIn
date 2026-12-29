@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <title>悠活牙醫診所 — 我的薪資條</title>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="referrer" content="no-referrer">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    <style>
+        :root {
+            --bg-page: #f3f6f4;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-sub: #64748b;
+            --text-muted: #94a3b8;
+            --border-soft: #e2e8f0;
+            --divider: #f1f5f9;
+
+            --brand: #2d6a4f;
+            --brand-dark: #1b4332;
+            --brand-mid: #40916c;
+            --brand-soft: #edf6f0;
+            --brand-border: #b7e4c7;
+
+            --line-green: #06c755;
+            --line-green-dark: #05a948;
+
+            --earn-text: #166534;
+            --earn-bg: #f0fdf4;
+            --earn-border: #bbf7d0;
+
+            --deduct-text: #b91c1c;
+            --deduct-bg: #fef2f2;
+            --deduct-border: #fecaca;
+
+            --warn-text: #92400e;
+            --warn-bg: #fffbeb;
+            --warn-border: #fde68a;
+
+            --preview-text: #6b21a8;
+            --preview-bg: #f3e8ff;
+            --preview-border: #c084fc;
+
+            --radius-card: 18px;
+            --shadow-card: 0 4px 16px rgba(15, 23, 42, 0.05);
+            --shadow-hero: 0 10px 26px rgba(27, 67, 50, 0.22);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", Arial, sans-serif;
+            margin: 0;
+            padding: 12px 14px calc(32px + env(safe-area-inset-bottom));
+            background: linear-gradient(180deg, #e7f1ea 0%, var(--bg-page) 190px);
+            color: var(--text-main);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 440px;
+            margin: 0 auto;
+        }
+
+        /* 試閱模式橫幅（僅在 ?dryRun=1 顯示） */
+        .dryrun-banner {
+            display: none;
+            margin-bottom: 10px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: var(--preview-bg);
+            border: 1.5px solid var(--preview-border);
+            color: var(--preview-text);
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+            line-height: 1.45;
+        }
+
+        .dryrun-banner small {
+            display: block;
+            margin-top: 2px;
+            font-weight: 500;
+            font-size: 11.5px;
+            opacity: 0.9;
+        }
+
+        /* 頂部診所與助理資訊卡 */
+        .header-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-card);
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            box-shadow: var(--shadow-card);
+            border: 1px solid rgba(45, 106, 79, 0.1);
+        }
+
+        .header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .user-block {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            min-width: 0;
+        }
+
+        .avatar {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: var(--brand-soft);
+            border: 2px solid var(--brand-border);
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 19px;
+            color: var(--brand);
+            font-weight: 800;
+            overflow: hidden;
+        }
+
+        .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .user-meta {
+            min-width: 0;
+        }
+
+        .clinic-name {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--brand);
+            letter-spacing: 0.3px;
+        }
+
+        .user-name-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 2px;
+            flex-wrap: wrap;
+        }
+
+        .user-name {
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--text-main);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 190px;
+        }
+
+        .role-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: var(--brand-soft);
+            color: var(--brand);
+            border: 1px solid var(--brand-border);
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .header-badge-row {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--divider);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .readonly-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: #f8fafc;
+            border: 1px solid var(--border-soft);
+            color: #334155;
+            font-size: 11.5px;
+            font-weight: 700;
+        }
+
+        .header-hint {
+            font-size: 11.5px;
+            color: var(--text-sub);
+        }
+
+        /* 月份切換器 */
+        .period-bar {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            box-shadow: var(--shadow-card);
+            border: 1px solid rgba(45, 106, 79, 0.08);
+        }
+
+        .period-bar-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .period-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-sub);
+        }
+
+        .period-select {
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--brand);
+            background: var(--brand-soft);
+            border: 1px solid var(--brand-border);
+            border-radius: 999px;
+            padding: 4px 26px 4px 10px;
+            outline: none;
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: linear-gradient(45deg, transparent 50%, #2d6a4f 50%), linear-gradient(135deg, #2d6a4f 50%, transparent 50%);
+            background-position: calc(100% - 14px) calc(50% + 1px), calc(100% - 9px) calc(50% + 1px);
+            background-size: 5px 5px, 5px 5px;
+            background-repeat: no-repeat;
+            cursor: pointer;
+        }
+
+        .period-pills {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+
+        .period-pills::-webkit-scrollbar {
+            display: none;
+        }
+
+        .period-pill {
+            flex-shrink: 0;
+            border: 1.5px solid var(--border-soft);
+            background: #f8fafc;
+            color: var(--text-sub);
+            border-radius: 999px;
+            padding: 7px 14px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .period-pill.active {
+            background: var(--brand);
+            border-color: var(--brand);
+            color: #ffffff;
+            box-shadow: 0 3px 10px rgba(45, 106, 79, 0.25);
+        }
+
+        .period-pill .pill-tag {
+            font-size: 10.5px;
+            padding: 1px 6px;
+            border-radius: 999px;
+            background: rgba(15, 23, 42, 0.08);
+            color: inherit;
+            font-weight: 600;
+        }
+
+        .period-pill.active .pill-tag {
+            background: rgba(255, 255, 255, 0.22);
+        }
+
+        /* 實領總計主卡片 */
+        .hero-card {
+            background: linear-gradient(145deg, #1f543d 0%, #2d6a4f 58%, #3c8966 100%);
+            color: #ffffff;
+            border-radius: 20px;
+            padding: 18px 18px 16px;
+            margin-bottom: 12px;
+            box-shadow: var(--shadow-hero);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-card::after {
+            content: "";
+            position: absolute;
+            right: -32px;
+            top: -42px;
+            width: 140px;
+            height: 140px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.08);
+            pointer-events: none;
+        }
+
+        .hero-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.88);
+        }
+
+        .hero-period-chip {
+            font-size: 11.5px;
+            font-weight: 700;
+            background: rgba(255, 255, 255, 0.18);
+            color: #ffffff;
+            padding: 3px 10px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .hero-amount-row {
+            display: flex;
+            align-items: baseline;
+            gap: 5px;
+            margin: 8px 0 14px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-currency {
+            font-size: 19px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.85);
+        }
+
+        .hero-amount {
+            font-size: 38px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            line-height: 1.05;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .hero-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-stat {
+            background: rgba(255, 255, 255, 0.13);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 12px;
+            padding: 8px 10px;
+        }
+
+        .hero-stat-label {
+            font-size: 11px;
+            color: rgba(255, 255, 255, 0.78);
+        }
+
+        .hero-stat-value {
+            font-size: 14px;
+            font-weight: 800;
+            margin-top: 2px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .hero-published {
+            margin-top: 10px;
+            padding-top: 9px;
+            border-top: 1px solid rgba(255, 255, 255, 0.16);
+            font-size: 11.5px;
+            color: rgba(255, 255, 255, 0.82);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 應發 / 應扣摘要條 */
+        .summary-strip {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .summary-box {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 11px 13px;
+            box-shadow: var(--shadow-card);
+            border: 1px solid rgba(15, 23, 42, 0.05);
+        }
+
+        .summary-box-label {
+            font-size: 11.5px;
+            color: var(--text-sub);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .dot.earn { background: #16a34a; }
+        .dot.deduct { background: #dc2626; }
+
+        .summary-box-value {
+            margin-top: 4px;
+            font-size: 18px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .summary-box-value.earn { color: var(--earn-text); }
+        .summary-box-value.deduct { color: var(--deduct-text); }
+
+        /* 明細區塊卡片 */
+        .detail-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-card);
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            box-shadow: var(--shadow-card);
+            border: 1px solid rgba(15, 23, 42, 0.05);
+        }
+
+        .detail-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 10px;
+            margin-bottom: 4px;
+            border-bottom: 1.5px solid var(--divider);
+        }
+
+        .detail-title {
+            font-size: 15px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .detail-title-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 800;
+        }
+
+        .detail-title-icon.earn {
+            background: var(--earn-bg);
+            color: var(--earn-text);
+            border: 1px solid var(--earn-border);
+        }
+
+        .detail-title-icon.deduct {
+            background: var(--deduct-bg);
+            color: var(--deduct-text);
+            border: 1px solid var(--deduct-border);
+        }
+
+        .detail-subtotal {
+            font-size: 15px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .detail-subtotal.earn { color: var(--earn-text); }
+        .detail-subtotal.deduct { color: var(--deduct-text); }
+
+        .item-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .item-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 11px 0;
+            border-bottom: 1px dashed #e5e7eb;
+        }
+
+        .item-row:last-child {
+            border-bottom: none;
+            padding-bottom: 4px;
+        }
+
+        .item-left {
+            min-width: 0;
+        }
+
+        .item-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .item-sub {
+            font-size: 11.5px;
+            color: var(--text-sub);
+            margin-top: 2px;
+            line-height: 1.35;
+        }
+
+        .item-amount {
+            font-size: 15px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            color: var(--text-main);
+        }
+
+        .item-amount.earn { color: var(--earn-text); }
+        .item-amount.deduct { color: var(--deduct-text); }
+        .item-amount.neutral { color: var(--text-sub); }
+
+        .item-empty {
+            padding: 14px 4px 6px;
+            font-size: 13px;
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        /* 兼職計算提示卡 */
+        .parttime-note {
+            margin: 8px 0 4px;
+            padding: 9px 11px;
+            border-radius: 12px;
+            background: #f0f9ff;
+            border: 1px solid #bae6fd;
+            color: #075985;
+            font-size: 12.5px;
+            font-weight: 600;
+            line-height: 1.45;
+        }
+
+        /* 備註卡片 */
+        .memo-card {
+            background: #f8fafc;
+            border: 1px solid var(--border-soft);
+            border-radius: 14px;
+            padding: 11px 13px;
+            margin-bottom: 12px;
+            font-size: 12.5px;
+            color: #475569;
+            line-height: 1.5;
+        }
+
+        .memo-card strong {
+            color: var(--text-main);
+            display: block;
+            margin-bottom: 2px;
+        }
+
+        /* 底部安全說明 */
+        .footer-note {
+            text-align: center;
+            font-size: 11.5px;
+            color: var(--text-sub);
+            line-height: 1.6;
+            padding: 6px 8px 0;
+        }
+
+        /* 狀態畫面（載入中、未登入、空狀態、錯誤） */
+        .state-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-card);
+            padding: 28px 20px;
+            text-align: center;
+            box-shadow: var(--shadow-card);
+            border: 1px solid rgba(45, 106, 79, 0.08);
+            margin-top: 6px;
+        }
+
+        .state-icon {
+            width: 58px;
+            height: 58px;
+            border-radius: 50%;
+            margin: 0 auto 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            background: var(--brand-soft);
+            color: var(--brand);
+        }
+
+        .state-icon.warn {
+            background: var(--warn-bg);
+            color: var(--warn-text);
+        }
+
+        .state-icon.error {
+            background: var(--deduct-bg);
+            color: var(--deduct-text);
+        }
+
+        .state-title {
+            margin: 0 0 8px;
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--text-main);
+        }
+
+        .state-desc {
+            margin: 0 0 18px;
+            font-size: 13.5px;
+            color: var(--text-sub);
+            line-height: 1.6;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            width: 100%;
+            border: none;
+            border-radius: 13px;
+            padding: 13px 16px;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.1s ease, opacity 0.15s ease;
+        }
+
+        .btn:active {
+            transform: scale(0.985);
+        }
+
+        .btn-line {
+            background: var(--line-green);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(6, 199, 85, 0.25);
+        }
+
+        .btn-line:hover {
+            background: var(--line-green-dark);
+        }
+
+        .btn-brand {
+            background: var(--brand);
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(45, 106, 79, 0.22);
+        }
+
+        .btn-ghost {
+            background: #f1f5f9;
+            color: #334155;
+            margin-top: 8px;
+        }
+
+        /* 骨架屏載入效果 */
+        .skeleton-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .skeleton-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-card);
+            padding: 16px;
+            box-shadow: var(--shadow-card);
+        }
+
+        .sk {
+            border-radius: 10px;
+            background: linear-gradient(90deg, #eef2f1 25%, #e2e8e6 50%, #eef2f1 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.3s ease-in-out infinite;
+        }
+
+        .sk-hero { height: 148px; border-radius: 20px; }
+        .sk-line { height: 14px; margin-bottom: 10px; }
+        .sk-line.w40 { width: 40%; }
+        .sk-line.w65 { width: 65%; }
+        .sk-line.w90 { width: 90%; }
+        .sk-line.last { margin-bottom: 0; }
+
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .spinner-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--brand);
+            font-weight: 700;
+            padding: 4px 0 2px;
+        }
+
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2.5px solid var(--brand-border);
+            border-top-color: var(--brand);
+            animation: spin 0.75s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 本機預覽模式橫幅（僅在 ?dryRun=1 顯示） -->
+        <div id="dryRunBanner" class="dryrun-banner">
+            ⚠️ 範例試閱資料（非真實薪資）
+            <small>目前為本機安全預覽模式 ?dryRun=1，不會連線後端或讀取個人資料</small>
+        </div>
+
+        <!-- 頂部診所與助理資訊卡 -->
+        <header class="header-card">
+            <div class="header-top">
+                <div class="user-block">
+                    <div id="avatarBox" class="avatar">悠</div>
+                    <div class="user-meta">
+                        <div id="clinicName" class="clinic-name">悠活牙醫診所</div>
+                        <div class="user-name-row">
+                            <span id="employeeName" class="user-name">正在驗證身分…</span>
+                            <span id="employeeRole" class="role-tag hidden"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="header-badge-row">
+                <span class="readonly-badge">🔒 個人唯讀薪資條</span>
+                <span id="headerHint" class="header-hint">僅限本人登入查看</span>
+            </div>
+        </header>
+
+        <!-- 載入中骨架畫面 -->
+        <section id="loadingView" class="skeleton-wrap" aria-live="polite">
+            <div class="spinner-label">
+                <span class="spinner"></span>
+                <span id="loadingText">正在安全驗證 LINE 身分…</span>
+            </div>
+            <div class="sk sk-hero"></div>
+            <div class="skeleton-card">
+                <div class="sk sk-line w40"></div>
+                <div class="sk sk-line w90"></div>
+                <div class="sk sk-line w65"></div>
+                <div class="sk sk-line w90 last"></div>
+            </div>
+            <div class="skeleton-card">
+                <div class="sk sk-line w40"></div>
+                <div class="sk sk-line w65"></div>
+                <div class="sk sk-line w90 last"></div>
+            </div>
+        </section>
+
+        <!-- 主薪資內容區 -->
+        <main id="contentView" class="hidden">
+            <!-- 月份切換器 -->
+            <section id="periodSection" class="period-bar">
+                <div class="period-bar-head">
+                    <span class="period-label">選擇薪資月份</span>
+                    <select id="periodSelect" class="period-select" aria-label="選擇薪資月份"></select>
+                </div>
+                <div id="periodPills" class="period-pills" role="tablist" aria-label="薪資月份快速切換"></div>
+            </section>
+
+            <!-- 醒目實領卡片 -->
+            <section class="hero-card">
+                <div class="hero-top-row">
+                    <span class="hero-label">本月實領總計</span>
+                    <span id="heroPeriodChip" class="hero-period-chip">—</span>
+                </div>
+                <div class="hero-amount-row">
+                    <span class="hero-currency">NT$</span>
+                    <span id="heroNetPay" class="hero-amount">0</span>
+                </div>
+                <div class="hero-stats">
+                    <div class="hero-stat">
+                        <div id="statAttendLabel" class="hero-stat-label">本月出勤</div>
+                        <div id="statAttendValue" class="hero-stat-value">—</div>
+                    </div>
+                    <div class="hero-stat">
+                        <div id="statLeaveLabel" class="hero-stat-label">剩餘特休</div>
+                        <div id="statLeaveValue" class="hero-stat-value">—</div>
+                    </div>
+                </div>
+                <div class="hero-published">
+                    <span>發布時間</span>
+                    <span id="heroPublishedAt">—</span>
+                </div>
+            </section>
+
+            <!-- 應發 / 應扣摘要條 -->
+            <section class="summary-strip">
+                <div class="summary-box">
+                    <div class="summary-box-label"><span class="dot earn"></span>應發總額</div>
+                    <div id="summaryEarnings" class="summary-box-value earn">$0</div>
+                </div>
+                <div class="summary-box">
+                    <div class="summary-box-label"><span class="dot deduct"></span>應扣總額</div>
+                    <div id="summaryDeductions" class="summary-box-value deduct">$0</div>
+                </div>
+            </section>
+
+            <!-- 應發項目明細 -->
+            <section class="detail-card">
+                <div class="detail-head">
+                    <div class="detail-title">
+                        <span class="detail-title-icon earn">＋</span>
+                        <span>應發項目</span>
+                    </div>
+                    <span id="earnSubtotal" class="detail-subtotal earn">$0</span>
+                </div>
+                <div id="partTimeSummary" class="parttime-note hidden"></div>
+                <ul id="earningsList" class="item-list"></ul>
+            </section>
+
+            <!-- 應扣項目明細 -->
+            <section class="detail-card">
+                <div class="detail-head">
+                    <div class="detail-title">
+                        <span class="detail-title-icon deduct">－</span>
+                        <span>應扣項目</span>
+                    </div>
+                    <span id="deductSubtotal" class="detail-subtotal deduct">$0</span>
+                </div>
+                <ul id="deductionsList" class="item-list"></ul>
+            </section>
+
+            <!-- 備註 -->
+            <section id="memoCard" class="memo-card hidden">
+                <strong>薪資備註</strong>
+                <span id="memoText"></span>
+            </section>
+
+            <!-- 底部提醒 -->
+            <footer class="footer-note">
+                本頁面為個人唯讀薪資明細，透過 LINE 身分權杖安全驗證取得。<br>
+                如對金額或出勤診數有疑問，請洽診所主管確認。
+            </footer>
+        </main>
+
+        <!-- 狀態畫面：未登入 / 空狀態 / 錯誤 -->
+        <section id="stateView" class="state-card hidden" role="status">
+            <div id="stateIcon" class="state-icon">ℹ️</div>
+            <h2 id="stateTitle" class="state-title">提醒</h2>
+            <p id="stateDesc" class="state-desc"></p>
+            <button id="statePrimaryBtn" class="btn btn-brand hidden" type="button"></button>
+            <button id="stateSecondaryBtn" class="btn btn-ghost hidden" type="button"></button>
+        </section>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            // ====== 安全設定：僅使用 LINE LIFF ID 與驗證 idToken 的 Edge Function ======
+            // 絕不含任何後端管理金鑰或 anon key，亦不傳送前端 userId 作為查詢條件。
+            const LIFF_ID = "2008064558-DLpEARY3";
+            const API_ENDPOINT = "https://bjjiqglihidcjbgzpxmc.supabase.co/functions/v1/payslips-v1";
+            const DEFAULT_CLINIC_NAME = "悠活牙醫診所";
+
+            const params = new URLSearchParams(window.location.search);
+            const isDryRun = params.get("dryRun") === "1";
+            const requestedPeriod = params.get("period") || "";
+
+            // ====== 狀態管理 ======
+            const state = {
+                slips: [],
+                activeIndex: 0,
+                lineProfile: null,
+                idToken: null
+            };
+
+            // ====== DOM 參照 ======
+            const el = {
+                dryRunBanner: document.getElementById("dryRunBanner"),
+                avatarBox: document.getElementById("avatarBox"),
+                clinicName: document.getElementById("clinicName"),
+                employeeName: document.getElementById("employeeName"),
+                employeeRole: document.getElementById("employeeRole"),
+                headerHint: document.getElementById("headerHint"),
+                loadingView: document.getElementById("loadingView"),
+                loadingText: document.getElementById("loadingText"),
+                contentView: document.getElementById("contentView"),
+                stateView: document.getElementById("stateView"),
+                stateIcon: document.getElementById("stateIcon"),
+                stateTitle: document.getElementById("stateTitle"),
+                stateDesc: document.getElementById("stateDesc"),
+                statePrimaryBtn: document.getElementById("statePrimaryBtn"),
+                stateSecondaryBtn: document.getElementById("stateSecondaryBtn"),
+                periodSection: document.getElementById("periodSection"),
+                periodSelect: document.getElementById("periodSelect"),
+                periodPills: document.getElementById("periodPills"),
+                heroPeriodChip: document.getElementById("heroPeriodChip"),
+                heroNetPay: document.getElementById("heroNetPay"),
+                statAttendLabel: document.getElementById("statAttendLabel"),
+                statAttendValue: document.getElementById("statAttendValue"),
+                statLeaveLabel: document.getElementById("statLeaveLabel"),
+                statLeaveValue: document.getElementById("statLeaveValue"),
+                heroPublishedAt: document.getElementById("heroPublishedAt"),
+                summaryEarnings: document.getElementById("summaryEarnings"),
+                summaryDeductions: document.getElementById("summaryDeductions"),
+                earnSubtotal: document.getElementById("earnSubtotal"),
+                deductSubtotal: document.getElementById("deductSubtotal"),
+                partTimeSummary: document.getElementById("partTimeSummary"),
+                earningsList: document.getElementById("earningsList"),
+                deductionsList: document.getElementById("deductionsList"),
+                memoCard: document.getElementById("memoCard"),
+                memoText: document.getElementById("memoText")
+            };
+
+            // ====== 本機安全試閱資料（僅 ?dryRun=1 使用） ======
+            function buildMockData() {
+                return {
+                    clinic_name: "悠活牙醫診所",
+                    employee: {
+                        name: "王小明（範例）",
+                        title: "資深牙科助理",
+                        employment_type: "正職"
+                    },
+                    slips: [
+                        {
+                            id: "mock-ft-202611",
+                            period: "2026-11",
+                            clinic_name: "悠活牙醫診所",
+                            employee_name: "王小明（範例）",
+                            employee_title: "資深牙科助理",
+                            employment_type: "正職",
+                            net_pay: 37042,
+                            attended_shifts: 32,
+                            expected_shifts: 34,
+                            remaining_annual_leave: 5.5,
+                            published_at: "2026-12-05T10:30:00+08:00",
+                            memo: "本筆為範例試閱資料（非真實薪資）。正職範例展示完整應發、應扣與正負多退少補。",
+                            breakdown: {
+                                base_pay: 31800,
+                                half_paid_leave_pay: 915,
+                                full_paid_leave_pay: 1830,
+                                double_pay_overtime: 915,
+                                birthday_leave_cashout: 0,
+                                commission_tier1: 1200,
+                                commission_tier2: 600,
+                                overtime_pay: 720,
+                                overtime_minutes: 145,
+                                attendance_bonus: 1500,
+                                attendance_bonus_status: "符合（扣除請假比例）",
+                                other_bonus: 500,
+                                annual_leave_cashout: 0,
+                                late_deduction: 180,
+                                late_minutes: 28,
+                                family_care_deduction: 0,
+                                health_insurance: 569,
+                                dependent_health_insurance: 569,
+                                labor_insurance: 840,
+                                transfer_fee: 15,
+                                adjustment: -765
+                            }
+                        },
+                        {
+                            id: "mock-pt-202610",
+                            period: "2026-10",
+                            clinic_name: "悠活牙醫診所",
+                            employee_name: "林小華（兼職範例）",
+                            employee_title: "兼職櫃台助理",
+                            employment_type: "兼職",
+                            net_pay: 3680,
+                            total_minutes: 1020,
+                            hourly_rate: 195,
+                            published_at: "2026-11-05T09:15:00+08:00",
+                            memo: "本筆為範例試閱資料（非真實薪資）。兼職範例自動顯示「總上分鐘數 × 時薪」並隱藏金額為 0 的次要項目。",
+                            breakdown: {
+                                total_minutes: 1020,
+                                hourly_rate: 195,
+                                base_pay: 3315,
+                                overtime_pay: 260,
+                                overtime_minutes: 45,
+                                other_bonus: 0,
+                                attendance_bonus: 0,
+                                late_deduction: 0,
+                                health_insurance: 0,
+                                dependent_health_insurance: 0,
+                                labor_insurance: 180,
+                                transfer_fee: 15,
+                                adjustment: 300
+                            }
+                        }
+                    ]
+                };
+            }
+
+            // ====== 工具函式 ======
+            function formatNumber(val) {
+                const n = Number(val);
+                if (!Number.isFinite(n)) return "0";
+                return Math.round(n).toLocaleString("zh-TW");
+            }
+
+            function formatDecimal(val) {
+                const n = Number(val);
+                if (!Number.isFinite(n)) return "0";
+                return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, "");
+            }
+
+            function formatCurrency(val) {
+                const n = Math.round(Number(val) || 0);
+                if (n < 0) return "-$" + Math.abs(n).toLocaleString("zh-TW");
+                return "$" + n.toLocaleString("zh-TW");
+            }
+
+            function formatSignedCurrency(val) {
+                const n = Math.round(Number(val) || 0);
+                if (n > 0) return "+$" + n.toLocaleString("zh-TW");
+                if (n < 0) return "-$" + Math.abs(n).toLocaleString("zh-TW");
+                return "$0";
+            }
+
+            function toNumber(val) {
+                if (val === null || val === undefined || val === "") return 0;
+                const n = Number(val);
+                return Number.isFinite(n) ? n : 0;
+            }
+
+            function hasValue(obj, key) {
+                return obj && Object.prototype.hasOwnProperty.call(obj, key) && obj[key] !== null && obj[key] !== undefined && obj[key] !== "";
+            }
+
+            function pickNumber(obj, keys) {
+                if (!obj) return 0;
+                for (let i = 0; i < keys.length; i++) {
+                    const k = keys[i];
+                    if (hasValue(obj, k)) {
+                        return toNumber(obj[k]);
+                    }
+                }
+                return 0;
+            }
+
+            function pickRaw(obj, keys) {
+                if (!obj) return null;
+                for (let i = 0; i < keys.length; i++) {
+                    const k = keys[i];
+                    if (hasValue(obj, k)) return obj[k];
+                }
+                return null;
+            }
+
+            function normalizePeriod(period) {
+                if (!period) return "未標示月份";
+                const s = String(period).trim();
+                const m1 = s.match(/^(\d{4})[-/]?(\d{2})$/);
+                if (m1) return m1[1] + " 年 " + Number(m1[2]) + " 月";
+                return s;
+            }
+
+            function formatPeriodShort(period) {
+                if (!period) return "未標示";
+                const s = String(period).trim();
+                const m1 = s.match(/^(\d{4})[-/]?(\d{2})$/);
+                if (m1) return m1[1] + "/" + m1[2];
+                return s;
+            }
+
+            function formatDateTime(iso) {
+                if (!iso) return "尚未記錄";
+                const d = new Date(iso);
+                if (Number.isNaN(d.getTime())) return String(iso);
+                try {
+                    return new Intl.DateTimeFormat("zh-TW", {
+                        timeZone: "Asia/Taipei",
+                        year: "numeric",
+                        month: "2-digit",
+                        day: "2-digit",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        hour12: false
+                    }).format(d);
+                } catch (_err) {
+                    return d.toLocaleString("zh-TW");
+                }
+            }
+
+            // ====== 畫面切換 ======
+            function showView(view) {
+                el.loadingView.classList.toggle("hidden", view !== "loading");
+                el.contentView.classList.toggle("hidden", view !== "content");
+                el.stateView.classList.toggle("hidden", view !== "state");
+            }
+
+            function showState(options) {
+                el.stateIcon.textContent = options.icon || "ℹ️";
+                el.stateIcon.className = "state-icon" + (options.tone ? " " + options.tone : "");
+                el.stateTitle.textContent = options.title || "提醒";
+                el.stateDesc.textContent = options.desc || "";
+
+                if (options.primaryText) {
+                    el.statePrimaryBtn.textContent = options.primaryText;
+                    el.statePrimaryBtn.className = "btn " + (options.primaryClass || "btn-brand");
+                    el.statePrimaryBtn.classList.remove("hidden");
+                    el.statePrimaryBtn.onclick = options.onPrimary || null;
+                } else {
+                    el.statePrimaryBtn.classList.add("hidden");
+                    el.statePrimaryBtn.onclick = null;
+                }
+
+                if (options.secondaryText) {
+                    el.stateSecondaryBtn.textContent = options.secondaryText;
+                    el.stateSecondaryBtn.classList.remove("hidden");
+                    el.stateSecondaryBtn.onclick = options.onSecondary || null;
+                } else {
+                    el.stateSecondaryBtn.classList.add("hidden");
+                    el.stateSecondaryBtn.onclick = null;
+                }
+
+                showView("state");
+            }
+
+            function renderAvatar(name, pictureUrl) {
+                el.avatarBox.innerHTML = "";
+                if (pictureUrl && /^https:\/\//i.test(pictureUrl)) {
+                    const img = document.createElement("img");
+                    img.src = pictureUrl;
+                    img.alt = (name || "助理") + " 的頭像";
+                    img.referrerPolicy = "no-referrer";
+                    img.onerror = function () {
+                        el.avatarBox.textContent = (name || "悠").slice(0, 1);
+                    };
+                    el.avatarBox.appendChild(img);
+                } else {
+                    el.avatarBox.textContent = (name || "悠").slice(0, 1);
+                }
+            }
+
+            function renderHeader(clinicName, empName, empRole, pictureUrl) {
+                el.clinicName.textContent = clinicName || DEFAULT_CLINIC_NAME;
+                el.employeeName.textContent = empName || "診所助理";
+
+                if (empRole) {
+                    el.employeeRole.textContent = empRole;
+                    el.employeeRole.classList.remove("hidden");
+                } else {
+                    el.employeeRole.classList.add("hidden");
+                }
+
+                renderAvatar(empName || "悠", pictureUrl);
+            }
+
+            // ====== 建立明細列 DOM（純 textContent，防止 XSS） ======
+            function createItemRow(name, sub, amountText, amountTone) {
+                const li = document.createElement("li");
+                li.className = "item-row";
+
+                const left = document.createElement("div");
+                left.className = "item-left";
+
+                const title = document.createElement("div");
+                title.className = "item-name";
+                title.textContent = name;
+                left.appendChild(title);
+
+                if (sub) {
+                    const subEl = document.createElement("div");
+                    subEl.className = "item-sub";
+                    subEl.textContent = sub;
+                    left.appendChild(subEl);
+                }
+
+                const amt = document.createElement("div");
+                amt.className = "item-amount " + (amountTone || "neutral");
+                amt.textContent = amountText;
+
+                li.appendChild(left);
+                li.appendChild(amt);
+                return li;
+            }
+
+            // ====== 合併計算業績抽成（支援多階梯欄位） ======
+            function resolveCommission(bd) {
+                const direct = pickNumber(bd, ["sales_commission", "commission", "commission_total", "performance_bonus"]);
+                if (direct !== 0) {
+                    return { total: direct, detail: pickRaw(bd, ["commission_detail", "commission_note"]) || "" };
+                }
+
+                let tierSum = 0;
+                const tierParts = [];
+                Object.keys(bd || {}).forEach(function (key) {
+                    if (/^commission_tier_?\d+$/i.test(key) || /^tier_?\d+_commission$/i.test(key)) {
+                        const val = toNumber(bd[key]);
+                        if (val !== 0) {
+                            tierSum += val;
+                            const numMatch = key.match(/\d+/);
+                            const tierLabel = numMatch ? "階梯" + numMatch[0] : key;
+                            tierParts.push(tierLabel + " " + formatCurrency(val));
+                        }
+                    }
+                });
+
+                return {
+                    total: tierSum,
+                    detail: tierParts.length > 0 ? tierParts.join("＋") : ""
+                };
+            }
+
+            // ====== 渲染月份切換器 ======
+            function renderPeriodSwitcher() {
+                el.periodPills.innerHTML = "";
+                el.periodSelect.innerHTML = "";
+
+                if (!state.slips.length) {
+                    el.periodSection.classList.add("hidden");
+                    return;
+                }
+                el.periodSection.classList.remove("hidden");
+
+                state.slips.forEach(function (slip, idx) {
+                    const pText = normalizePeriod(slip.period || slip.period_label);
+                    const pShort = formatPeriodShort(slip.period || slip.period_label);
+                    const empType = slip.employment_type || "";
+
+                    // 下拉選項
+                    const opt = document.createElement("option");
+                    opt.value = String(idx);
+                    opt.textContent = pText + (empType ? "（" + empType + "）" : "");
+                    if (idx === state.activeIndex) opt.selected = true;
+                    el.periodSelect.appendChild(opt);
+
+                    // 橫向膠囊按鈕
+                    const btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "period-pill" + (idx === state.activeIndex ? " active" : "");
+                    btn.setAttribute("role", "tab");
+                    btn.setAttribute("aria-selected", idx === state.activeIndex ? "true" : "false");
+
+                    const labelSpan = document.createElement("span");
+                    labelSpan.textContent = pShort;
+                    btn.appendChild(labelSpan);
+
+                    if (isDryRun && empType) {
+                        const tag = document.createElement("span");
+                        tag.className = "pill-tag";
+                        tag.textContent = empType;
+                        btn.appendChild(tag);
+                    }
+
+                    btn.addEventListener("click", function () {
+                        selectSlip(idx);
+                    });
+                    el.periodPills.appendChild(btn);
+                });
+
+                el.periodSelect.onchange = function () {
+                    selectSlip(Number(el.periodSelect.value) || 0);
+                };
+            }
+
+            function selectSlip(index) {
+                if (index < 0 || index >= state.slips.length) return;
+                state.activeIndex = index;
+                renderPeriodSwitcher();
+                renderActiveSlip();
+            }
+
+            // ====== 渲染目前選中的薪資條 ======
+            function renderActiveSlip() {
+                const slip = state.slips[state.activeIndex];
+                if (!slip) return;
+
+                const bd = slip.breakdown || {};
+                const empType = String(slip.employment_type || bd.employment_type || "正職").trim();
+                const isPartTime = empType === "兼職";
+
+                const clinicName = slip.clinic_name || DEFAULT_CLINIC_NAME;
+                const empName = slip.employee_name || (state.lineProfile && state.lineProfile.displayName) || "診所助理";
+                const empTitle = slip.employee_title || slip.title || slip.role || "";
+                const roleLabel = empTitle ? (empType && empTitle.indexOf(empType) === -1 ? empTitle : empTitle) : empType;
+                const avatarUrl = (state.lineProfile && state.lineProfile.pictureUrl) || slip.avatar_url || "";
+
+                renderHeader(clinicName, empName, roleLabel, avatarUrl);
+
+                // Hero 卡片
+                el.heroPeriodChip.textContent = normalizePeriod(slip.period || slip.period_label) + (isPartTime ? " · 兼職" : "");
+                el.heroNetPay.textContent = formatNumber(slip.net_pay);
+
+                // 出勤與特休統計
+                const totalMinutes = pickNumber(slip, ["total_minutes", "work_minutes"]) || pickNumber(bd, ["total_minutes", "work_minutes"]);
+                const hourlyRate = pickNumber(slip, ["hourly_rate", "hourly_wage"]) || pickNumber(bd, ["hourly_rate", "hourly_wage"]);
+
+                if (isPartTime) {
+                    el.statAttendLabel.textContent = "本月總工時";
+                    if (totalMinutes > 0) {
+                        const hrs = (totalMinutes / 60).toFixed(1).replace(/\.0$/, "");
+                        el.statAttendValue.textContent = formatNumber(totalMinutes) + " 分（" + hrs + " 時）";
+                    } else {
+                        const attended = pickRaw(slip, ["attended_shifts", "actual_shifts"]);
+                        el.statAttendValue.textContent = attended !== null ? attended + " 診" : "依工時計算";
+                    }
+                    el.statLeaveLabel.textContent = "適用時薪";
+                    el.statLeaveValue.textContent = hourlyRate > 0 ? "$" + formatNumber(hourlyRate) + " / 時" : "—";
+                } else {
+                    const attended = pickRaw(slip, ["attended_shifts", "actual_shifts"]) ?? pickRaw(bd, ["attended_shifts", "actual_shifts"]);
+                    const expected = pickRaw(slip, ["expected_shifts", "scheduled_shifts", "standard_shifts"]) ?? pickRaw(bd, ["expected_shifts", "scheduled_shifts", "standard_shifts"]);
+                    el.statAttendLabel.textContent = "本月出勤";
+                    if (attended !== null && expected !== null) {
+                        el.statAttendValue.textContent = formatDecimal(attended) + " / " + formatDecimal(expected) + " 診";
+                    } else if (attended !== null) {
+                        el.statAttendValue.textContent = formatDecimal(attended) + " 診";
+                    } else {
+                        el.statAttendValue.textContent = "—";
+                    }
+
+                    const remLeave = pickRaw(slip, ["remaining_annual_leave", "annual_leave_remaining"]) ?? pickRaw(bd, ["remaining_annual_leave", "annual_leave_remaining"]);
+                    el.statLeaveLabel.textContent = "剩餘特休";
+                    el.statLeaveValue.textContent = remLeave !== null ? formatDecimal(remLeave) + " 診" : "—";
+                }
+
+                el.heroPublishedAt.textContent = formatDateTime(slip.published_at || slip.updated_at);
+
+                // ====== 兼職公式橫幅 ======
+                if (isPartTime && (totalMinutes > 0 || hourlyRate > 0)) {
+                    const hrsText = totalMinutes > 0 ? "（" + (totalMinutes / 60).toFixed(1).replace(/\.0$/, "") + " 小時）" : "";
+                    el.partTimeSummary.textContent = "兼職計薪：" + formatNumber(totalMinutes) + " 分鐘" + hrsText + " × $" + formatNumber(hourlyRate) + " / 時";
+                    el.partTimeSummary.classList.remove("hidden");
+                } else {
+                    el.partTimeSummary.classList.add("hidden");
+                }
+
+                // ====== 應發項目清單 ======
+                const earnings = [];
+
+                // 底薪實領 / 兼職時薪給付
+                const basePay = pickNumber(bd, ["base_pay", "base_salary", "part_time_pay", "hourly_pay"]);
+                if (isPartTime) {
+                    const ptSub = (totalMinutes > 0 && hourlyRate > 0)
+                        ? formatNumber(totalMinutes) + " 分鐘 × $" + formatNumber(hourlyRate) + "/時"
+                        : "依本月實上分鐘數核算";
+                    earnings.push({ name: "兼職工資實領", sub: ptSub, amount: basePay, alwaysShow: true });
+                } else {
+                    earnings.push({ name: "底薪實領", sub: "", amount: basePay, alwaysShow: true });
+                }
+
+                earnings.push({
+                    name: "半薪假給付",
+                    sub: "",
+                    amount: pickNumber(bd, ["half_paid_leave_pay", "half_pay_leave", "half_leave_pay"])
+                });
+                earnings.push({
+                    name: "全薪假給付",
+                    sub: "",
+                    amount: pickNumber(bd, ["full_paid_leave_pay", "full_pay_leave", "full_leave_pay"])
+                });
+                earnings.push({
+                    name: "雙倍薪加班",
+                    sub: "",
+                    amount: pickNumber(bd, ["double_pay_overtime", "double_time_pay", "double_pay"])
+                });
+                earnings.push({
+                    name: "生日假折現",
+                    sub: "",
+                    amount: pickNumber(bd, ["birthday_leave_cashout", "birthday_leave_pay"])
+                });
+
+                const comm = resolveCommission(bd);
+                earnings.push({
+                    name: "業績抽成",
+                    sub: comm.detail ? String(comm.detail) : "",
+                    amount: comm.total
+                });
+
+                const otPay = pickNumber(bd, ["overtime_pay", "ot_pay"]);
+                const otMin = pickNumber(bd, ["overtime_minutes", "ot_minutes"]);
+                earnings.push({
+                    name: "加班費",
+                    sub: otMin > 0 ? "加班 " + formatNumber(otMin) + " 分鐘" : "",
+                    amount: otPay
+                });
+
+                const attBonus = pickNumber(bd, ["attendance_bonus", "full_attendance_bonus"]);
+                const attStatus = pickRaw(bd, ["attendance_bonus_status", "full_attendance_status"]) || "";
+                earnings.push({
+                    name: "全勤獎金",
+                    sub: attStatus ? String(attStatus) : "",
+                    amount: attBonus,
+                    alwaysShow: !isPartTime && Boolean(attStatus)
+                });
+
+                earnings.push({
+                    name: "其他獎金",
+                    sub: pickRaw(bd, ["other_bonus_note"]) || "",
+                    amount: pickNumber(bd, ["other_bonus", "bonus_other"])
+                });
+                earnings.push({
+                    name: "特休折現",
+                    sub: "",
+                    amount: pickNumber(bd, ["annual_leave_cashout", "annual_leave_pay"])
+                });
+
+                // ====== 應扣項目清單 ======
+                const deductions = [];
+
+                const lateDed = pickNumber(bd, ["late_deduction", "late_penalty"]);
+                const lateMin = pickNumber(bd, ["late_minutes"]);
+                deductions.push({
+                    name: "遲到扣薪",
+                    sub: lateMin > 0 ? "遲到 " + formatNumber(lateMin) + " 分鐘" : "",
+                    amount: Math.abs(lateDed)
+                });
+
+                deductions.push({
+                    name: "家照假扣薪",
+                    sub: "",
+                    amount: Math.abs(pickNumber(bd, ["family_care_deduction", "family_leave_deduction"]))
+                });
+                deductions.push({
+                    name: "健保自付",
+                    sub: "",
+                    amount: Math.abs(pickNumber(bd, ["health_insurance", "nhi_self"]))
+                });
+                deductions.push({
+                    name: "眷屬健保自付",
+                    sub: "",
+                    amount: Math.abs(pickNumber(bd, ["dependent_health_insurance", "family_health_insurance", "nhi_dependent"]))
+                });
+                deductions.push({
+                    name: "勞保自付",
+                    sub: "",
+                    amount: Math.abs(pickNumber(bd, ["labor_insurance", "li_self"]))
+                });
+                deductions.push({
+                    name: "匯款匯費",
+                    sub: "",
+                    amount: Math.abs(pickNumber(bd, ["transfer_fee", "remittance_fee"]))
+                });
+
+                // 多退少補（支援正負顯示：正值補發、負值扣回）
+                const adj = pickNumber(bd, ["adjustment", "misc_adjustment", "diff_adjustment"]);
+                const adjNote = pickRaw(bd, ["adjustment_note", "adjustment_memo"]) || "";
+
+                // 渲染應發項目
+                el.earningsList.innerHTML = "";
+                let earnTotal = 0;
+                let earnCount = 0;
+                earnings.forEach(function (item) {
+                    earnTotal += item.amount;
+                    if (item.amount !== 0 || item.alwaysShow) {
+                        const tone = item.amount > 0 ? "earn" : "neutral";
+                        el.earningsList.appendChild(createItemRow(item.name, item.sub, formatCurrency(item.amount), tone));
+                        earnCount++;
+                    }
+                });
+                if (earnCount === 0) {
+                    const emptyLi = document.createElement("li");
+                    emptyLi.className = "item-empty";
+                    emptyLi.textContent = "本月無應發明細";
+                    el.earningsList.appendChild(emptyLi);
+                }
+
+                // 渲染應扣項目
+                el.deductionsList.innerHTML = "";
+                let deductTotal = 0;
+                let deductCount = 0;
+                deductions.forEach(function (item) {
+                    deductTotal += item.amount;
+                    if (item.amount !== 0) {
+                        el.deductionsList.appendChild(createItemRow(item.name, item.sub, "-" + formatCurrency(item.amount), "deduct"));
+                        deductCount++;
+                    }
+                });
+
+                if (adj !== 0) {
+                    const adjSub = adjNote ? String(adjNote) : (adj > 0 ? "補發 / 加項調整" : "扣回 / 減項調整");
+                    const adjTone = adj > 0 ? "earn" : "deduct";
+                    el.deductionsList.appendChild(createItemRow("多退少補", adjSub, formatSignedCurrency(adj), adjTone));
+                    deductCount++;
+                    if (adj < 0) {
+                        deductTotal += Math.abs(adj);
+                    } else {
+                        earnTotal += adj;
+                    }
+                }
+
+                if (deductCount === 0) {
+                    const emptyLi = document.createElement("li");
+                    emptyLi.className = "item-empty";
+                    emptyLi.textContent = "本月無應扣項目";
+                    el.deductionsList.appendChild(emptyLi);
+                }
+
+                // 摘要小計（若後端有提供總額則優先使用，否則使用加總值）
+                const apiGross = pickRaw(slip, ["gross_pay", "total_earnings"]);
+                const apiDeduct = pickRaw(slip, ["total_deductions"]);
+                const finalGross = apiGross !== null ? toNumber(apiGross) : earnTotal;
+                const finalDeduct = apiDeduct !== null ? Math.abs(toNumber(apiDeduct)) : deductTotal;
+
+                el.summaryEarnings.textContent = formatCurrency(finalGross);
+                el.earnSubtotal.textContent = formatCurrency(finalGross);
+                el.summaryDeductions.textContent = finalDeduct > 0 ? "-" + formatCurrency(finalDeduct) : "$0";
+                el.deductSubtotal.textContent = finalDeduct > 0 ? "-" + formatCurrency(finalDeduct) : "$0";
+
+                // 備註
+                const memo = slip.memo || slip.note || bd.memo || "";
+                if (memo) {
+                    el.memoText.textContent = String(memo);
+                    el.memoCard.classList.remove("hidden");
+                } else {
+                    el.memoCard.classList.add("hidden");
+                }
+
+                showView("content");
+            }
+
+            // ====== 套用 API 或試閱資料 ======
+            function applyPayload(data) {
+                const slips = Array.isArray(data && data.slips) ? data.slips.slice() : [];
+
+                // 依月份新到舊排序
+                slips.sort(function (a, b) {
+                    const pa = String(a.period || "").replace(/\D/g, "");
+                    const pb = String(b.period || "").replace(/\D/g, "");
+                    return pb.localeCompare(pa);
+                });
+
+                const emp = (data && data.employee) || {};
+                const clinicName = (data && (data.clinic_name || data.clinicName)) || DEFAULT_CLINIC_NAME;
+                const empName = emp.name || (state.lineProfile && state.lineProfile.displayName) || "診所助理";
+                const empRole = emp.title || emp.role || emp.employment_type || "";
+                const avatarUrl = (state.lineProfile && state.lineProfile.pictureUrl) || "";
+
+                if (!slips.length) {
+                    renderHeader(clinicName, empName, empRole, avatarUrl);
+                    showState({
+                        icon: "📭",
+                        title: "尚未發布薪資條",
+                        desc: "主管尚未發布本月薪資條。\n發布後您將可在此安全查閱個人明細。",
+                        primaryText: "重新整理",
+                        primaryClass: "btn-brand",
+                        onPrimary: function () {
+                            bootstrap();
+                        }
+                    });
+                    return;
+                }
+
+                state.slips = slips;
+
+                // 預設選中 ?period= 指定月份或最新一期（索引 0）
+                let defaultIdx = 0;
+                if (requestedPeriod) {
+                    const normReq = requestedPeriod.replace(/\D/g, "");
+                    const found = slips.findIndex(function (s) {
+                        return String(s.period || "").replace(/\D/g, "") === normReq;
+                    });
+                    if (found >= 0) defaultIdx = found;
+                }
+                state.activeIndex = defaultIdx;
+
+                renderPeriodSwitcher();
+                renderActiveSlip();
+            }
+
+            // ====== 呼叫後端 payslips-v1（僅送出 idToken，絕不送 userId） ======
+            async function fetchPayslips(idToken) {
+                const body = { idToken: idToken };
+                if (requestedPeriod) {
+                    body.period = requestedPeriod;
+                }
+
+                const controller = new AbortController();
+                const timer = setTimeout(function () {
+                    controller.abort();
+                }, 15000);
+
+                try {
+                    const resp = await fetch(API_ENDPOINT, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(body),
+                        signal: controller.signal
+                    });
+
+                    let payload = null;
+                    try {
+                        payload = await resp.json();
+                    } catch (_e) {
+                        payload = null;
+                    }
+
+                    if (!resp.ok) {
+                        const err = new Error((payload && (payload.error || payload.message)) || ("HTTP " + resp.status));
+                        err.status = resp.status;
+                        throw err;
+                    }
+
+                    return payload || {};
+                } finally {
+                    clearTimeout(timer);
+                }
+            }
+
+            // ====== LINE 重新登入 ======
+            function triggerLineLogin() {
+                try {
+                    if (window.liff && typeof window.liff.login === "function") {
+                        window.liff.login({ redirectUri: window.location.href });
+                        return;
+                    }
+                } catch (_err) {
+                    // fallback reload
+                }
+                window.location.reload();
+            }
+
+            // ====== 主啟動流程 ======
+            async function bootstrap() {
+                showView("loading");
+
+                // 本機安全預覽模式：完全不連線 LIFF / Supabase
+                if (isDryRun) {
+                    el.dryRunBanner.style.display = "block";
+                    el.headerHint.textContent = "試閱模式（非真實資料）";
+                    el.loadingText.textContent = "載入範例試閱資料…";
+                    setTimeout(function () {
+                        applyPayload(buildMockData());
+                    }, 180);
+                    return;
+                }
+
+                el.loadingText.textContent = "正在安全驗證 LINE 身分…";
+
+                if (!window.liff) {
+                    renderHeader(DEFAULT_CLINIC_NAME, "無法載入 LINE", "", "");
+                    showState({
+                        icon: "⚠️",
+                        tone: "warn",
+                        title: "無法載入 LINE 元件",
+                        desc: "請確認網路連線正常，並建議由 LINE 官方帳號選單開啟此頁面。",
+                        primaryText: "重新載入",
+                        primaryClass: "btn-brand",
+                        onPrimary: function () {
+                            window.location.reload();
+                        }
+                    });
+                    return;
+                }
+
+                try {
+                    await window.liff.init({ liffId: LIFF_ID });
+                } catch (_initErr) {
+                    renderHeader(DEFAULT_CLINIC_NAME, "未連接 LINE 環境", "", "");
+                    showState({
+                        icon: "💬",
+                        tone: "warn",
+                        title: "請由 LINE 開啟本頁面",
+                        desc: "為保護個人薪資隱私，請從悠活牙醫 LINE 官方帳號開啟「我的薪資條」。",
+                        primaryText: "重新登入 LINE",
+                        primaryClass: "btn-line",
+                        onPrimary: triggerLineLogin,
+                        secondaryText: "重新整理頁面",
+                        onSecondary: function () {
+                            window.location.reload();
+                        }
+                    });
+                    return;
+                }
+
+                if (!window.liff.isLoggedIn()) {
+                    renderHeader(DEFAULT_CLINIC_NAME, "尚未登入 LINE", "", "");
+                    showState({
+                        icon: "🔐",
+                        title: "請先登入 LINE",
+                        desc: "系統需透過您的 LINE 帳號驗證身分，才能安全顯示屬於您本人的唯讀薪資條。",
+                        primaryText: "重新登入 LINE",
+                        primaryClass: "btn-line",
+                        onPrimary: triggerLineLogin
+                    });
+                    return;
+                }
+
+                // 取得 ID Token（作為唯一後端身分驗證依據）
+                const idToken = window.liff.getIDToken();
+                if (!idToken) {
+                    renderHeader(DEFAULT_CLINIC_NAME, "登入憑證已過期", "", "");
+                    showState({
+                        icon: "⏳",
+                        tone: "warn",
+                        title: "LINE 驗證憑證無效或已過期",
+                        desc: "請點擊下方按鈕重新登入 LINE，以取得新的安全驗證憑證。",
+                        primaryText: "重新登入 LINE",
+                        primaryClass: "btn-line",
+                        onPrimary: triggerLineLogin
+                    });
+                    return;
+                }
+                state.idToken = idToken;
+
+                // 嘗試讀取頭像與顯示名稱（非必要，失敗不影響查詢）
+                try {
+                    state.lineProfile = await window.liff.getProfile();
+                    renderHeader(
+                        DEFAULT_CLINIC_NAME,
+                        state.lineProfile.displayName || "診所助理",
+                        "",
+                        state.lineProfile.pictureUrl || ""
+                    );
+                } catch (_profileErr) {
+                    state.lineProfile = null;
+                }
+
+                // 讀取薪資條
+                el.loadingText.textContent = "正在讀取您的個人薪資條…";
+                try {
+                    const data = await fetchPayslips(idToken);
+                    applyPayload(data);
+                } catch (err) {
+                    const status = err && err.status;
+                    if (status === 401 || status === 403) {
+                        showState({
+                            icon: "🚫",
+                            tone: "error",
+                            title: "身分驗證未通過",
+                            desc: status === 403
+                                ? "您的 LINE 帳號目前尚未綁定助理薪資資料，請聯繫診所主管協助確認。"
+                                : "LINE 登入憑證已失效，請重新登入後再試一次。",
+                            primaryText: status === 403 ? "重新整理" : "重新登入 LINE",
+                            primaryClass: status === 403 ? "btn-brand" : "btn-line",
+                            onPrimary: status === 403 ? bootstrap : triggerLineLogin,
+                            secondaryText: status === 403 ? "重新登入 LINE" : "",
+                            onSecondary: status === 403 ? triggerLineLogin : null
+                        });
+                    } else if (status >= 500) {
+                        showState({
+                            icon: "🛠️",
+                            tone: "error",
+                            title: "系統暫時忙碌中",
+                            desc: "薪資查詢服務目前發生異常（HTTP " + status + "），請稍候幾分鐘後重試。",
+                            primaryText: "重新嘗試",
+                            primaryClass: "btn-brand",
+                            onPrimary: bootstrap
+                        });
+                    } else {
+                        showState({
+                            icon: "📡",
+                            tone: "warn",
+                            title: "無法連線取得資料",
+                            desc: (err && err.name === "AbortError")
+                                ? "連線逾時，請確認網路狀況後重新嘗試。"
+                                : "網路連線異常，請確認訊號正常後重試。",
+                            primaryText: "重新嘗試",
+                            primaryClass: "btn-brand",
+                            onPrimary: bootstrap
+                        });
+                    }
+                }
+            }
+
+            // 啟動
+            bootstrap();
+        })();
+    </script>
+</body>
+</html>
