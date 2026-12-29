@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>悠活牙醫診所 — 主管審核與支援建檔</title>
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+  <style>
+    :root {
+      --bg-page: #f1f7f4;
+      --bg-card: #ffffff;
+      --primary: #0f6b4e;
+      --primary-dark: #0a4e38;
+      --primary-soft: #e6f4ee;
+      --border: #d7e5de;
+      --text-main: #183028;
+      --text-sub: #5c756b;
+      --danger: #b42318;
+      --danger-soft: #fef3f2;
+      --warn: #b54708;
+      --warn-soft: #fffaeb;
+      --radius: 16px;
+      --shadow: 0 4px 16px rgba(15, 107, 78, 0.08);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: env(safe-area-inset-top, 10px) 12px env(safe-area-inset-bottom, 24px);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+
+    .container { max-width: 560px; margin: 0 auto; }
+
+    .header-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .clinic-tag { font-size: 12px; font-weight: 700; color: var(--primary); }
+    .title { font-size: 19px; font-weight: 800; }
+    .btn-refresh {
+      border: 1px solid var(--border);
+      background: #f6faf8;
+      color: var(--primary);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .kpi {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(15, 107, 78, 0.05);
+    }
+    .kpi-val { font-size: 22px; font-weight: 800; color: var(--primary); }
+    .kpi-val.warn { color: var(--warn); }
+    .kpi-val.danger { color: var(--danger); }
+    .kpi-lbl { font-size: 11px; color: var(--text-sub); font-weight: 700; margin-top: 2px; }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #fff;
+      padding: 6px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 4px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow);
+    }
+
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .item-name { font-size: 16px; font-weight: 800; }
+    .pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .pill-pending { background: var(--warn-soft); color: var(--warn); border: 1px solid #fedf89; }
+    .pill-approved { background: var(--primary-soft); color: var(--primary-dark); border: 1px solid #b5decb; }
+    .pill-rejected { background: var(--danger-soft); color: var(--danger); border: 1px solid #f5c2c0; }
+    .pill-cat { background: #eef4f1; color: #345247; }
+
+    .meta { font-size: 13px; color: var(--text-sub); margin-top: 3px; }
+    .proof-link {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary);
+      text-decoration: none;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .btn {
+      flex: 1;
+      border: none;
+      border-radius: 10px;
+      padding: 9px 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn-approve { background: var(--primary); color: #fff; }
+    .btn-reject { background: var(--danger-soft); color: var(--danger); border: 1px solid #f5c2c0; }
+    .btn-reset { background: #f3f6f4; color: var(--text-sub); border: 1px solid var(--border); }
+    .btn-copy {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      border: 1px solid #b5decb;
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .uid {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: #f6faf8;
+      border: 1px dashed #b9d4c7;
+      border-radius: 8px;
+      padding: 6px 8px;
+      word-break: break-all;
+      margin-top: 6px;
+    }
+
+    .status-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: none;
+    }
+    .status-err { background: var(--danger-soft); color: var(--danger); border: 1px solid #f5c2c0; }
+    .status-ok { background: var(--primary-soft); color: var(--primary-dark); border: 1px solid #b5decb; }
+
+    .empty {
+      text-align: center;
+      color: var(--text-sub);
+      padding: 28px 12px;
+      font-size: 14px;
+    }
+    .tel-link {
+      color: var(--primary);
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header-card">
+      <div>
+        <div class="clinic-tag">悠活牙醫診所・主管專用</div>
+        <div class="title">假單審核與支援建檔</div>
+      </div>
+      <button id="refreshBtn" class="btn-refresh" type="button">🔄 重新整理</button>
+    </div>
+
+    <div id="loadingBox" class="card empty">正在驗證主管權限並載入資料…</div>
+    <div id="errorBox" class="status-box status-err"></div>
+    <div id="okBox" class="status-box status-ok"></div>
+
+    <div id="mainContent" class="hidden">
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div id="kpiPending" class="kpi-val warn">0</div>
+          <div class="kpi-lbl">待審核假單</div>
+        </div>
+        <div class="kpi">
+          <div id="kpiUnknown" class="kpi-val danger">0</div>
+          <div class="kpi-lbl">未建檔打卡</div>
+        </div>
+        <div class="kpi">
+          <div id="kpiStaff" class="kpi-val">0</div>
+          <div class="kpi-lbl">已建檔通訊錄</div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="leaves" type="button">📝 假單審核</button>
+        <button class="tab-btn" data-tab="unknown" type="button">🚨 未建檔打卡</button>
+        <button class="tab-btn" data-tab="staff" type="button">👥 通訊錄</button>
+      </div>
+
+      <div id="tab-leaves"></div>
+      <div id="tab-unknown" class="hidden"></div>
+      <div id="tab-staff" class="hidden"></div>
+    </div>
+  </div>
+
+  <script>
+    const LIFF_ID = "2008064558-DLpEARY3";
+    const API_URL = "https://bjjiqglihidcjbgzpxmc.supabase.co/functions/v1/leave-admin-v1";
+    const CLINIC_ID = "f983b4b6-3351-4d14-a18b-ac6401e4b8a8";
+
+    let currentIdToken = "";
+    let state = { requests: [], unregisteredPunchers: [], staffDirectory: [] };
+    const $ = (id) => document.getElementById(id);
+
+    function showErr(msg) {
+      const el = $("errorBox");
+      el.textContent = msg;
+      el.style.display = "block";
+      $("okBox").style.display = "none";
+    }
+    function showOk(msg) {
+      const el = $("okBox");
+      el.textContent = msg;
+      el.style.display = "block";
+      $("errorBox").style.display = "none";
+      setTimeout(() => (el.style.display = "none"), 2800);
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function esc(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    async function callApi(payload) {
+      const resp = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken: currentIdToken, clinicId: CLINIC_ID, ...payload }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.success) {
+        throw new Error(data.error || `伺服器錯誤（HTTP ${resp.status}）`);
+      }
+      return data;
+    }
+
+    function statusMeta(st) {
+      if (st === "approved") return { label: "已核准", cls: "pill-approved" };
+      if (st === "rejected") return { label: "已駁回", cls: "pill-rejected" };
+      return { label: "待審核", cls: "pill-pending" };
+    }
+
+    function renderAll() {
+      const pendingCnt = state.requests.filter((r) => r.status === "pending").length;
+      $("kpiPending").textContent = pendingCnt;
+      $("kpiUnknown").textContent = state.unregisteredPunchers.length;
+      $("kpiStaff").textContent = state.staffDirectory.length;
+
+      // 1) 假單列表（待審核置頂）
+      const sorted = [...state.requests].sort((a, b) => {
+        const score = (s) => (s === "pending" ? 0 : 1);
+        const ds = score(a.status) - score(b.status);
+        if (ds !== 0) return ds;
+        return String(b.leave_date || "").localeCompare(String(a.leave_date || ""));
+      });
+
+      const leavesEl = $("tab-leaves");
+      if (sorted.length === 0) {
+        leavesEl.innerHTML = `<div class="card empty">目前沒有假單資料。</div>`;
+      } else {
+        leavesEl.innerHTML = sorted.map((r) => {
+          const sm = statusMeta(r.status);
+          const unit = ["開會", "家庭照顧假(分鐘計算)"].includes(r.leave_type)
+            ? `${esc(r.sessions)} 分鐘`
+            : `${esc(r.sessions)}${r.shift_count ? `（${r.shift_count} 診）` : ""}`;
+          return `
+            <div class="card">
+              <div class="item-top">
+                <div class="item-name">${esc(r.employee_name || "未填姓名")}｜${esc(r.leave_type)}</div>
+                <span class="pill ${sm.cls}">${sm.label}</span>
+              </div>
+              <div class="meta">日期：${esc(r.leave_date)}｜時段：${unit}</div>
+              ${r.delegate_name ? `<div class="meta">代理人：${esc(r.delegate_name)}</div>` : ""}
+              ${r.reason ? `<div class="meta">事由：${esc(r.reason)}</div>` : ""}
+              ${r.proof_url ? `<a class="proof-link" href="${esc(r.proof_url)}" target="_blank" rel="noopener">📎 查看附件證明</a>` : ""}
+              <div class="actions">
+                <button class="btn btn-approve" data-id="${esc(r.id)}" data-status="approved" type="button">✅ 核准</button>
+                <button class="btn btn-reject" data-id="${esc(r.id)}" data-status="rejected" type="button">❌ 駁回</button>
+                ${r.status !== "pending" ? `<button class="btn btn-reset" data-id="${esc(r.id)}" data-status="pending" type="button">改回待審</button>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      // 2) 未建檔打卡（支援人員／新進首次打卡提醒）
+      const unkEl = $("tab-unknown");
+      if (state.unregisteredPunchers.length === 0) {
+        unkEl.innerHTML = `<div class="card empty">🎉 近 60 天所有打卡帳號都已建檔！</div>`;
+      } else {
+        unkEl.innerHTML = state.unregisteredPunchers.map((u) => `
+          <div class="card">
+            <div class="item-top">
+              <div class="item-name">⚠ 尚未建檔的打卡帳號</div>
+              <span class="pill pill-pending">${u.punch_count} 筆打卡</span>
+            </div>
+            <div class="meta">首次打卡：${fmtTime(u.first_time)}｜最近：${fmtTime(u.last_time)}（${esc(u.last_shift)}）</div>
+            <div class="uid">${esc(u.line_user_id)}</div>
+            <div class="actions" style="align-items:center; justify-content:space-between;">
+              <span class="meta">可請對方點選「個人資料／綁定」自動完成建檔</span>
+              <button class="btn-copy" data-copy="${esc(u.line_user_id)}" type="button">複製 ID</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      // 3) 通訊錄
+      const staffEl = $("tab-staff");
+      if (state.staffDirectory.length === 0) {
+        staffEl.innerHTML = `<div class="card empty">尚未有建檔人員。</div>`;
+      } else {
+        staffEl.innerHTML = state.staffDirectory.map((s) => `
+          <div class="card">
+            <div class="item-top">
+              <div class="item-name">${esc(s.full_name)} ${s.role_title ? `<span style="font-size:12px;color:var(--text-sub);font-weight:600;">${esc(s.role_title)}</span>` : ""}</div>
+              <span class="pill pill-cat">${esc(s.staff_category)}</span>
+            </div>
+            <div class="meta">電話：${s.mobile ? `<a class="tel-link" href="tel:${esc(s.mobile)}">${esc(s.mobile)}</a>` : "尚未填寫"}</div>
+            ${s.emergency_contact || s.emergency_phone ? `<div class="meta">緊急聯絡：${esc(s.emergency_contact || "")} ${s.emergency_phone ? `<a class="tel-link" href="tel:${esc(s.emergency_phone)}">${esc(s.emergency_phone)}</a>` : ""}</div>` : ""}
+          </div>
+        `).join("");
+      }
+    }
+
+    document.addEventListener("click", async (e) => {
+      const tabBtn = e.target.closest(".tab-btn");
+      if (tabBtn) {
+        const target = tabBtn.dataset.tab;
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === tabBtn));
+        ["leaves", "unknown", "staff"].forEach((k) => $(`tab-${k}`).classList.toggle("hidden", k !== target));
+        return;
+      }
+
+      const copyBtn = e.target.closest("[data-copy]");
+      if (copyBtn) {
+        const text = copyBtn.dataset.copy;
+        try {
+          await navigator.clipboard.writeText(text);
+          copyBtn.textContent = "已複製";
+          setTimeout(() => (copyBtn.textContent = "複製 ID"), 1500);
+        } catch {
+          prompt("請複製以下 LINE ID：", text);
+        }
+        return;
+      }
+
+      const actBtn = e.target.closest("[data-id][data-status]");
+      if (actBtn) {
+        const id = actBtn.dataset.id;
+        const status = actBtn.dataset.status;
+        actBtn.disabled = true;
+        try {
+          const res = await callApi({ action: "decide", id, status });
+          const idx = state.requests.findIndex((r) => r.id === id);
+          if (idx >= 0) state.requests[idx].status = res.request.status;
+          renderAll();
+          showOk(status === "approved" ? "✅ 已核准並同步至雲端" : status === "rejected" ? "❌ 已駁回並同步至雲端" : "已改回待審核");
+        } catch (err) {
+          showErr(err.message || "更新失敗");
+          actBtn.disabled = false;
+        }
+      }
+    });
+
+    async function loadData() {
+      const data = await callApi({ action: "list" });
+      state = {
+        requests: data.requests || [],
+        unregisteredPunchers: data.unregisteredPunchers || [],
+        staffDirectory: data.staffDirectory || [],
+      };
+      renderAll();
+    }
+
+    $("refreshBtn").addEventListener("click", async () => {
+      try {
+        await loadData();
+        showOk("已重新整理最新資料");
+      } catch (err) {
+        showErr(err.message || "重新整理失敗");
+      }
+    });
+
+    async function init() {
+      try {
+        await liff.init({ liffId: LIFF_ID });
+        if (!liff.isLoggedIn()) {
+          liff.login({ redirectUri: window.location.href });
+          return;
+        }
+        currentIdToken = liff.getIDToken() || "";
+        if (!currentIdToken) {
+          throw new Error("無法取得 LINE 驗證憑證，請從 LINE 重新開啟此頁面。");
+        }
+        await loadData();
+        $("loadingBox").classList.add("hidden");
+        $("mainContent").classList.remove("hidden");
+      } catch (err) {
+        $("loadingBox").classList.add("hidden");
+        showErr(err.message || "初始化失敗或無主管權限。");
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>
