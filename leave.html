@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <title>悠活牙醫診所 — 請假／加班申請</title>
+    <meta charset="UTF-8">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="referrer" content="no-referrer">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+    <style>
+        :root {
+            --bg-page: #f3f6f4;
+            --card-bg: #ffffff;
+            --text-main: #1f2937;
+            --text-sub: #64748b;
+            --text-muted: #94a3b8;
+            --border-soft: #e2e8f0;
+            --divider: #f1f5f9;
+
+            --brand: #2d6a4f;
+            --brand-dark: #1b4332;
+            --brand-soft: #edf6f0;
+            --brand-border: #b7e4c7;
+
+            --amber: #d97706;
+            --amber-soft: #fffbeb;
+            --amber-border: #fde68a;
+            --amber-text: #92400e;
+
+            --line-green: #06c755;
+
+            --ok-bg: #f0fdf4;
+            --ok-text: #166534;
+            --ok-border: #bbf7d0;
+
+            --err-bg: #fef2f2;
+            --err-text: #b91c1c;
+            --err-border: #fecaca;
+
+            --preview-text: #6b21a8;
+            --preview-bg: #f3e8ff;
+            --preview-border: #c084fc;
+
+            --radius-card: 18px;
+            --shadow-card: 0 4px 16px rgba(15, 23, 42, 0.05);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", Arial, sans-serif;
+            margin: 0;
+            padding: 12px 14px calc(36px + env(safe-area-inset-bottom));
+            background: linear-gradient(180deg, #e7f1ea 0%, var(--bg-page) 190px);
+            color: var(--text-main);
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container { max-width: 440px; margin: 0 auto; }
+
+        .dryrun-banner {
+            display: none;
+            margin-bottom: 10px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            background: var(--preview-bg);
+            border: 1.5px solid var(--preview-border);
+            color: var(--preview-text);
+            font-size: 13px;
+            font-weight: 700;
+            text-align: center;
+            line-height: 1.45;
+        }
+        .dryrun-banner small { display: block; margin-top: 2px; font-weight: 500; }
+
+        .nav-tabs {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 6px;
+            margin-bottom: 12px;
+            padding: 4px;
+            background: rgba(255, 255, 255, 0.8);
+            border: 1px solid var(--border-soft);
+            border-radius: 14px;
+        }
+        .nav-tab {
+            text-align: center;
+            text-decoration: none;
+            padding: 9px 4px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-sub);
+            white-space: nowrap;
+        }
+        .nav-tab.active {
+            background: var(--brand);
+            color: #ffffff;
+            box-shadow: 0 3px 10px rgba(45, 106, 79, 0.25);
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius-card);
+            box-shadow: var(--shadow-card);
+            border: 1px solid rgba(226, 232, 240, 0.85);
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+
+        .profile-row { display: flex; align-items: center; gap: 12px; }
+        .avatar {
+            width: 46px; height: 46px; border-radius: 50%; object-fit: cover;
+            background: var(--brand-soft); border: 2px solid var(--brand-border);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 19px; font-weight: 800; color: var(--brand); flex-shrink: 0;
+        }
+        .clinic-label { font-size: 12px; font-weight: 700; color: var(--brand); margin-bottom: 2px; }
+        .user-name { font-size: 18px; font-weight: 800; color: var(--text-main); }
+        .readonly-badge {
+            display: inline-flex; align-items: center; gap: 4px; margin-top: 4px;
+            padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+            background: var(--brand-soft); color: var(--brand); border: 1px solid var(--brand-border);
+        }
+
+        .section-title {
+            font-size: 15px; font-weight: 800; color: var(--text-main);
+            margin: 0 0 14px; display: flex; align-items: center; justify-content: space-between;
+        }
+
+        .field { margin-bottom: 14px; }
+        .field:last-child { margin-bottom: 0; }
+        label.field-label {
+            display: block; font-size: 13px; font-weight: 700;
+            color: var(--text-main); margin-bottom: 6px;
+        }
+        label.field-label .req { color: #dc2626; margin-left: 3px; }
+        .hint { font-size: 11px; color: var(--text-sub); margin-top: 4px; line-height: 1.4; }
+
+        input[type="text"], input[type="date"], input[type="number"], input[type="url"], select, textarea {
+            width: 100%;
+            border: 1.5px solid var(--border-soft);
+            border-radius: 12px;
+            padding: 11px 12px;
+            font-size: 15px;
+            font-family: inherit;
+            color: var(--text-main);
+            background: #ffffff;
+            outline: none;
+            transition: border-color 0.15s ease;
+        }
+        input:focus, select:focus, textarea:focus { border-color: var(--brand); }
+        textarea { min-height: 76px; resize: vertical; }
+
+        .session-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+        .session-chip {
+            border: 1.5px solid var(--border-soft);
+            border-radius: 12px;
+            padding: 11px 10px;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-sub);
+            background: #ffffff;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+        .session-chip.selected {
+            background: var(--brand-soft);
+            border-color: var(--brand);
+            color: var(--brand-dark);
+            box-shadow: 0 2px 6px rgba(45, 106, 79, 0.14);
+        }
+        .count-pill {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            background: var(--brand-soft);
+            color: var(--brand-dark);
+            border: 1px solid var(--brand-border);
+        }
+
+        .submit-btn {
+            width: 100%;
+            border: none;
+            border-radius: 14px;
+            padding: 14px;
+            font-size: 16px;
+            font-weight: 800;
+            color: #ffffff;
+            background: var(--brand);
+            box-shadow: 0 6px 16px rgba(45, 106, 79, 0.25);
+            cursor: pointer;
+            margin-top: 6px;
+        }
+        .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .toast {
+            display: none;
+            margin-bottom: 12px;
+            padding: 12px 14px;
+            border-radius: 14px;
+            font-size: 13px;
+            font-weight: 700;
+            line-height: 1.45;
+        }
+        .toast.ok { display: block; background: var(--ok-bg); color: var(--ok-text); border: 1.5px solid var(--ok-border); }
+        .toast.err { display: block; background: var(--err-bg); color: var(--err-text); border: 1.5px solid var(--err-border); }
+
+        .req-item {
+            border: 1px solid var(--border-soft);
+            border-radius: 14px;
+            padding: 12px;
+            margin-bottom: 8px;
+            background: #fcfdfd;
+        }
+        .req-item:last-child { margin-bottom: 0; }
+        .req-top {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 6px;
+        }
+        .req-type { font-size: 14px; font-weight: 800; color: var(--brand-dark); }
+        .status-badge {
+            font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+            border: 1px solid var(--amber-border); background: var(--amber-soft); color: var(--amber-text);
+        }
+        .status-badge.approved { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-border); }
+        .status-badge.rejected { background: var(--err-bg); color: var(--err-text); border-color: var(--err-border); }
+        .req-meta { font-size: 12px; color: var(--text-sub); line-height: 1.5; }
+        .sync-tag {
+            display: inline-block; margin-left: 6px; font-size: 10px; font-weight: 700;
+            padding: 1px 6px; border-radius: 6px; background: #e0f2fe; color: #0369a1;
+        }
+
+        .state-box { text-align: center; padding: 32px 16px; }
+        .spinner {
+            width: 30px; height: 30px; border: 3px solid var(--brand-border);
+            border-top-color: var(--brand); border-radius: 50%; margin: 0 auto 10px;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .btn-line {
+            border: none; border-radius: 12px; padding: 11px 20px;
+            font-size: 14px; font-weight: 700; color: #fff; background: var(--line-green); cursor: pointer;
+        }
+        .empty-text { text-align: center; color: var(--text-muted); font-size: 13px; padding: 16px 0; }
+        .footer-note {
+            text-align: center; font-size: 11px; color: var(--text-muted);
+            margin-top: 14px; line-height: 1.5;
+        }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="dryRunBanner" class="dryrun-banner">
+            🧪 範例試閱模式（不會送出真實假單）
+            <small>未連線後端資料庫，僅供檢視手機版面與操作流程</small>
+        </div>
+
+        <nav class="nav-tabs" aria-label="個人查詢選單">
+            <a class="nav-tab" id="navAttendance" href="./attendance.html">📋 打卡紀錄</a>
+            <a class="nav-tab" id="navPayslips" href="./payslips.html">💰 薪資條</a>
+            <a class="nav-tab active" id="navLeave" href="./leave.html">📝 請假/加班</a>
+        </nav>
+
+        <section class="card">
+            <div class="profile-row">
+                <div id="avatarBox" class="avatar">醫</div>
+                <div>
+                    <div class="clinic-label">悠活牙醫診所</div>
+                    <div id="userName" class="user-name">載入身份中…</div>
+                    <div class="readonly-badge">🔒 免登入 Google・LINE 自動驗證</div>
+                </div>
+            </div>
+        </section>
+
+        <div id="toastBox" class="toast"></div>
+
+        <div id="authGate" class="card state-box">
+            <div class="spinner"></div>
+            <div style="font-size:15px;font-weight:800;margin-bottom:6px;">正在驗證 LINE 身份…</div>
+            <div style="font-size:13px;color:var(--text-sub);">自動帶入您的真實 Line ID，請稍候</div>
+        </div>
+
+        <section id="formCard" class="card hidden">
+            <h2 class="section-title">新增請假／加班申請</h2>
+            <form id="leaveForm">
+                <div class="field">
+                    <label class="field-label" for="leaveType">假別／類型<span class="req">*</span></label>
+                    <select id="leaveType" required>
+                        <optgroup label="常見假別">
+                            <option value="特休">特休</option>
+                            <option value="病假">病假</option>
+                            <option value="生理假">生理假（不扣全勤）</option>
+                            <option value="事假">事假</option>
+                            <option value="公假">公假</option>
+                            <option value="生日假">生日假</option>
+                        </optgroup>
+                        <optgroup label="加班與開會">
+                            <option value="雙倍薪加班">雙倍薪加班（診次）</option>
+                            <option value="開會">開會（分鐘）</option>
+                            <option value="開會(一般上班加班)">開會(一般上班加班)（分鐘）</option>
+                        </optgroup>
+                        <optgroup label="法定與特殊假別">
+                            <option value="安胎假">安胎假（不扣全勤）</option>
+                            <option value="家庭照顧假">家庭照顧假（分鐘・不扣全勤）</option>
+                            <option value="婚假">婚假</option>
+                            <option value="產假">產假</option>
+                            <option value="產檢假">產檢假</option>
+                            <option value="喪假">喪假</option>
+                            <option value="公傷病假">公傷病假</option>
+                            <option value="謀職假">謀職假</option>
+                            <option value="颱風假">颱風假</option>
+                            <option value="颱風假(無薪假)">颱風假(無薪假)</option>
+                            <option value="員旅(無薪假)">員旅(無薪假)</option>
+                        </optgroup>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label class="field-label" for="leaveDate">日期<span class="req">*</span></label>
+                    <input type="date" id="leaveDate" required>
+                    <div class="hint">若需申請多日，請逐日送出申請。</div>
+                </div>
+
+                <div class="field" id="sessionField">
+                    <label class="field-label">診次<span class="req">*</span></label>
+                    <div class="session-grid" id="sessionGrid">
+                        <div class="session-chip" data-session="全日">全日（2 診）</div>
+                        <div class="session-chip" data-session="早診">早診（1 診）</div>
+                        <div class="session-chip" data-session="午診">午診（1 診）</div>
+                        <div class="session-chip" data-session="晚診">晚診（1 診）</div>
+                    </div>
+                    <div id="countPreview" class="count-pill">已選擇：0 診</div>
+                </div>
+
+                <div class="field hidden" id="minutesField">
+                    <label class="field-label" for="minutesInput">時數（分鐘）<span class="req">*</span></label>
+                    <input type="number" id="minutesInput" min="1" max="1440" inputmode="numeric" placeholder="例如：30、60">
+                    <div class="hint">此類型以「分鐘數」計入核薪表。</div>
+                </div>
+
+                <div class="field">
+                    <label class="field-label" for="reasonInput">事由說明</label>
+                    <textarea id="reasonInput" maxlength="500" placeholder="選填，例如：看診、家庭旅遊、會議紀錄…"></textarea>
+                </div>
+
+                <div class="field">
+                    <label class="field-label" for="delegateInput">職務代理人</label>
+                    <input type="text" id="delegateInput" maxlength="80" placeholder="選填，請填寫代理同仁姓名">
+                </div>
+
+                <div class="field">
+                    <label class="field-label" for="proofInput">證明文件／照片連結</label>
+                    <input type="url" id="proofInput" maxlength="500" placeholder="選填，可貼雲端硬碟連結或傳訊給主管">
+                    <div class="hint">若無連結可直接送出，再將證明照片傳至診所 LINE 給主管。</div>
+                </div>
+
+                <button type="submit" id="submitBtn" class="submit-btn">送出申請</button>
+            </form>
+        </section>
+
+        <section id="historyCard" class="card hidden">
+            <h2 class="section-title">
+                <span>我送出過的申請</span>
+                <span id="historyCount" style="font-size:12px;color:var(--text-sub);font-weight:700;">0 筆</span>
+            </h2>
+            <div id="historyList"></div>
+        </section>
+
+        <div class="footer-note">
+            申請送出後將記錄於個人清單，主管審核通過即計入薪資。<br>
+            本頁經 LINE 身份憑證加密驗證，僅本人可檢視與送出。
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            const LIFF_ID = "2008064558-DLpEARY3";
+            const API_URL = "https://bjjiqglihidcjbgzpxmc.supabase.co/functions/v1/leave-submit-v1";
+            const MINUTE_TYPES = new Set(["開會", "開會(一般上班加班)", "家庭照顧假"]);
+
+            const params = new URLSearchParams(window.location.search);
+            const isDryRun = params.get("dryRun") === "1";
+
+            let currentIdToken = "";
+            let selectedSessions = new Set();
+            let mockRequests = [
+                {
+                    id: "mock-1",
+                    leave_type: "特休",
+                    leave_date: "2026-12-30",
+                    sessions: "午診, 晚診",
+                    shift_count: 2,
+                    reason: "家庭聚餐",
+                    delegate_name: "王筠捷",
+                    status: "pending",
+                    sheet_synced: true
+                },
+                {
+                    id: "mock-2",
+                    leave_type: "開會",
+                    leave_date: "2026-12-22",
+                    sessions: "30",
+                    shift_count: 0,
+                    reason: "月底衛教會議",
+                    delegate_name: "",
+                    status: "approved",
+                    sheet_synced: true
+                }
+            ];
+
+            const el = (id) => document.getElementById(id);
+            const setVisible = (node, show) => node.classList.toggle("hidden", !show);
+
+            if (isDryRun) {
+                el("dryRunBanner").style.display = "block";
+                el("navAttendance").href = "./attendance.html?dryRun=1";
+                el("navPayslips").href = "./payslips.html?dryRun=1";
+                el("navLeave").href = "./leave.html?dryRun=1";
+            }
+
+            // Default date to today (Asia/Taipei)
+            const nowTpe = new Date(Date.now() + 8 * 60 * 60 * 1000);
+            el("leaveDate").value = nowTpe.toISOString().slice(0, 10);
+
+            function showToast(type, msg) {
+                const box = el("toastBox");
+                box.className = `toast ${type}`;
+                box.textContent = msg;
+                window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+
+            function renderAvatar(name, pictureUrl) {
+                const box = el("avatarBox");
+                if (pictureUrl && /^https:\/\//i.test(pictureUrl)) {
+                    const img = document.createElement("img");
+                    img.src = pictureUrl;
+                    img.alt = name || "頭像";
+                    img.className = "avatar";
+                    img.style.padding = "0";
+                    img.onerror = function () {
+                        const fallback = document.createElement("div");
+                        fallback.id = "avatarBox";
+                        fallback.className = "avatar";
+                        fallback.textContent = (name || "醫").slice(0, 1);
+                        img.replaceWith(fallback);
+                    };
+                    box.replaceWith(img);
+                    img.id = "avatarBox";
+                } else {
+                    box.textContent = (name || "醫").slice(0, 1);
+                }
+            }
+
+            function updateTypeMode() {
+                const isMin = MINUTE_TYPES.has(el("leaveType").value);
+                setVisible(el("sessionField"), !isMin);
+                setVisible(el("minutesField"), isMin);
+            }
+
+            function updateSessionUI() {
+                document.querySelectorAll(".session-chip").forEach((chip) => {
+                    chip.classList.toggle("selected", selectedSessions.has(chip.dataset.session));
+                });
+                let cnt = 0;
+                if (selectedSessions.has("全日")) cnt = 2;
+                else cnt = selectedSessions.size;
+                el("countPreview").textContent = `已選擇：${cnt} 診`;
+            }
+
+            document.querySelectorAll(".session-chip").forEach((chip) => {
+                chip.addEventListener("click", () => {
+                    const s = chip.dataset.session;
+                    if (s === "全日") {
+                        if (selectedSessions.has("全日")) selectedSessions.clear();
+                        else {
+                            selectedSessions.clear();
+                            selectedSessions.add("全日");
+                        }
+                    } else {
+                        selectedSessions.delete("全日");
+                        if (selectedSessions.has(s)) selectedSessions.delete(s);
+                        else selectedSessions.add(s);
+                    }
+                    updateSessionUI();
+                });
+            });
+
+            el("leaveType").addEventListener("change", updateTypeMode);
+
+            function statusLabel(st) {
+                if (st === "approved") return { text: "已核准", cls: "approved" };
+                if (st === "rejected") return { text: "已駁回", cls: "rejected" };
+                if (st === "cancelled") return { text: "已取消", cls: "rejected" };
+                return { text: "待審核", cls: "" };
+            }
+
+            function renderHistory(items) {
+                const list = el("historyList");
+                list.textContent = "";
+                el("historyCount").textContent = `${items.length} 筆`;
+
+                if (!items || items.length === 0) {
+                    const empty = document.createElement("div");
+                    empty.className = "empty-text";
+                    empty.textContent = "目前尚未有申請紀錄";
+                    list.appendChild(empty);
+                    return;
+                }
+
+                items.forEach((item) => {
+                    const card = document.createElement("div");
+                    card.className = "req-item";
+
+                    const top = document.createElement("div");
+                    top.className = "req-top";
+
+                    const title = document.createElement("div");
+                    title.className = "req-type";
+                    title.textContent = item.leave_type;
+
+                    if (item.sheet_synced) {
+                        const sync = document.createElement("span");
+                        sync.className = "sync-tag";
+                        sync.textContent = "已同步試算表";
+                        title.appendChild(sync);
+                    }
+
+                    const st = statusLabel(item.status);
+                    const badge = document.createElement("span");
+                    badge.className = `status-badge ${st.cls}`;
+                    badge.textContent = st.text;
+
+                    top.appendChild(title);
+                    top.appendChild(badge);
+                    card.appendChild(top);
+
+                    const meta = document.createElement("div");
+                    meta.className = "req-meta";
+                    const isMin = MINUTE_TYPES.has(item.leave_type);
+                    const unitStr = isMin ? `${item.sessions} 分鐘` : `${item.sessions}（${item.shift_count} 診）`;
+                    const lines = [`日期：${item.leave_date}｜${unitStr}`];
+                    if (item.delegate_name) lines.push(`代理人：${item.delegate_name}`);
+                    if (item.reason) lines.push(`事由：${item.reason}`);
+                    meta.textContent = lines.join("\n");
+                    meta.style.whiteSpace = "pre-line";
+                    card.appendChild(meta);
+
+                    list.appendChild(card);
+                });
+            }
+
+            async function loadList() {
+                if (isDryRun) {
+                    renderHistory(mockRequests);
+                    return;
+                }
+                const resp = await fetch(API_URL, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ idToken: currentIdToken, action: "list" })
+                });
+                const data = await resp.json().catch(() => ({}));
+                if (resp.ok && data.success) {
+                    if (data.lineDisplayName) el("userName").textContent = data.lineDisplayName;
+                    renderHistory(data.requests || []);
+                }
+            }
+
+            el("leaveForm").addEventListener("submit", async (ev) => {
+                ev.preventDefault();
+                const leaveType = el("leaveType").value;
+                const leaveDate = el("leaveDate").value;
+                const isMin = MINUTE_TYPES.has(leaveType);
+                const reason = el("reasonInput").value.trim();
+                const delegateName = el("delegateInput").value.trim();
+                const proofUrl = el("proofInput").value.trim();
+
+                if (!leaveDate) {
+                    showToast("err", "請選擇申請日期。");
+                    return;
+                }
+
+                const payload = {
+                    idToken: currentIdToken,
+                    action: "submit",
+                    leaveType,
+                    leaveDate,
+                    reason,
+                    delegateName,
+                    proofUrl
+                };
+
+                if (isMin) {
+                    const mins = Number(el("minutesInput").value);
+                    if (!Number.isFinite(mins) || mins <= 0 || mins > 1440) {
+                        showToast("err", "請輸入正確的分鐘數（1～1440）。");
+                        return;
+                    }
+                    payload.minutes = Math.round(mins);
+                } else {
+                    if (selectedSessions.size === 0) {
+                        showToast("err", "請至少勾選一個診次（或全日）。");
+                        return;
+                    }
+                    payload.sessionsList = Array.from(selectedSessions);
+                }
+
+                const btn = el("submitBtn");
+                btn.disabled = true;
+                btn.textContent = "送出中…";
+
+                if (isDryRun) {
+                    setTimeout(() => {
+                        const sessionsText = isMin ? String(payload.minutes) : (selectedSessions.has("全日") ? "全日" : payload.sessionsList.join(", "));
+                        const shiftCount = isMin ? 0 : (selectedSessions.has("全日") ? 2 : payload.sessionsList.length);
+                        mockRequests.unshift({
+                            id: `mock-${Date.now()}`,
+                            leave_type: leaveType,
+                            leave_date: leaveDate,
+                            sessions: sessionsText,
+                            shift_count: shiftCount,
+                            reason,
+                            delegate_name: delegateName,
+                            status: "pending",
+                            sheet_synced: true
+                        });
+                        renderHistory(mockRequests);
+                        selectedSessions.clear();
+                        updateSessionUI();
+                        el("minutesInput").value = "";
+                        el("reasonInput").value = "";
+                        btn.disabled = false;
+                        btn.textContent = "送出申請";
+                        showToast("ok", "🧪 試閱模式：已模擬送出並更新下方清單（不會寫入真實資料庫）。");
+                    }, 300);
+                    return;
+                }
+
+                try {
+                    const resp = await fetch(API_URL, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await resp.json().catch(() => ({}));
+                    if (!resp.ok || !data.success) {
+                        showToast("err", data.error || `送出失敗（HTTP ${resp.status}）`);
+                    } else {
+                        const syncNote = data.sheetSynced ? "（已同步寫入請假統計表）" : "（已寫入系統，待橋接腳本設定完成後同步試算表）";
+                        showToast("ok", `✅ 申請已送出！${syncNote}`);
+                        selectedSessions.clear();
+                        updateSessionUI();
+                        el("minutesInput").value = "";
+                        el("reasonInput").value = "";
+                        el("proofInput").value = "";
+                        await loadList();
+                    }
+                } catch {
+                    showToast("err", "網路連線異常，請稍後再試。");
+                } finally {
+                    btn.disabled = false;
+                    btn.textContent = "送出申請";
+                }
+            });
+
+            function showAuthError(title, desc, btnLabel, onClick) {
+                const gate = el("authGate");
+                gate.textContent = "";
+                const icon = document.createElement("div");
+                icon.style.fontSize = "36px";
+                icon.style.marginBottom = "8px";
+                icon.textContent = "⚠️";
+                const t = document.createElement("div");
+                t.style.fontSize = "16px";
+                t.style.fontWeight = "800";
+                t.style.marginBottom = "6px";
+                t.textContent = title;
+                const d = document.createElement("div");
+                d.style.fontSize = "13px";
+                d.style.color = "var(--text-sub)";
+                d.style.marginBottom = "14px";
+                d.textContent = desc;
+                const b = document.createElement("button");
+                b.type = "button";
+                b.className = "btn-line";
+                b.textContent = btnLabel;
+                b.onclick = onClick;
+                gate.appendChild(icon);
+                gate.appendChild(t);
+                gate.appendChild(d);
+                gate.appendChild(b);
+            }
+
+            async function init() {
+                updateTypeMode();
+                updateSessionUI();
+
+                if (isDryRun) {
+                    el("userName").textContent = "範例助理（試閱）";
+                    renderAvatar("範", "");
+                    setVisible(el("authGate"), false);
+                    setVisible(el("formCard"), true);
+                    setVisible(el("historyCard"), true);
+                    await loadList();
+                    return;
+                }
+
+                if (typeof liff === "undefined") {
+                    showAuthError("無法載入 LINE SDK", "請於 LINE 應用程式內開啟本連結。", "重新整理", () => window.location.reload());
+                    return;
+                }
+
+                try {
+                    await liff.init({ liffId: LIFF_ID });
+                    if (!liff.isLoggedIn()) {
+                        showAuthError("請先登入 LINE", "為自動驗證身份並防止冒填，請先登入 LINE。", "登入 LINE", () => {
+                            liff.login({ redirectUri: window.location.href });
+                        });
+                        return;
+                    }
+                    currentIdToken = liff.getIDToken() || "";
+                    if (!currentIdToken) {
+                        showAuthError("無法取得驗證憑證", "請重新登入 LINE 後再試。", "重新登入 LINE", () => {
+                            liff.logout();
+                            liff.login({ redirectUri: window.location.href });
+                        });
+                        return;
+                    }
+                    liff.getProfile().then((prof) => {
+                        if (prof && prof.displayName) {
+                            el("userName").textContent = prof.displayName;
+                            renderAvatar(prof.displayName, prof.pictureUrl || "");
+                        }
+                    }).catch(() => {});
+
+                    setVisible(el("authGate"), false);
+                    setVisible(el("formCard"), true);
+                    setVisible(el("historyCard"), true);
+                    await loadList();
+                } catch {
+                    showAuthError("LINE 初始化失敗", "請關閉視窗後重新從 LINE 選單開啟。", "重新整理", () => window.location.reload());
+                }
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>
