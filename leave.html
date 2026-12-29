@@ -191,6 +191,52 @@
             border: 1px solid var(--brand-border);
         }
 
+        .upload-box {
+            border: 1.5px dashed var(--brand-border);
+            border-radius: 12px;
+            background: #f8fcf9;
+            padding: 14px;
+            text-align: center;
+            cursor: pointer;
+            display: block;
+            transition: border-color 0.15s ease, background 0.15s ease;
+        }
+        .upload-box:hover { border-color: var(--brand); background: var(--brand-soft); }
+        .upload-box input[type="file"] { display: none; }
+        .upload-title { font-size: 14px; font-weight: 700; color: var(--brand-dark); }
+        .upload-sub { font-size: 11px; color: var(--text-sub); margin-top: 3px; }
+        .preview-card {
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            border: 1px solid var(--border-soft);
+            border-radius: 12px;
+            background: #ffffff;
+        }
+        .preview-thumb {
+            width: 52px; height: 52px; border-radius: 8px; object-fit: cover;
+            background: var(--brand-soft); flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; color: var(--brand);
+        }
+        .preview-info { flex: 1; min-width: 0; }
+        .preview-name {
+            font-size: 12px; font-weight: 700; color: var(--text-main);
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .preview-size { font-size: 11px; color: var(--text-sub); margin-top: 2px; }
+        .preview-remove {
+            border: 1px solid var(--err-border); background: var(--err-bg); color: var(--err-text);
+            border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+            flex-shrink: 0;
+        }
+        .proof-link {
+            display: inline-block; margin-top: 5px; font-size: 12px; font-weight: 700;
+            color: var(--brand); text-decoration: none;
+        }
+
         .submit-btn {
             width: 100%;
             border: none;
@@ -360,9 +406,21 @@
                 </div>
 
                 <div class="field">
-                    <label class="field-label" for="proofInput">證明文件／照片連結</label>
-                    <input type="url" id="proofInput" maxlength="500" placeholder="選填，可貼雲端硬碟連結或傳訊給主管">
-                    <div class="hint">若無連結可直接送出，再將證明照片傳至診所 LINE 給主管。</div>
+                    <label class="field-label" for="proofFile">證明文件／照片</label>
+                    <label class="upload-box" id="uploadLabel">
+                        <input type="file" id="proofFile" accept="image/*,.pdf">
+                        <div class="upload-title">📷 點此選擇手機照片或拍照上傳</div>
+                        <div class="upload-sub">支援 JPG / PNG / HEIC / PDF（選填，照片會自動壓縮）</div>
+                    </label>
+                    <div id="proofPreview" class="preview-card hidden">
+                        <img id="proofThumb" class="preview-thumb hidden" alt="預覽">
+                        <div id="proofFileIcon" class="preview-thumb hidden">📄</div>
+                        <div class="preview-info">
+                            <div id="proofFileName" class="preview-name"></div>
+                            <div id="proofFileSize" class="preview-size"></div>
+                        </div>
+                        <button type="button" id="proofRemoveBtn" class="preview-remove">移除</button>
+                    </div>
                 </div>
 
                 <button type="submit" id="submitBtn" class="submit-btn">送出申請</button>
@@ -396,6 +454,7 @@
 
             let currentIdToken = "";
             let selectedSessions = new Set();
+            let selectedProofFile = null; // { name, mimeType, dataBase64, sizeBytes }
             let mockRequests = [
                 {
                     id: "mock-1",
@@ -498,6 +557,128 @@
                 });
             });
 
+            function formatBytes(bytes) {
+                if (bytes < 1024) return `${bytes} B`;
+                if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+                return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+            }
+
+            function clearProofSelection() {
+                selectedProofFile = null;
+                el("proofFile").value = "";
+                setVisible(el("proofPreview"), false);
+                setVisible(el("proofThumb"), false);
+                setVisible(el("proofFileIcon"), false);
+                el("proofThumb").removeAttribute("src");
+            }
+
+            function readFileAsDataUrl(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(String(reader.result || ""));
+                    reader.onerror = () => reject(new Error("讀取檔案失敗"));
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            function compressImageFile(file) {
+                return new Promise((resolve, reject) => {
+                    const img = new Image();
+                    const objUrl = URL.createObjectURL(file);
+                    img.onload = () => {
+                        URL.revokeObjectURL(objUrl);
+                        const maxSide = 1600;
+                        let w = img.naturalWidth || img.width;
+                        let h = img.naturalHeight || img.height;
+                        if (w > maxSide || h > maxSide) {
+                            const ratio = Math.min(maxSide / w, maxSide / h);
+                            w = Math.round(w * ratio);
+                            h = Math.round(h * ratio);
+                        }
+                        const canvas = document.createElement("canvas");
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext("2d");
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const dataUrl = canvas.toDataURL("image/jpeg", 0.8);
+                        const b64 = dataUrl.split(",")[1] || "";
+                        const estBytes = Math.round((b64.length * 3) / 4);
+                        resolve({ dataUrl, b64, mimeType: "image/jpeg", sizeBytes: estBytes });
+                    };
+                    img.onerror = () => {
+                        URL.revokeObjectURL(objUrl);
+                        reject(new Error("圖片無法解碼"));
+                    };
+                    img.src = objUrl;
+                });
+            }
+
+            el("proofRemoveBtn").addEventListener("click", clearProofSelection);
+
+            el("proofFile").addEventListener("change", async (ev) => {
+                const file = ev.target.files && ev.target.files[0];
+                if (!file) {
+                    clearProofSelection();
+                    return;
+                }
+                try {
+                    if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+                        if (file.size > 5 * 1024 * 1024) {
+                            showToast("err", "PDF 檔案請小於 5 MB。");
+                            clearProofSelection();
+                            return;
+                        }
+                        const dataUrl = await readFileAsDataUrl(file);
+                        selectedProofFile = {
+                            name: file.name,
+                            mimeType: "application/pdf",
+                            dataBase64: dataUrl.split(",")[1] || "",
+                            sizeBytes: file.size
+                        };
+                        setVisible(el("proofThumb"), false);
+                        setVisible(el("proofFileIcon"), true);
+                    } else {
+                        let res;
+                        try {
+                            res = await compressImageFile(file);
+                        } catch {
+                            if (file.size > 5 * 1024 * 1024) {
+                                showToast("err", "此圖片無法自動壓縮且超過 5 MB，請改選較小照片。");
+                                clearProofSelection();
+                                return;
+                            }
+                            const dataUrl = await readFileAsDataUrl(file);
+                            res = {
+                                dataUrl,
+                                b64: dataUrl.split(",")[1] || "",
+                                mimeType: file.type || "image/jpeg",
+                                sizeBytes: file.size
+                            };
+                        }
+                        if (res.sizeBytes > 5 * 1024 * 1024) {
+                            showToast("err", "壓縮後仍超過 5 MB，請改選較小照片。");
+                            clearProofSelection();
+                            return;
+                        }
+                        selectedProofFile = {
+                            name: file.name,
+                            mimeType: res.mimeType,
+                            dataBase64: res.b64,
+                            sizeBytes: res.sizeBytes
+                        };
+                        el("proofThumb").src = res.dataUrl;
+                        setVisible(el("proofThumb"), true);
+                        setVisible(el("proofFileIcon"), false);
+                    }
+                    el("proofFileName").textContent = selectedProofFile.name;
+                    el("proofFileSize").textContent = formatBytes(selectedProofFile.sizeBytes);
+                    setVisible(el("proofPreview"), true);
+                } catch {
+                    showToast("err", "檔案讀取失敗，請重新選取。");
+                    clearProofSelection();
+                }
+            });
+
             el("leaveType").addEventListener("change", updateTypeMode);
 
             function statusLabel(st) {
@@ -558,6 +739,16 @@
                     meta.style.whiteSpace = "pre-line";
                     card.appendChild(meta);
 
+                    if (item.proof_url && /^https:\/\//i.test(item.proof_url)) {
+                        const a = document.createElement("a");
+                        a.href = item.proof_url;
+                        a.target = "_blank";
+                        a.rel = "noopener noreferrer";
+                        a.className = "proof-link";
+                        a.textContent = "📎 查看已上傳附件";
+                        card.appendChild(a);
+                    }
+
                     list.appendChild(card);
                 });
             }
@@ -586,7 +777,6 @@
                 const isMin = MINUTE_TYPES.has(leaveType);
                 const reason = el("reasonInput").value.trim();
                 const delegateName = el("delegateInput").value.trim();
-                const proofUrl = el("proofInput").value.trim();
 
                 if (!leaveDate) {
                     showToast("err", "請選擇申請日期。");
@@ -599,9 +789,15 @@
                     leaveType,
                     leaveDate,
                     reason,
-                    delegateName,
-                    proofUrl
+                    delegateName
                 };
+                if (selectedProofFile) {
+                    payload.proofFile = {
+                        name: selectedProofFile.name,
+                        mimeType: selectedProofFile.mimeType,
+                        dataBase64: selectedProofFile.dataBase64
+                    };
+                }
 
                 if (isMin) {
                     const mins = Number(el("minutesInput").value);
@@ -642,6 +838,7 @@
                         updateSessionUI();
                         el("minutesInput").value = "";
                         el("reasonInput").value = "";
+                        clearProofSelection();
                         btn.disabled = false;
                         btn.textContent = "送出申請";
                         showToast("ok", "🧪 試閱模式：已模擬送出並更新下方清單（不會寫入真實資料庫）。");
@@ -665,7 +862,7 @@
                         updateSessionUI();
                         el("minutesInput").value = "";
                         el("reasonInput").value = "";
-                        el("proofInput").value = "";
+                        clearProofSelection();
                         await loadList();
                     }
                 } catch {
