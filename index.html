@@ -962,7 +962,7 @@
 
             <!-- 相機引擎切換（僅在掃QR打卡模式顯示） -->
             <div id="scanner-pref-bar" class="scanner-pref-bar">
-                <span class="scanner-pref-label">掃碼相機</span>
+                <span class="scanner-pref-label">切換相機</span>
                 <div class="scanner-toggle">
                     <button id="pref-web" type="button" class="scanner-opt" onclick="setPreferredScanner('web')">📷 網頁相機</button>
                     <button id="pref-liff" type="button" class="scanner-opt" onclick="setPreferredScanner('liff')">💬 LINE相機</button>
@@ -974,7 +974,7 @@
 
         <!-- 網頁備援 / 快速相機掃描區 -->
         <div id="scanner-card">
-            <p id="scanner-title" class="scanner-title">📷 請對準看板任一尺寸 QR Code</p>
+            <p id="scanner-title" class="scanner-title">📷 請對準任一尺寸 QR Code</p>
             <div id="qr-reader"></div>
             <div class="scanner-actions">
                 <button type="button" class="btn-secondary" onclick="cancelWebScanner()">取消掃描</button>
@@ -1252,8 +1252,8 @@
             if (!silent) {
                 showAlert(
                     state.preferredScanner === "web"
-                        ? "已切換為「網頁快速相機」，之後掃碼會直接秒開，不再等 LINE 相機。"
-                        : "已切換為「LINE 相機」（若逾時仍會自動切網頁相機）。",
+                        ? "已切換為「網頁相機」。"
+                        : "已切換為「LINE相機」（若逾時仍會自動切網頁相機）。",
                     "info"
                 );
             }
