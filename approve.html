@@ -1748,6 +1748,7 @@
             rows: pData.rows || [],
             waivedShifts: Number(pData.waivedShifts ?? pData.waived_shifts ?? sData.payroll_waived_shifts?.shifts ?? sData.payroll_waived_shifts ?? 0),
             isLockedPeriod: Boolean(pData.isLockedPeriod),
+            latestEditablePeriod: pData.latestEditablePeriod || NOW.ym.replace("-", ""),
           };
           state.settings = {
             leave_notify: sData.leave_notify ?? null,
@@ -2338,15 +2339,7 @@
       const se = sched.evening || { start: "18:25", end: "21:30", fixed_min: 185 };
       const pDef = state.settings.payroll_defaults || { base_shifts: 47, full_attendance_bonus: 2000 };
       const periodLocked = Boolean(state.payroll.isLockedPeriod);
-      const nextPeriod = (() => {
-        const p = String(state.payrollPeriod || NOW.yyyymm);
-        const y = Number(p.slice(0, 4));
-        const m = Number(p.slice(4, 6));
-        if (!Number.isFinite(y) || !Number.isFinite(m) || m < 1 || m > 12) return NOW.yyyymm;
-        const ny = m === 12 ? y + 1 : y;
-        const nm = m === 12 ? 1 : m + 1;
-        return `${ny}${String(nm).padStart(2, "0")}`;
-      })();
+      const targetEditablePeriod = state.payroll.latestEditablePeriod || NOW.ym.replace("-", "");
       const fmtSignedDiff = (v) => {
         const n = Math.round(Number(v) || 0);
         if (n > 0) return `+$${n.toLocaleString("zh-TW")}`;
@@ -2484,7 +2477,7 @@
           ? `<div class="card" style="margin-top:14px;background:#f8faf9;border-color:#d1d5db;">
               <div style="font-weight:800;font-size:14px;color:#374151;margin-bottom:4px;">🔒 本月份已結算歸檔（僅供唯讀檢視）</div>
               <div class="small muted" style="margin-bottom:10px;">若發現差額或需調整，請至下個月期別填寫「多退少補」並註明原因。</div>
-              <button class="btn btn-soft btn-block" id="btnGoNextPeriod" data-next-period="${esc(nextPeriod)}" type="button">➕ 前往下一期（${esc(nextPeriod)}）</button>
+              <button class="btn btn-soft btn-block" id="btnGoNextPeriod" data-next-period="${esc(targetEditablePeriod)}" type="button">➕ 前往最新可編輯期別（${esc(targetEditablePeriod)}）</button>
             </div>`
           : `<div class="card" style="margin-top:14px;background:#f8fcfa;border-color:var(--primary-line);">
               <div class="small muted" style="margin-bottom:8px;">請先逐位確認所有助理明細與總覽金額無誤後，再發布歸檔。</div>
@@ -3497,6 +3490,18 @@
                 <label class="field-label">金額（0隱藏）</label>
                 <input class="input tabular" id="pdBonusAmt2" type="number" value="${esc(adj.performance_bonus ?? 0)}" ${disAttr} />
               </div>
+              <div class="field" style="grid-column:span 2;">
+                <div id="pdExtraBonusList" style="display:flex;flex-direction:column;gap:6px;">
+                  ${(Array.isArray(adj.extra_bonus_items) ? adj.extra_bonus_items : []).map((it) => `
+                    <div class="pd-extra-bonus-row" style="display:grid;grid-template-columns:1fr 110px 36px;gap:6px;align-items:center;">
+                      <input class="input pd-xb-label" placeholder="獎金名稱" value="${esc(it.label || "")}" ${disAttr} />
+                      <input class="input tabular pd-xb-amount" type="number" placeholder="金額" value="${esc(it.amount ?? 0)}" ${disAttr} />
+                      ${isLocked ? `<span></span>` : `<button class="btn btn-danger btn-sm pd-xb-del" type="button" style="height:44px;padding:0;">🗑</button>`}
+                    </div>
+                  `).join("")}
+                </div>
+                ${isLocked ? "" : `<button class="btn btn-soft btn-sm" id="btnAddExtraBonus" type="button" style="margin-top:6px;">➕ 新增獎金項目</button>`}
+              </div>
               <div class="field">
                 <label class="field-label">勞退自提（0隱藏）</label>
                 <input class="input tabular" id="pdPension" type="number" value="${esc(adj.pension_self_deduct ?? 0)}" ${disAttr} />
@@ -3524,8 +3529,22 @@
                 <input class="input tabular" id="pdWireFee" type="number" value="${esc(adj.wire_fee ?? 0)}" ${disAttr} />
               </div>
               <div class="field" style="grid-column:span 2;">
-                <label class="field-label">多退少補（正數加項、負數扣項）</label>
-                <input class="input tabular" id="pdMiscAdj" type="number" value="${esc(adj.misc_adj ?? 0)}" ${disAttr} />
+                <label class="field-label">多退少補明細（正數加項、負數扣項）</label>
+                <div id="pdExtraMiscList" style="display:flex;flex-direction:column;gap:6px;">
+                  ${(() => {
+                    const miscArr = (Array.isArray(adj.extra_misc_items) && adj.extra_misc_items.length > 0)
+                      ? adj.extra_misc_items
+                      : [{ note: "", amount: adj.misc_adj ?? 0 }];
+                    return miscArr.map((it, idx) => `
+                      <div class="pd-extra-misc-row" style="display:grid;grid-template-columns:105px 1fr 36px;gap:6px;align-items:center;">
+                        <input class="input tabular pd-xm-amount" ${idx === 0 ? 'id="pdMiscAdj"' : ""} type="number" placeholder="金額" value="${esc(it.amount ?? 0)}" ${disAttr} />
+                        <input class="input pd-xm-note" placeholder="理由／備註" value="${esc(it.note || "")}" ${disAttr} />
+                        ${(isLocked || idx === 0) ? `<span></span>` : `<button class="btn btn-danger btn-sm pd-xm-del" type="button" style="height:44px;padding:0;">🗑</button>`}
+                      </div>
+                    `).join("");
+                  })()}
+                </div>
+                ${isLocked ? "" : `<button class="btn btn-soft btn-sm" id="btnAddExtraMisc" type="button" style="margin-top:6px;">➕ 新增多退少補</button>`}
               </div>
               <div class="field" style="grid-column:span 2;margin-bottom:0;">
                 <label class="field-label">薪資條備註（會同步顯示給員工）</label>
@@ -3577,6 +3596,19 @@
           const faRaw = $("pdFaOverride").value.trim();
           const hRaw = $("pdHealthIns").value.trim();
           const lRaw = $("pdLaborIns").value.trim();
+          const extra_bonus_items = Array.from(document.querySelectorAll("#pdExtraBonusList .pd-extra-bonus-row"))
+            .map((row) => ({
+              label: (row.querySelector(".pd-xb-label")?.value || "").trim(),
+              amount: Number(row.querySelector(".pd-xb-amount")?.value || 0),
+            }))
+            .filter((it) => it.label !== "" || it.amount !== 0);
+          const extra_misc_items = Array.from(document.querySelectorAll("#pdExtraMiscList .pd-extra-misc-row"))
+            .map((row) => ({
+              amount: Number(row.querySelector(".pd-xm-amount")?.value || 0),
+              note: (row.querySelector(".pd-xm-note")?.value || "").trim(),
+            }))
+            .filter((it) => it.note !== "" || it.amount !== 0);
+          const miscSum = extra_misc_items.reduce((acc, it) => acc + Number(it.amount || 0), 0);
           return {
             action: "payroll_adjustment_save",
             period: state.payrollPeriod,
@@ -3585,12 +3617,14 @@
             counter_bonus: Number($("pdBonusAmt1").value || 0),
             bonus_label_2: $("pdBonusLbl2").value.trim() || "業績獎金",
             performance_bonus: Number($("pdBonusAmt2").value || 0),
+            extra_bonus_items,
             pension_self_deduct: Number($("pdPension").value || 0),
             health_ins_deduct: hRaw === "" ? null : Number(hRaw),
             dependent_health_ins_deduct: Number($("pdDepHealthIns").value || 0),
             labor_ins_deduct: lRaw === "" ? null : Number(lRaw),
             wire_fee: Number($("pdWireFee").value || 0),
-            misc_adj: Number($("pdMiscAdj").value || 0),
+            misc_adj: miscSum,
+            extra_misc_items,
             full_attendance_override: faRaw === "" ? null : Number(faRaw),
             full_attendance_note: $("pdFaNote").value.trim() || null,
             birthday_unused_shifts: Number($("pdBirthdayUnused").value || 0),
@@ -3598,15 +3632,7 @@
           };
         };
 
-        const nextPeriod = (() => {
-          const p = String(state.payrollPeriod || NOW.yyyymm);
-          const y = Number(p.slice(0, 4));
-          const m = Number(p.slice(4, 6));
-          if (!Number.isFinite(y) || !Number.isFinite(m) || m < 1 || m > 12) return NOW.yyyymm;
-          const ny = m === 12 ? y + 1 : y;
-          const nm = m === 12 ? 1 : m + 1;
-          return `${ny}${String(nm).padStart(2, "0")}`;
-        })();
+        const targetEditablePeriod = d.latestEditablePeriod || state.payroll.latestEditablePeriod || NOW.ym.replace("-", "");
 
         const isExempt = Boolean(d.isPunchExempt);
         const exemptBannerHtml = isExempt
@@ -3623,7 +3649,7 @@
           footHtml: isLocked
             ? `
               <button class="btn btn-outline" id="btnPdLockedClose" type="button" style="white-space:nowrap;flex:1;font-size:13px;">🔒 關閉</button>
-              <button class="btn btn-primary" id="btnPdCarryOver" type="button" style="white-space:nowrap;flex:1;font-size:13px;">➕ ${esc(nextPeriod)} 多退少補</button>
+              <button class="btn btn-primary" id="btnPdCarryOver" type="button" style="white-space:nowrap;flex:1;font-size:13px;">➕ ${esc(targetEditablePeriod)} 多退少補</button>
             `
             : `
               <button class="btn btn-outline" id="btnPdSave" type="button" style="white-space:nowrap;flex:1;font-size:13px;">💾 儲存核算</button>
@@ -3641,7 +3667,7 @@
               if (coBtn) {
                 coBtn.onclick = async () => {
                   closeModal();
-                  state.payrollPeriod = nextPeriod;
+                  state.payrollPeriod = targetEditablePeriod;
                   await loadTabData("payroll", true);
                   await openPayrollDetailDrawer(lineUserId);
                   setTimeout(() => {
@@ -3654,6 +3680,40 @@
                 };
               }
               return;
+            }
+
+            // Dynamic bonus rows
+            const xbList = $("pdExtraBonusList");
+            const addXbBtn = $("btnAddExtraBonus");
+            if (addXbBtn && xbList) {
+              addXbBtn.onclick = () => {
+                const row = document.createElement("div");
+                row.className = "pd-extra-bonus-row";
+                row.style.cssText = "display:grid;grid-template-columns:1fr 110px 36px;gap:6px;align-items:center;";
+                row.innerHTML = `<input class="input pd-xb-label" placeholder="獎金名稱" value="" /><input class="input tabular pd-xb-amount" type="number" placeholder="金額" value="0" /><button class="btn btn-danger btn-sm pd-xb-del" type="button" style="height:44px;padding:0;">🗑</button>`;
+                xbList.appendChild(row);
+              };
+              xbList.addEventListener("click", (ev) => {
+                const del = ev.target.closest(".pd-xb-del");
+                if (del) del.closest(".pd-extra-bonus-row")?.remove();
+              });
+            }
+
+            // Dynamic misc adjustment rows
+            const xmList = $("pdExtraMiscList");
+            const addXmBtn = $("btnAddExtraMisc");
+            if (addXmBtn && xmList) {
+              addXmBtn.onclick = () => {
+                const row = document.createElement("div");
+                row.className = "pd-extra-misc-row";
+                row.style.cssText = "display:grid;grid-template-columns:105px 1fr 36px;gap:6px;align-items:center;";
+                row.innerHTML = `<input class="input tabular pd-xm-amount" type="number" placeholder="金額" value="0" /><input class="input pd-xm-note" placeholder="理由／備註" value="" /><button class="btn btn-danger btn-sm pd-xm-del" type="button" style="height:44px;padding:0;">🗑</button>`;
+                xmList.appendChild(row);
+              };
+              xmList.addEventListener("click", (ev) => {
+                const del = ev.target.closest(".pd-xm-del");
+                if (del) del.closest(".pd-extra-misc-row")?.remove();
+              });
             }
 
             // Inline leave approve/reject
