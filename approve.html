@@ -304,6 +304,10 @@
     @media (min-width: 1280px) {
       .grid-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     }
+    .refresh-ico { display: inline-block; line-height: 1; }
+    .is-spinning .refresh-ico { animation: cc-spin 0.8s linear infinite; }
+    @keyframes cc-spin { to { transform: rotate(360deg); } }
+    .kpi-lbl { white-space: nowrap; }
     @media (max-width: 899px) {
       .desktop-only { display: none !important; }
     }
@@ -903,7 +907,7 @@
       <div class="sidebar-footer">
         <div class="sidebar-user" id="sidebarUser">主管已驗證</div>
         <div class="small muted">Admin Console v1</div>
-        <button id="sidebarRefreshBtn" class="btn btn-outline btn-sm btn-block" style="margin-top:10px;" type="button">↻ 重新整理資料</button>
+        <button id="sidebarRefreshBtn" class="btn btn-outline btn-sm btn-block" style="margin-top:10px;" type="button"><span class="refresh-ico">↻</span> 重新整理資料</button>
       </div>
     </aside>
 
@@ -916,7 +920,7 @@
           <div class="header-title" id="mobileTitle">首頁總覽</div>
         </div>
       </div>
-      <button id="mobileRefreshBtn" class="btn-icon" type="button">↻ 重整</button>
+      <button id="mobileRefreshBtn" class="btn-icon" type="button"><span class="refresh-ico">↻</span> 重整</button>
     </header>
 
     <!-- Main Workspace -->
@@ -926,7 +930,7 @@
           <h1 class="desktop-title" id="desktopTitle">首頁總覽</h1>
           <div class="desktop-sub" id="desktopSub">即時掌握今日出勤、待審假單與人員狀態</div>
         </div>
-        <button id="desktopRefreshBtn" class="btn btn-outline" type="button">↻ 重新整理</button>
+        <button id="desktopRefreshBtn" class="btn btn-outline" type="button"><span class="refresh-ico">↻</span> 重新整理</button>
       </div>
 
       <div id="loadingBox" class="card empty-state"><span class="spinner"></span>正在驗證主管權限並載入資料…</div>
@@ -1378,7 +1382,7 @@
 
           <button class="kpi-card" data-jump="attendance" type="button">
             <div class="kpi-top">
-              <span class="kpi-lbl">本月出勤異常</span>
+              <span class="kpi-lbl">出勤異常</span>
               <span class="kpi-ico danger">⚠️</span>
             </div>
             <div class="kpi-val ${anomalyCount > 0 ? "danger" : ""}">${fmtNum(anomalyCount)}</div>
@@ -1387,7 +1391,7 @@
 
           <button class="kpi-card" data-jump="staff" type="button">
             <div class="kpi-top">
-              <span class="kpi-lbl">在職／支援人數</span>
+              <span class="kpi-lbl">在職人數</span>
               <span class="kpi-ico">👥</span>
             </div>
             <div class="kpi-val">${fmtNum(activeStaff)}</div>
@@ -1396,7 +1400,7 @@
 
           <button class="kpi-card" data-jump="attendance" type="button">
             <div class="kpi-top">
-              <span class="kpi-lbl">今日打卡／請假</span>
+              <span class="kpi-lbl">今日出勤</span>
               <span class="kpi-ico info">⏱</span>
             </div>
             <div class="kpi-val info">${fmtNum(todayPunched)} / ${fmtNum(todayLeave)}</div>
@@ -1404,10 +1408,9 @@
           </button>
         </div>
 
-        <div class="quick-actions">
-          <button class="btn btn-soft" id="btnOverviewSyncLeave" type="button">🔄 勞基法特休自動入帳</button>
-          <button class="btn btn-primary" id="btnOverviewAddStaff" type="button">➕ 新增人員</button>
-          <button class="btn btn-outline" id="btnOverviewRefresh" type="button">↻ 重新整理</button>
+        <div class="quick-actions" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <button class="btn btn-primary btn-block" id="btnOverviewAddStaff" type="button">➕ 新增人員</button>
+          <button class="btn btn-outline btn-block" id="btnOverviewRefresh" type="button"><span class="refresh-ico">↻</span> 重新整理</button>
         </div>
 
         <div class="grid-2">
@@ -1690,7 +1693,6 @@
       $("tab-staff").innerHTML = `
         <div class="toolbar">
           <input class="input toolbar-grow" id="staffSearchInput" type="search" placeholder="搜尋姓名、編號、職稱、電話…" value="${esc(state.staffSearch)}" />
-          <button class="btn btn-soft" id="btnSyncAnnualLeave" type="button">⚖️ 執行勞基法特休自動入帳</button>
           <button class="btn btn-primary" id="btnAddStaff" type="button">➕ 新增人員</button>
         </div>
 
@@ -2260,11 +2262,26 @@
     $("modalCloseBtn").addEventListener("click", closeModal);
     $("modalRoot").addEventListener("click", closeModal);
 
-    ["mobileRefreshBtn", "desktopRefreshBtn", "sidebarRefreshBtn"].forEach((id) => {
-      $(id).addEventListener("click", async () => {
-        await loadTabData(activeTab, true);
+    async function runWithSpinner(btn, tabName) {
+      if (btn) {
+        btn.classList.add("is-spinning");
+        btn.disabled = true;
+      }
+      try {
+        await loadTabData(tabName, true);
         toast("已重新整理最新資料");
-      });
+      } catch (err) {
+        toast(err.message || "重新整理失敗", "err");
+      } finally {
+        if (btn) {
+          btn.classList.remove("is-spinning");
+          btn.disabled = false;
+        }
+      }
+    }
+
+    ["mobileRefreshBtn", "desktopRefreshBtn", "sidebarRefreshBtn"].forEach((id) => {
+      $(id).addEventListener("click", (ev) => runWithSpinner(ev.currentTarget, activeTab));
     });
 
     document.addEventListener("click", async (e) => {
@@ -2283,9 +2300,9 @@
       }
 
       // Overview quick actions
-      if (e.target.closest("#btnOverviewRefresh")) {
-        await loadTabData("overview", true);
-        toast("已更新總覽資料");
+      const ovRefreshBtn = e.target.closest("#btnOverviewRefresh");
+      if (ovRefreshBtn) {
+        await runWithSpinner(ovRefreshBtn, "overview");
         return;
       }
       if (e.target.closest("#btnOverviewSyncLeave") || e.target.closest("#btnSyncAnnualLeave")) {
