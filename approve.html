@@ -6,454 +6,2463 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>悠活牙醫診所 — 主管審核與支援建檔</title>
+  <title>悠活牙醫診所 — 主管營運管理中心</title>
   <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
   <style>
     :root {
       --bg-page: #f1f7f4;
       --bg-card: #ffffff;
+      --bg-subtle: #f6faf8;
       --primary: #0f6b4e;
       --primary-dark: #0a4e38;
       --primary-soft: #e6f4ee;
+      --primary-line: #b5decb;
       --border: #d7e5de;
       --text-main: #183028;
       --text-sub: #5c756b;
+      --text-muted: #7c938a;
       --danger: #b42318;
       --danger-soft: #fef3f2;
+      --danger-line: #f5c2c0;
       --warn: #b54708;
       --warn-soft: #fffaeb;
+      --warn-line: #fedf89;
+      --info: #175cd3;
+      --info-soft: #eff8ff;
+      --info-line: #b2ddff;
       --radius: 16px;
-      --shadow: 0 4px 16px rgba(15, 107, 78, 0.08);
+      --radius-md: 12px;
+      --radius-sm: 10px;
+      --shadow: 0 4px 16px rgba(15, 107, 78, 0.07);
+      --shadow-sm: 0 2px 8px rgba(15, 107, 78, 0.05);
+      --shadow-lg: 0 12px 40px rgba(15, 36, 28, 0.18);
+      --sidebar-w: 244px;
+      --bottom-nav-h: 66px;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-    body {
+    html, body {
       margin: 0;
-      padding: env(safe-area-inset-top, 10px) 12px env(safe-area-inset-bottom, 24px);
+      padding: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
       background: var(--bg-page);
       color: var(--text-main);
       line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
     }
 
-    .container { max-width: 560px; margin: 0 auto; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+    .muted { color: var(--text-sub); }
+    .small { font-size: 12px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 
-    .header-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      margin-bottom: 12px;
-      box-shadow: var(--shadow);
+    /* ===== App Shell ===== */
+    .app-shell {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Desktop Sidebar */
+    .sidebar {
+      display: none;
+    }
+
+    /* Mobile Top Header */
+    .mobile-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(env(safe-area-inset-top, 0px) + 10px) 14px 10px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
-    .clinic-tag { font-size: 12px; font-weight: 700; color: var(--primary); }
-    .title { font-size: 19px; font-weight: 800; }
-    .btn-refresh {
-      border: 1px solid var(--border);
-      background: #f6faf8;
-      color: var(--primary);
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-mark {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--primary) 0%, #15805e 100%);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 16px;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(15, 107, 78, 0.25);
+    }
+    .clinic-tag {
+      font-size: 11px;
       font-weight: 700;
-      font-size: 12px;
-      padding: 8px 12px;
-      border-radius: 10px;
-      cursor: pointer;
+      color: var(--primary);
+      letter-spacing: 0.02em;
+      line-height: 1.2;
+    }
+    .header-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.25;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
+    /* Main Content Area */
+    .workspace {
+      flex: 1;
+      width: 100%;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 12px calc(var(--bottom-nav-h) + env(safe-area-inset-bottom, 12px) + 20px);
     }
-    .kpi {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 10px 8px;
-      text-align: center;
-      box-shadow: 0 2px 8px rgba(15, 107, 78, 0.05);
-    }
-    .kpi-val { font-size: 22px; font-weight: 800; color: var(--primary); }
-    .kpi-val.warn { color: var(--warn); }
-    .kpi-val.danger { color: var(--danger); }
-    .kpi-lbl { font-size: 11px; color: var(--text-sub); font-weight: 700; margin-top: 2px; }
 
-    .tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      background: #fff;
-      padding: 6px;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      margin-bottom: 12px;
+    .desktop-topbar {
+      display: none;
     }
-    .tab-btn {
+
+    /* Bottom 5-tab bar (Mobile) */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 6px 6px calc(env(safe-area-inset-bottom, 4px) + 6px);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 2px;
+      box-shadow: 0 -4px 16px rgba(15, 107, 78, 0.06);
+    }
+    .bnav-btn {
+      position: relative;
       border: none;
       background: transparent;
       color: var(--text-sub);
-      font-size: 13px;
-      font-weight: 700;
-      padding: 9px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 6px 2px;
       border-radius: 10px;
       cursor: pointer;
-      white-space: nowrap;
+      font-family: inherit;
+      transition: background 0.15s, color 0.15s;
     }
-    .tab-btn.active {
-      background: var(--primary);
+    .bnav-btn .ico { font-size: 19px; line-height: 1.1; }
+    .bnav-btn .lbl { font-size: 11px; font-weight: 700; line-height: 1.2; }
+    .bnav-btn.active {
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+    .nav-badge {
+      position: absolute;
+      top: 2px;
+      right: calc(50% - 20px);
+      min-width: 17px;
+      height: 17px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: var(--danger);
       color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 0 2px #fff;
+    }
+    .nav-badge.warn { background: var(--warn); }
+
+    /* ===== Desktop >= 900px ===== */
+    @media (min-width: 900px) {
+      .app-shell {
+        flex-direction: row;
+      }
+      .mobile-header,
+      .bottom-nav {
+        display: none !important;
+      }
+      .sidebar {
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        width: var(--sidebar-w);
+        background: #fff;
+        border-right: 1px solid var(--border);
+        padding: 20px 14px;
+        z-index: 40;
+      }
+      .sidebar-brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 4px 8px 18px;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 14px;
+      }
+      .sidebar-brand .brand-mark { width: 40px; height: 40px; font-size: 18px; }
+      .sidebar-brand .brand-name { font-size: 15px; font-weight: 800; color: var(--text-main); line-height: 1.2; }
+      .sidebar-nav {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        flex: 1;
+      }
+      .snav-btn {
+        border: none;
+        background: transparent;
+        color: var(--text-sub);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        padding: 11px 12px;
+        border-radius: 12px;
+        cursor: pointer;
+        font-family: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        transition: background 0.15s, color 0.15s;
+      }
+      .snav-btn:hover { background: var(--bg-subtle); color: var(--text-main); }
+      .snav-btn.active {
+        background: var(--primary);
+        color: #fff;
+        box-shadow: 0 4px 12px rgba(15, 107, 78, 0.22);
+      }
+      .snav-left { display: flex; align-items: center; gap: 10px; }
+      .snav-badge {
+        min-width: 22px;
+        height: 20px;
+        padding: 0 6px;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 800;
+        background: var(--danger-soft);
+        color: var(--danger);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .snav-badge.warn { background: var(--warn-soft); color: var(--warn); }
+      .snav-btn.active .snav-badge {
+        background: rgba(255, 255, 255, 0.22);
+        color: #fff;
+      }
+      .sidebar-footer {
+        border-top: 1px solid var(--border);
+        padding: 14px 8px 0;
+        font-size: 12px;
+        color: var(--text-sub);
+      }
+      .sidebar-user { font-weight: 700; color: var(--text-main); margin-bottom: 2px; }
+
+      .workspace {
+        margin-left: var(--sidebar-w);
+        padding: 24px 28px 40px;
+        max-width: none;
+        width: calc(100% - var(--sidebar-w));
+      }
+      .desktop-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+      .desktop-title { font-size: 24px; font-weight: 800; margin: 0; color: var(--text-main); }
+      .desktop-sub { font-size: 13px; color: var(--text-sub); margin-top: 2px; }
+      .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      .grid-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .kpi-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 14px !important; }
+      .mobile-only { display: none !important; }
+      .desktop-table-wrap { display: block !important; }
+    }
+    @media (min-width: 1280px) {
+      .grid-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 899px) {
+      .desktop-only { display: none !important; }
     }
 
+    /* ===== Buttons ===== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 9px 14px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.08s, opacity 0.15s, background 0.15s;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-soft { background: var(--primary-soft); color: var(--primary-dark); border-color: var(--primary-line); }
+    .btn-outline { background: #fff; color: var(--text-main); border-color: var(--border); }
+    .btn-outline:hover:not(:disabled) { background: var(--bg-subtle); }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-line); }
+    .btn-danger-solid { background: var(--danger); color: #fff; }
+    .btn-warn { background: var(--warn-soft); color: var(--warn); border-color: var(--warn-line); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-icon {
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--primary);
+      padding: 7px 11px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .btn-block { width: 100%; }
+
+    /* ===== Cards & Sections ===== */
     .card {
       background: var(--bg-card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 14px;
-      margin-bottom: 10px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card + .card { margin-top: 12px; }
+    .card-grid-item { margin-top: 0 !important; }
+    .card-clickable {
+      cursor: pointer;
+      transition: border-color 0.15s, box-shadow 0.15s, transform 0.08s;
+    }
+    .card-clickable:hover {
+      border-color: var(--primary-line);
       box-shadow: var(--shadow);
     }
+    .card-clickable:active { transform: scale(0.992); }
+    .card-warn { border-color: var(--warn-line); background: #fffdf5; }
+    .card-danger { border-color: var(--danger-line); background: #fff8f7; }
 
-    .item-top {
+    .section-head {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 8px;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 14px 0 10px;
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .section-count {
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* ===== KPI Grid ===== */
+    .kpi-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .kpi-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow-sm);
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      font-family: inherit;
+      transition: border-color 0.15s, transform 0.08s, box-shadow 0.15s;
+    }
+    .kpi-card:hover { border-color: var(--primary-line); box-shadow: var(--shadow); }
+    .kpi-card:active { transform: scale(0.985); }
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
       margin-bottom: 6px;
     }
-    .item-name { font-size: 16px; font-weight: 800; }
-    .pill {
+    .kpi-lbl { font-size: 12px; font-weight: 700; color: var(--text-sub); }
+    .kpi-ico {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      background: var(--primary-soft);
+    }
+    .kpi-ico.warn { background: var(--warn-soft); }
+    .kpi-ico.danger { background: var(--danger-soft); }
+    .kpi-ico.info { background: var(--info-soft); }
+    .kpi-val {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--primary);
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-val.warn { color: var(--warn); }
+    .kpi-val.danger { color: var(--danger); }
+    .kpi-val.info { color: var(--info); }
+    .kpi-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; font-weight: 600; }
+
+    /* Quick Actions */
+    .quick-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .quick-actions .btn { flex: 1; min-width: 130px; }
+
+    /* ===== Toolbar & Filters ===== */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .toolbar-grow { flex: 1; min-width: 180px; }
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .filter-pills::-webkit-scrollbar { display: none; }
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text-sub);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      font-family: inherit;
+    }
+    .pill-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .subtabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      background: #e9f1ed;
+      padding: 4px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+    .subtab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      padding: 8px 6px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+      white-space: nowrap;
+    }
+    .subtab-btn.active {
+      background: #fff;
+      color: var(--primary-dark);
+      box-shadow: 0 2px 6px rgba(15, 107, 78, 0.1);
+    }
+
+    /* ===== Badges & Pills ===== */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
       padding: 3px 9px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
       white-space: nowrap;
     }
-    .pill-pending { background: var(--warn-soft); color: var(--warn); border: 1px solid #fedf89; }
-    .pill-approved { background: var(--primary-soft); color: var(--primary-dark); border: 1px solid #b5decb; }
-    .pill-rejected { background: var(--danger-soft); color: var(--danger); border: 1px solid #f5c2c0; }
-    .pill-cat { background: #eef4f1; color: #345247; }
+    .badge-pending { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn-line); }
+    .badge-approved { background: var(--primary-soft); color: var(--primary-dark); border: 1px solid var(--primary-line); }
+    .badge-rejected { background: var(--danger-soft); color: var(--danger); border: 1px solid var(--danger-line); }
+    .badge-cat { background: #eef4f1; color: #345247; border: 1px solid #d7e5de; }
+    .badge-info { background: var(--info-soft); color: var(--info); border: 1px solid var(--info-line); }
+    .badge-muted { background: #f2f4f3; color: #5c6b65; border: 1px solid #dfe5e2; }
 
-    .meta { font-size: 13px; color: var(--text-sub); margin-top: 3px; }
+    /* ===== Forms ===== */
+    .input, .select, .textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      font-family: inherit;
+      font-size: 14px;
+      color: var(--text-main);
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .input:focus, .select:focus, .textarea:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 107, 78, 0.12);
+    }
+    .textarea { resize: vertical; min-height: 76px; }
+    .field { margin-bottom: 12px; }
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .switch-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    /* ===== List Items ===== */
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .item-title { font-size: 15px; font-weight: 800; color: var(--text-main); }
+    .item-meta { font-size: 13px; color: var(--text-sub); margin-top: 3px; }
+    .item-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .item-actions .btn { flex: 1; min-width: 84px; }
+    .tel-link { color: var(--primary); font-weight: 700; text-decoration: none; }
+    .tel-link:hover { text-decoration: underline; }
     .proof-link {
-      display: inline-block;
-      margin-top: 6px;
-      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 8px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--primary);
       text-decoration: none;
-    }
-
-    .actions {
-      display: flex;
-      gap: 8px;
-      margin-top: 10px;
-    }
-    .btn {
-      flex: 1;
-      border: none;
-      border-radius: 10px;
-      padding: 9px 10px;
-      font-size: 13px;
-      font-weight: 800;
-      cursor: pointer;
-    }
-    .btn-approve { background: var(--primary); color: #fff; }
-    .btn-reject { background: var(--danger-soft); color: var(--danger); border: 1px solid #f5c2c0; }
-    .btn-reset { background: #f3f6f4; color: var(--text-sub); border: 1px solid var(--border); }
-    .btn-copy {
       background: var(--primary-soft);
-      color: var(--primary-dark);
-      border: 1px solid #b5decb;
-      padding: 7px 12px;
+      border: 1px solid var(--primary-line);
+      padding: 4px 10px;
       border-radius: 8px;
-      font-size: 12px;
+    }
+    .row-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #edf3f0;
+    }
+    .row-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .row-item:first-child { padding-top: 2px; }
+
+    /* ===== Tables (Desktop) ===== */
+    .table-wrap {
+      overflow-x: auto;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+    }
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    table.data-table th {
+      text-align: left;
+      padding: 11px 12px;
+      background: var(--bg-subtle);
+      color: var(--text-sub);
       font-weight: 700;
-      cursor: pointer;
+      font-size: 12px;
+      border-bottom: 1px solid var(--border);
       white-space: nowrap;
     }
+    table.data-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #edf3f0;
+      vertical-align: middle;
+    }
+    table.data-table tbody tr:last-child td { border-bottom: none; }
+    table.data-table tbody tr:hover { background: #f8fbfa; }
+    .num { text-align: right !important; font-variant-numeric: tabular-nums; }
 
-    .uid {
-      font-size: 11px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      background: #f6faf8;
-      border: 1px dashed #b9d4c7;
-      border-radius: 8px;
-      padding: 6px 8px;
-      word-break: break-all;
-      margin-top: 6px;
+    /* ===== Collapsible Settings Card ===== */
+    .collapse-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+      gap: 8px;
+    }
+    .collapse-body {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
     }
 
-    .status-box {
+    /* ===== Bottom Sheet Modal / Drawer ===== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 36, 28, 0.45);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 0;
+    }
+    .modal-sheet {
+      background: #fff;
+      width: 100%;
+      max-width: 620px;
+      max-height: 92vh;
+      border-radius: 20px 20px 0 0;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: sheetUp 0.2s ease-out;
+    }
+    @keyframes sheetUp {
+      from { transform: translateY(24px); opacity: 0.6; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @media (min-width: 900px) {
+      .modal-backdrop { align-items: center; padding: 24px; }
+      .modal-sheet { border-radius: 20px; max-height: 88vh; }
+    }
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: #cfdcd6;
+      margin: 10px auto 2px;
+      flex-shrink: 0;
+    }
+    @media (min-width: 900px) { .sheet-handle { display: none; } }
+    .sheet-head {
+      padding: 12px 18px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .sheet-title { font-size: 17px; font-weight: 800; }
+    .sheet-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-sub);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sheet-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .sheet-foot {
+      padding: 12px 18px calc(env(safe-area-inset-bottom, 4px) + 12px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      background: #fff;
+      flex-shrink: 0;
+    }
+    .sheet-foot .btn { flex: 1; }
+
+    /* ===== States & Toast ===== */
+    .status-banner {
       padding: 12px 14px;
-      border-radius: 12px;
+      border-radius: var(--radius-md);
       font-size: 13px;
       font-weight: 700;
       margin-bottom: 12px;
-      display: none;
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid var(--danger-line);
     }
-    .status-err { background: var(--danger-soft); color: var(--danger); border: 1px solid #f5c2c0; }
-    .status-ok { background: var(--primary-soft); color: var(--primary-dark); border: 1px solid #b5decb; }
-
-    .empty {
+    .empty-state {
       text-align: center;
       color: var(--text-sub);
-      padding: 28px 12px;
+      padding: 32px 16px;
       font-size: 14px;
     }
-    .tel-link {
-      color: var(--primary);
-      font-weight: 700;
-      text-decoration: none;
+    .spinner {
+      display: inline-block;
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid #d2e4dc;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      vertical-align: middle;
+      margin-right: 6px;
     }
-    .hidden { display: none !important; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast-wrap {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 14px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      width: calc(100% - 28px);
+      max-width: 420px;
+    }
+    .toast {
+      pointer-events: auto;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(15, 36, 28, 0.2);
+      background: var(--text-main);
+      color: #fff;
+      text-align: center;
+      animation: toastIn 0.18s ease-out;
+    }
+    .toast.ok { background: var(--primary-dark); }
+    .toast.err { background: var(--danger); }
+    @keyframes toastIn {
+      from { transform: translateY(-10px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .summary-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      text-align: center;
+    }
+    .summary-box .val { font-size: 18px; font-weight: 800; color: var(--primary); font-variant-numeric: tabular-nums; }
+    .summary-box .lbl { font-size: 11px; color: var(--text-sub); font-weight: 700; margin-top: 2px; }
+    .waived-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .waived-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .waived-controls .input { width: 92px; text-align: center; font-weight: 700; }
+    .ledger-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 0;
+      border-bottom: 1px solid #edf3f0;
+      font-size: 13px;
+    }
+    .ledger-row:last-child { border-bottom: none; }
+    .ledger-plus { color: var(--primary-dark); font-weight: 800; }
+    .ledger-minus { color: var(--danger); font-weight: 800; }
+    .divider { height: 1px; background: var(--border); margin: 14px 0; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header-card">
-      <div>
-        <div class="clinic-tag">悠活牙醫診所・主管專用</div>
-        <div class="title">假單審核與支援建檔</div>
-      </div>
-      <button id="refreshBtn" class="btn-refresh" type="button">🔄 重新整理</button>
-    </div>
+  <div id="toastWrap" class="toast-wrap"></div>
 
-    <div id="loadingBox" class="card empty">正在驗證主管權限並載入資料…</div>
-    <div id="errorBox" class="status-box status-err"></div>
-    <div id="okBox" class="status-box status-ok"></div>
-
-    <div id="mainContent" class="hidden">
-      <div class="kpi-grid">
-        <div class="kpi">
-          <div id="kpiPending" class="kpi-val warn">0</div>
-          <div class="kpi-lbl">待審核假單</div>
-        </div>
-        <div class="kpi">
-          <div id="kpiUnknown" class="kpi-val danger">0</div>
-          <div class="kpi-lbl">未建檔打卡</div>
-        </div>
-        <div class="kpi">
-          <div id="kpiStaff" class="kpi-val">0</div>
-          <div class="kpi-lbl">已建檔通訊錄</div>
+  <div class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-mark">悠</div>
+        <div>
+          <div class="clinic-tag">悠活牙醫診所</div>
+          <div class="brand-name">主管營運管理中心</div>
         </div>
       </div>
 
-      <div class="tabs">
-        <button class="tab-btn active" data-tab="leaves" type="button">📝 假單審核</button>
-        <button class="tab-btn" data-tab="unknown" type="button">🚨 未建檔打卡</button>
-        <button class="tab-btn" data-tab="staff" type="button">👥 通訊錄</button>
+      <nav class="sidebar-nav" id="sidebarNav">
+        <button class="snav-btn active" data-tab="overview" type="button">
+          <span class="snav-left"><span>🏠</span><span>首頁總覽</span></span>
+        </button>
+        <button class="snav-btn" data-tab="leaves" type="button">
+          <span class="snav-left"><span>📝</span><span>假單審核</span></span>
+          <span id="sBadgeLeaves" class="snav-badge warn hidden">0</span>
+        </button>
+        <button class="snav-btn" data-tab="attendance" type="button">
+          <span class="snav-left"><span>⏱</span><span>出勤異常</span></span>
+          <span id="sBadgeAnom" class="snav-badge hidden">0</span>
+        </button>
+        <button class="snav-btn" data-tab="staff" type="button">
+          <span class="snav-left"><span>👥</span><span>人員與特休</span></span>
+        </button>
+        <button class="snav-btn" data-tab="payroll" type="button">
+          <span class="snav-left"><span>💰</span><span>算薪與設定</span></span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-user" id="sidebarUser">主管已驗證</div>
+        <div class="small muted">Admin Console v1</div>
+        <button id="sidebarRefreshBtn" class="btn btn-outline btn-sm btn-block" style="margin-top:10px;" type="button">↻ 重新整理資料</button>
+      </div>
+    </aside>
+
+    <!-- Mobile Sticky Top Header -->
+    <header class="mobile-header">
+      <div class="brand-mini">
+        <div class="brand-mark">悠</div>
+        <div style="min-width:0;">
+          <div class="clinic-tag">悠活牙醫診所・主管專用</div>
+          <div class="header-title" id="mobileTitle">首頁總覽</div>
+        </div>
+      </div>
+      <button id="mobileRefreshBtn" class="btn-icon" type="button">↻ 重整</button>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <div class="desktop-topbar">
+        <div>
+          <h1 class="desktop-title" id="desktopTitle">首頁總覽</h1>
+          <div class="desktop-sub" id="desktopSub">即時掌握今日出勤、待審假單與人員狀態</div>
+        </div>
+        <button id="desktopRefreshBtn" class="btn btn-outline" type="button">↻ 重新整理</button>
       </div>
 
-      <div id="tab-leaves"></div>
-      <div id="tab-unknown" class="hidden"></div>
-      <div id="tab-staff" class="hidden"></div>
+      <div id="loadingBox" class="card empty-state"><span class="spinner"></span>正在驗證主管權限並載入資料…</div>
+      <div id="fatalErrorBox" class="status-banner hidden"></div>
+
+      <div id="mainContent" class="hidden">
+        <!-- TAB 1: 首頁 -->
+        <section id="tab-overview"></section>
+        <!-- TAB 2: 審核 -->
+        <section id="tab-leaves" class="hidden"></section>
+        <!-- TAB 3: 出勤 -->
+        <section id="tab-attendance" class="hidden"></section>
+        <!-- TAB 4: 人員 -->
+        <section id="tab-staff" class="hidden"></section>
+        <!-- TAB 5: 算薪 -->
+        <section id="tab-payroll" class="hidden"></section>
+      </div>
+    </main>
+
+    <!-- Mobile Fixed Bottom 5-Tab Bar -->
+    <nav class="bottom-nav" id="bottomNav">
+      <button class="bnav-btn active" data-tab="overview" type="button">
+        <span class="ico">🏠</span><span class="lbl">首頁</span>
+      </button>
+      <button class="bnav-btn" data-tab="leaves" type="button">
+        <span id="mBadgeLeaves" class="nav-badge warn hidden">0</span>
+        <span class="ico">📝</span><span class="lbl">審核</span>
+      </button>
+      <button class="bnav-btn" data-tab="attendance" type="button">
+        <span id="mBadgeAnom" class="nav-badge hidden">0</span>
+        <span class="ico">⏱</span><span class="lbl">出勤</span>
+      </button>
+      <button class="bnav-btn" data-tab="staff" type="button">
+        <span class="ico">👥</span><span class="lbl">人員</span>
+      </button>
+      <button class="bnav-btn" data-tab="payroll" type="button">
+        <span class="ico">💰</span><span class="lbl">算薪</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Reusable Bottom Sheet Modal -->
+  <div id="modalRoot" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-sheet" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div class="sheet-title" id="modalTitle"></div>
+        <button class="sheet-close" id="modalCloseBtn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="sheet-body" id="modalBody"></div>
+      <div class="sheet-foot" id="modalFoot"></div>
     </div>
   </div>
 
   <script>
     const LIFF_ID = "2008064558-DLpEARY3";
-    const API_URL = "https://bjjiqglihidcjbgzpxmc.supabase.co/functions/v1/leave-admin-v1";
+    const API_URL = "https://bjjiqglihidcjbgzpxmc.supabase.co/functions/v1/admin-console-v1";
     const CLINIC_ID = "f983b4b6-3351-4d14-a18b-ac6401e4b8a8";
 
-    let currentIdToken = "";
-    let state = { requests: [], unregisteredPunchers: [], staffDirectory: [] };
+    const TAB_META = {
+      overview: { title: "首頁總覽", sub: "即時掌握今日出勤、待審假單與人員狀態" },
+      leaves: { title: "假單審核", sub: "單鍵核准、駁回與檢視附件證明" },
+      attendance: { title: "出勤管理", sub: "檢視異常打卡與主管補登作業" },
+      staff: { title: "人員與特休", sub: "管理正職/支援資料、薪資結構與勞基法特休總帳" },
+      payroll: { title: "算薪與設定", sub: "計算預覽本月薪資條、減免診數與系統權限設定" },
+    };
+
     const $ = (id) => document.getElementById(id);
 
-    function showErr(msg) {
-      const el = $("errorBox");
-      el.textContent = msg;
-      el.style.display = "block";
-      $("okBox").style.display = "none";
-    }
-    function showOk(msg) {
-      const el = $("okBox");
-      el.textContent = msg;
-      el.style.display = "block";
-      $("errorBox").style.display = "none";
-      setTimeout(() => (el.style.display = "none"), 2800);
+    function taipeiNow() {
+      const d = new Date();
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Taipei",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+      }).formatToParts(d);
+      const map = {};
+      parts.forEach((p) => (map[p.type] = p.value));
+      return {
+        year: map.year,
+        month: map.month,
+        day: map.day,
+        hour: map.hour === "24" ? "00" : map.hour,
+        minute: map.minute,
+        ym: `${map.year}-${map.month}`,
+        yyyymm: `${map.year}${map.month}`,
+        ymd: `${map.year}-${map.month}-${map.day}`,
+        dtLocal: `${map.year}-${map.month}-${map.day}T${map.hour === "24" ? "00" : map.hour}:${map.minute}`,
+      };
     }
 
-    function fmtTime(iso) {
-      if (!iso) return "—";
-      const d = new Date(iso);
-      if (isNaN(d.getTime())) return String(iso);
-      return d.toLocaleString("zh-TW", { timeZone: "Asia/Taipei", hour12: false, month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
-    }
+    const NOW = taipeiNow();
 
+    let currentIdToken = "";
+    let activeTab = "overview";
+    let loadedTabs = { overview: false, leaves: false, attendance: false, staff: false, payroll: false };
+    let state = {
+      overview: { kpis: {}, todayPunches: [], pendingPreview: [] },
+      leaves: [],
+      leaveFilter: "pending",
+      leaveSearch: "",
+      attendanceMonth: NOW.ym,
+      attendance: { logs: [], anomalies: [] },
+      attendanceSearch: "",
+      staff: [],
+      ledgerSummary: {},
+      staffSubTab: "active", // active | ledger | resigned
+      staffSearch: "",
+      payrollPeriod: NOW.yyyymm,
+      payroll: { rows: [], waivedShifts: 0 },
+      settings: { leave_notify: null, leave_admins: null, payroll_waived_shifts: null },
+      settingsOpen: false,
+      profileName: "",
+    };
+
+    /* ===== Utilities & Security ===== */
     function esc(s) {
       return String(s ?? "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
     }
 
+    function safeUrl(u) {
+      const s = String(u || "").trim();
+      if (!s) return "";
+      if (/^https?:\/\//i.test(s) || /^tel:[+\d\s\-()#]+$/i.test(s)) return s;
+      return "";
+    }
+
+    function fmtNum(n) {
+      const v = Number(n);
+      if (!Number.isFinite(v)) return "0";
+      return v.toLocaleString("zh-TW");
+    }
+
+    function fmtMoney(n) {
+      const v = Number(n);
+      if (!Number.isFinite(v)) return "$0";
+      return "$" + Math.round(v).toLocaleString("zh-TW");
+    }
+
+    function fmtDateTime(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso);
+      return d.toLocaleString("zh-TW", {
+        timeZone: "Asia/Taipei",
+        hour12: false,
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    }
+
+    function fmtTimeOnly(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso);
+      return d.toLocaleTimeString("zh-TW", {
+        timeZone: "Asia/Taipei",
+        hour12: false,
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    }
+
+    function toast(msg, type = "ok", ms = 2600) {
+      const wrap = $("toastWrap");
+      const el = document.createElement("div");
+      el.className = `toast ${type}`;
+      el.textContent = msg;
+      wrap.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        el.style.transition = "opacity 0.2s";
+        setTimeout(() => el.remove(), 220);
+      }, ms);
+    }
+
+    function showFatal(msg) {
+      const el = $("fatalErrorBox");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+    }
+
+    function isResigned(s) {
+      if (!s) return false;
+      if (s.is_active === false) return true;
+      if (s.resignation_date) {
+        return String(s.resignation_date).slice(0, 10) <= NOW.ymd;
+      }
+      return false;
+    }
+
+    function getLedgerFor(lineUserId) {
+      const sum = state.ledgerSummary;
+      if (!sum) return { granted: 0, used: 0, remaining: 0 };
+      let row = null;
+      if (Array.isArray(sum)) {
+        row = sum.find((x) => (x.line_user_id || x.user_id) === lineUserId);
+      } else if (typeof sum === "object") {
+        row = sum[lineUserId];
+      }
+      if (!row) return { granted: 0, used: 0, remaining: 0 };
+      const granted = Number(row.granted ?? row.grant_total ?? row.total_granted ?? row.grant ?? 0);
+      const used = Number(row.used ?? row.use_total ?? row.total_used ?? row.use ?? 0);
+      const remaining = Number(
+        row.remaining ?? row.balance ?? row.latest_balance ?? row.snapshot ?? (granted - used)
+      );
+      return { granted, used, remaining };
+    }
+
+    function staffNameById(userId) {
+      const found = state.staff.find((s) => s.line_user_id === userId);
+      return found ? found.full_name : (userId || "未知人員");
+    }
+
+    function leaveStatusMeta(st) {
+      if (st === "approved") return { label: "已核准", cls: "badge-approved" };
+      if (st === "rejected") return { label: "已駁回", cls: "badge-rejected" };
+      return { label: "待審核", cls: "badge-pending" };
+    }
+
+    /* ===== API Layer ===== */
     async function callApi(payload) {
       const resp = await fetch(API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken: currentIdToken, clinicId: CLINIC_ID, ...payload }),
+        body: JSON.stringify({
+          idToken: currentIdToken,
+          clinicId: CLINIC_ID,
+          ...payload,
+        }),
       });
       const data = await resp.json().catch(() => ({}));
-      if (!resp.ok || !data.success) {
-        throw new Error(data.error || `伺服器錯誤（HTTP ${resp.status}）`);
+      if (!resp.ok || data.success === false || data.error) {
+        throw new Error(data.error || data.message || `伺服器錯誤（HTTP ${resp.status}）`);
       }
       return data;
     }
 
-    function statusMeta(st) {
-      if (st === "approved") return { label: "已核准", cls: "pill-approved" };
-      if (st === "rejected") return { label: "已駁回", cls: "pill-rejected" };
-      return { label: "待審核", cls: "pill-pending" };
+    function updateNavBadges() {
+      const pCount = Number(state.overview?.kpis?.pendingLeaves ?? state.leaves.filter((r) => r.status === "pending").length ?? 0);
+      const aCount = Number(state.overview?.kpis?.anomalyCount ?? state.attendance?.anomalies?.length ?? 0);
+
+      [["mBadgeLeaves", "sBadgeLeaves", pCount], ["mBadgeAnom", "sBadgeAnom", aCount]].forEach(([mId, sId, cnt]) => {
+        const mEl = $(mId);
+        const sEl = $(sId);
+        if (cnt > 0) {
+          mEl.textContent = cnt > 99 ? "99+" : String(cnt);
+          sEl.textContent = cnt > 99 ? "99+" : String(cnt);
+          mEl.classList.remove("hidden");
+          sEl.classList.remove("hidden");
+        } else {
+          mEl.classList.add("hidden");
+          sEl.classList.add("hidden");
+        }
+      });
     }
 
-    function renderAll() {
-      const pendingCnt = state.requests.filter((r) => r.status === "pending").length;
-      $("kpiPending").textContent = pendingCnt;
-      $("kpiUnknown").textContent = state.unregisteredPunchers.length;
-      $("kpiStaff").textContent = state.staffDirectory.length;
+    /* ===== Modal Helper ===== */
+    function openModal({ title, bodyHtml, footHtml, onMount }) {
+      $("modalTitle").textContent = title;
+      $("modalBody").innerHTML = bodyHtml;
+      $("modalFoot").innerHTML = footHtml || "";
+      $("modalRoot").classList.remove("hidden");
+      document.body.style.overflow = "hidden";
+      if (typeof onMount === "function") onMount();
+    }
 
-      // 1) 假單列表（待審核置頂）
-      const sorted = [...state.requests].sort((a, b) => {
-        const score = (s) => (s === "pending" ? 0 : 1);
-        const ds = score(a.status) - score(b.status);
-        if (ds !== 0) return ds;
-        return String(b.leave_date || "").localeCompare(String(a.leave_date || ""));
+    function closeModal() {
+      $("modalRoot").classList.add("hidden");
+      $("modalBody").innerHTML = "";
+      $("modalFoot").innerHTML = "";
+      document.body.style.overflow = "";
+    }
+
+    /* ===== Tab Switching & Loading ===== */
+    async function switchTab(tab, opts = {}) {
+      if (!TAB_META[tab]) tab = "overview";
+      activeTab = tab;
+
+      document.querySelectorAll("[data-tab]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      ["overview", "leaves", "attendance", "staff", "payroll"].forEach((k) => {
+        $(`tab-${k}`).classList.toggle("hidden", k !== tab);
+      });
+      $("mobileTitle").textContent = TAB_META[tab].title;
+      $("desktopTitle").textContent = TAB_META[tab].title;
+      $("desktopSub").textContent = TAB_META[tab].sub;
+
+      if (opts.leaveFilter) state.leaveFilter = opts.leaveFilter;
+
+      window.scrollTo({ top: 0, behavior: "instant" });
+      await loadTabData(tab, !!opts.force);
+    }
+
+    async function loadTabData(tab, force = false) {
+      if (loadedTabs[tab] && !force) {
+        renderTab(tab);
+        return;
+      }
+      const container = $(`tab-${tab}`);
+      if (!loadedTabs[tab]) {
+        container.innerHTML = `<div class="card empty-state"><span class="spinner"></span>載入資料中…</div>`;
+      }
+      try {
+        if (tab === "overview") {
+          const data = await callApi({ action: "overview" });
+          state.overview = {
+            kpis: data.kpis || {},
+            todayPunches: data.todayPunches || data.today_punches || [],
+            pendingPreview: data.pendingPreview || data.pending_preview || [],
+          };
+          loadedTabs.overview = true;
+        } else if (tab === "leaves") {
+          const data = await callApi({ action: "leaves_list" });
+          state.leaves = data.requests || data.leaves || [];
+          loadedTabs.leaves = true;
+        } else if (tab === "attendance") {
+          const [attData, staffData] = await Promise.all([
+            callApi({ action: "attendance_list", month: state.attendanceMonth }),
+            loadedTabs.staff && !force ? Promise.resolve(null) : callApi({ action: "staff_list" }),
+          ]);
+          state.attendance = {
+            logs: attData.logs || [],
+            anomalies: attData.anomalies || [],
+          };
+          if (staffData) {
+            state.staff = staffData.staff || [];
+            state.ledgerSummary = staffData.ledgerSummary || staffData.ledger_summary || {};
+            loadedTabs.staff = true;
+          }
+          loadedTabs.attendance = true;
+        } else if (tab === "staff") {
+          const data = await callApi({ action: "staff_list" });
+          state.staff = data.staff || [];
+          state.ledgerSummary = data.ledgerSummary || data.ledger_summary || {};
+          loadedTabs.staff = true;
+        } else if (tab === "payroll") {
+          const [pData, sData] = await Promise.all([
+            callApi({ action: "payroll_preview", period: state.payrollPeriod }),
+            callApi({ action: "settings_get" }),
+          ]);
+          state.payroll = {
+            rows: pData.rows || [],
+            waivedShifts: Number(pData.waivedShifts ?? pData.waived_shifts ?? sData.payroll_waived_shifts?.shifts ?? sData.payroll_waived_shifts ?? 0),
+          };
+          state.settings = {
+            leave_notify: sData.leave_notify ?? null,
+            leave_admins: sData.leave_admins ?? null,
+            payroll_waived_shifts: sData.payroll_waived_shifts ?? null,
+          };
+          loadedTabs.payroll = true;
+        }
+        updateNavBadges();
+        renderTab(tab);
+      } catch (err) {
+        container.innerHTML = `<div class="status-banner">載入失敗：${esc(err.message)}</div>
+          <div style="text-align:center;"><button class="btn btn-outline" onclick="loadTabData('${tab}', true)" type="button">重試</button></div>`;
+        toast(err.message || "載入失敗", "err");
+      }
+    }
+
+    function renderTab(tab) {
+      if (tab === "overview") renderOverview();
+      else if (tab === "leaves") renderLeaves();
+      else if (tab === "attendance") renderAttendance();
+      else if (tab === "staff") renderStaff();
+      else if (tab === "payroll") renderPayroll();
+    }
+
+    /* ===== RENDER 1: Overview ===== */
+    function renderOverview() {
+      const k = state.overview.kpis || {};
+      const pendingLeaves = Number(k.pendingLeaves ?? 0);
+      const anomalyCount = Number(k.anomalyCount ?? 0);
+      const activeStaff = Number(k.activeStaff ?? 0);
+      const supportStaff = Number(k.supportStaff ?? 0);
+      const todayPunched = Number(k.todayPunchedCount ?? 0);
+      const todayLeave = Number(k.todayLeaveCount ?? 0);
+
+      const punches = state.overview.todayPunches || [];
+      const previews = state.overview.pendingPreview || [];
+
+      const punchesHtml = punches.length === 0
+        ? `<div class="empty-state" style="padding:18px 8px;">今日尚無打卡或請假紀錄</div>`
+        : punches.map((p) => {
+            const name = p.employee_name || p.full_name || p.name || staffNameById(p.line_user_id || p.user_id);
+            const isLeave = p.kind === "leave" || p.leave_type;
+            const badgeCls = isLeave ? "badge-pending" : (String(p.type || p.check_type || "").includes("下班") ? "badge-muted" : "badge-approved");
+            const badgeTxt = isLeave ? `請假・${p.leave_type || ""}` : `${p.shift || ""} ${p.type || p.check_type || "打卡"}`.trim();
+            const rightTxt = isLeave ? (p.sessions || "") : fmtTimeOnly(p.check_time || p.checkTimeIso || p.time);
+            return `
+              <div class="row-item">
+                <div style="min-width:0;">
+                  <div style="font-weight:700;font-size:14px;">${esc(name)}</div>
+                  <div class="small muted">${esc(p.note || p.reason || p.role_title || "")}</div>
+                </div>
+                <div style="text-align:right;flex-shrink:0;">
+                  <span class="badge ${badgeCls}">${esc(badgeTxt)}</span>
+                  <div class="small muted tabular" style="margin-top:2px;">${esc(rightTxt)}</div>
+                </div>
+              </div>
+            `;
+          }).join("");
+
+      const previewHtml = previews.length === 0
+        ? `<div class="empty-state" style="padding:18px 8px;">🎉 目前沒有待審核的假單！</div>`
+        : previews.map((r) => {
+            const name = r.employee_name || r.full_name || "未填姓名";
+            const unit = ["開會", "家庭照顧假(分鐘計算)"].includes(r.leave_type)
+              ? `${r.sessions} 分鐘`
+              : `${r.sessions || ""}${r.shift_count ? `（${r.shift_count}診）` : ""}`;
+            return `
+              <div class="row-item" style="align-items:flex-start;">
+                <div style="min-width:0;flex:1;">
+                  <div style="font-weight:700;font-size:14px;">${esc(name)}｜${esc(r.leave_type)}</div>
+                  <div class="small muted">${esc(r.leave_date)}・${esc(unit)}</div>
+                  ${r.reason ? `<div class="small muted">${esc(r.reason)}</div>` : ""}
+                </div>
+                <div style="display:flex;gap:5px;flex-shrink:0;">
+                  <button class="btn btn-primary btn-sm" data-leave-act="approved" data-leave-id="${esc(r.id)}" type="button">核准</button>
+                  <button class="btn btn-danger btn-sm" data-leave-act="rejected" data-leave-id="${esc(r.id)}" type="button">駁回</button>
+                </div>
+              </div>
+            `;
+          }).join("");
+
+      $("tab-overview").innerHTML = `
+        <div class="kpi-grid-4">
+          <button class="kpi-card" data-jump="leaves" data-filter="pending" type="button">
+            <div class="kpi-top">
+              <span class="kpi-lbl">待審假單</span>
+              <span class="kpi-ico warn">📝</span>
+            </div>
+            <div class="kpi-val ${pendingLeaves > 0 ? "warn" : ""}">${fmtNum(pendingLeaves)}</div>
+            <div class="kpi-sub">點此前往審核 →</div>
+          </button>
+
+          <button class="kpi-card" data-jump="attendance" type="button">
+            <div class="kpi-top">
+              <span class="kpi-lbl">本月出勤異常</span>
+              <span class="kpi-ico danger">⚠️</span>
+            </div>
+            <div class="kpi-val ${anomalyCount > 0 ? "danger" : ""}">${fmtNum(anomalyCount)}</div>
+            <div class="kpi-sub">缺卡／異常提示 →</div>
+          </button>
+
+          <button class="kpi-card" data-jump="staff" type="button">
+            <div class="kpi-top">
+              <span class="kpi-lbl">在職／支援人數</span>
+              <span class="kpi-ico">👥</span>
+            </div>
+            <div class="kpi-val">${fmtNum(activeStaff)}</div>
+            <div class="kpi-sub">含支援 ${fmtNum(supportStaff)} 人</div>
+          </button>
+
+          <button class="kpi-card" data-jump="attendance" type="button">
+            <div class="kpi-top">
+              <span class="kpi-lbl">今日打卡／請假</span>
+              <span class="kpi-ico info">⏱</span>
+            </div>
+            <div class="kpi-val info">${fmtNum(todayPunched)} / ${fmtNum(todayLeave)}</div>
+            <div class="kpi-sub">${esc(NOW.ymd)}</div>
+          </button>
+        </div>
+
+        <div class="quick-actions">
+          <button class="btn btn-soft" id="btnOverviewSyncLeave" type="button">🔄 勞基法特休自動入帳</button>
+          <button class="btn btn-primary" id="btnOverviewAddStaff" type="button">➕ 新增人員</button>
+          <button class="btn btn-outline" id="btnOverviewRefresh" type="button">↻ 重新整理</button>
+        </div>
+
+        <div class="grid-2">
+          <div class="card card-grid-item">
+            <div class="section-head" style="margin-top:0;">
+              <div class="section-title">今日打卡／請假狀態 <span class="section-count">${punches.length}</span></div>
+              <button class="btn btn-outline btn-sm" data-jump="attendance" type="button">查看全部</button>
+            </div>
+            ${punchesHtml}
+          </div>
+
+          <div class="card card-grid-item">
+            <div class="section-head" style="margin-top:0;">
+              <div class="section-title">待審核假單預覽 <span class="section-count">${previews.length}</span></div>
+              <button class="btn btn-outline btn-sm" data-jump="leaves" data-filter="pending" type="button">前往審核</button>
+            </div>
+            ${previewHtml}
+          </div>
+        </div>
+      `;
+    }
+
+    /* ===== RENDER 2: Leaves ===== */
+    function renderLeaves() {
+      const all = state.leaves || [];
+      const counts = {
+        pending: all.filter((r) => r.status === "pending").length,
+        approved: all.filter((r) => r.status === "approved").length,
+        rejected: all.filter((r) => r.status === "rejected").length,
+        all: all.length,
+      };
+      const q = state.leaveSearch.trim().toLowerCase();
+      const filtered = all.filter((r) => {
+        if (state.leaveFilter !== "all" && r.status !== state.leaveFilter) return false;
+        if (!q) return true;
+        const hay = `${r.employee_name || ""} ${r.leave_type || ""} ${r.reason || ""} ${r.leave_date || ""} ${r.delegate_name || ""}`.toLowerCase();
+        return hay.includes(q);
       });
 
-      const leavesEl = $("tab-leaves");
-      if (sorted.length === 0) {
-        leavesEl.innerHTML = `<div class="card empty">目前沒有假單資料。</div>`;
-      } else {
-        leavesEl.innerHTML = sorted.map((r) => {
-          const sm = statusMeta(r.status);
-          const unit = ["開會", "家庭照顧假(分鐘計算)"].includes(r.leave_type)
-            ? `${esc(r.sessions)} 分鐘`
-            : `${esc(r.sessions)}${r.shift_count ? `（${r.shift_count} 診）` : ""}`;
-          return `
-            <div class="card">
-              <div class="item-top">
-                <div class="item-name">${esc(r.employee_name || "未填姓名")}｜${esc(r.leave_type)}</div>
-                <span class="pill ${sm.cls}">${sm.label}</span>
+      const listHtml = filtered.length === 0
+        ? `<div class="card empty-state">目前沒有符合條件的假單資料</div>`
+        : `<div class="grid-cards">${filtered.map((r) => {
+            const sm = leaveStatusMeta(r.status);
+            const unit = ["開會", "家庭照顧假(分鐘計算)"].includes(r.leave_type)
+              ? `${esc(r.sessions)} 分鐘`
+              : `${esc(r.sessions)}${r.shift_count ? `（${esc(r.shift_count)} 診）` : ""}`;
+            const pUrl = safeUrl(r.proof_url);
+            return `
+              <div class="card card-grid-item ${r.status === "pending" ? "card-warn" : ""}">
+                <div class="item-top">
+                  <div class="item-title">${esc(r.employee_name || "未填姓名")}｜${esc(r.leave_type)}</div>
+                  <span class="badge ${sm.cls}">${sm.label}</span>
+                </div>
+                <div class="item-meta">日期：<strong class="tabular">${esc(r.leave_date)}</strong>｜時段：${unit}</div>
+                ${r.delegate_name ? `<div class="item-meta">代理人：${esc(r.delegate_name)}</div>` : ""}
+                ${r.reason ? `<div class="item-meta">事由：${esc(r.reason)}</div>` : ""}
+                ${pUrl ? `<a class="proof-link" href="${esc(pUrl)}" target="_blank" rel="noopener noreferrer">📎 查看附件證明</a>` : ""}
+                <div class="item-actions">
+                  ${r.status !== "approved" ? `<button class="btn btn-primary btn-sm" data-leave-act="approved" data-leave-id="${esc(r.id)}" type="button">✅ 核准</button>` : ""}
+                  ${r.status !== "rejected" ? `<button class="btn btn-danger btn-sm" data-leave-act="rejected" data-leave-id="${esc(r.id)}" type="button">❌ 駁回</button>` : ""}
+                  ${r.status !== "pending" ? `<button class="btn btn-outline btn-sm" data-leave-act="pending" data-leave-id="${esc(r.id)}" type="button">改回待審</button>` : ""}
+                </div>
               </div>
-              <div class="meta">日期：${esc(r.leave_date)}｜時段：${unit}</div>
-              ${r.delegate_name ? `<div class="meta">代理人：${esc(r.delegate_name)}</div>` : ""}
-              ${r.reason ? `<div class="meta">事由：${esc(r.reason)}</div>` : ""}
-              ${r.proof_url ? `<a class="proof-link" href="${esc(r.proof_url)}" target="_blank" rel="noopener">📎 查看附件證明</a>` : ""}
-              <div class="actions">
-                <button class="btn btn-approve" data-id="${esc(r.id)}" data-status="approved" type="button">✅ 核准</button>
-                <button class="btn btn-reject" data-id="${esc(r.id)}" data-status="rejected" type="button">❌ 駁回</button>
-                ${r.status !== "pending" ? `<button class="btn btn-reset" data-id="${esc(r.id)}" data-status="pending" type="button">改回待審</button>` : ""}
+            `;
+          }).join("")}</div>`;
+
+      $("tab-leaves").innerHTML = `
+        <div class="toolbar">
+          <div class="filter-pills">
+            <button class="pill-btn ${state.leaveFilter === "pending" ? "active" : ""}" data-leave-filter="pending" type="button">待審核 (${counts.pending})</button>
+            <button class="pill-btn ${state.leaveFilter === "approved" ? "active" : ""}" data-leave-filter="approved" type="button">已核准 (${counts.approved})</button>
+            <button class="pill-btn ${state.leaveFilter === "rejected" ? "active" : ""}" data-leave-filter="rejected" type="button">已駁回 (${counts.rejected})</button>
+            <button class="pill-btn ${state.leaveFilter === "all" ? "active" : ""}" data-leave-filter="all" type="button">全部 (${counts.all})</button>
+          </div>
+          <input class="input toolbar-grow" id="leaveSearchInput" type="search" placeholder="搜尋姓名、假別、事由…" value="${esc(state.leaveSearch)}" />
+        </div>
+        ${listHtml}
+      `;
+    }
+
+    /* ===== RENDER 3: Attendance ===== */
+    function renderAttendance() {
+      const anomalies = state.attendance.anomalies || [];
+      const logs = state.attendance.logs || [];
+      const q = state.attendanceSearch.trim().toLowerCase();
+      const filteredLogs = logs.filter((l) => {
+        if (!q) return true;
+        const name = l.employee_name || l.full_name || staffNameById(l.line_user_id || l.user_id);
+        return `${name} ${l.shift || ""} ${l.type || l.check_type || ""} ${l.note || ""}`.toLowerCase().includes(q);
+      });
+
+      const anomHtml = anomalies.length === 0
+        ? `<div class="card" style="background:var(--primary-soft);border-color:var(--primary-line);color:var(--primary-dark);font-weight:700;font-size:13px;">✅ ${esc(state.attendanceMonth)} 目前無出勤異常紀錄</div>`
+        : `<div class="grid-cards">${anomalies.map((a) => {
+            const name = a.employee_name || a.full_name || staffNameById(a.line_user_id || a.user_id);
+            const uid = a.line_user_id || a.user_id || "";
+            const isSevere = String(a.severity || "").toLowerCase() === "high" || String(a.reason || a.issue || "").includes("缺");
+            return `
+              <div class="card card-grid-item ${isSevere ? "card-danger" : "card-warn"}">
+                <div class="item-top">
+                  <div class="item-title">${esc(name)}</div>
+                  <span class="badge ${isSevere ? "badge-rejected" : "badge-pending"}">${esc(a.type || a.issue_type || "異常")}</span>
+                </div>
+                <div class="item-meta tabular">日期：${esc(a.date || a.work_date || "")}${a.shift ? `｜班別：${esc(a.shift)}` : ""}</div>
+                <div class="item-meta">${esc(a.reason || a.message || a.issue || a.detail || "打卡次數異常或重複打卡")}</div>
+                <div class="item-actions" style="margin-top:8px;">
+                  <button class="btn btn-outline btn-sm" data-open-punch="${esc(uid)}" data-punch-date="${esc(a.date || a.work_date || "")}" data-punch-shift="${esc(a.shift || "早診")}" type="button">➕ 立即補登</button>
+                </div>
               </div>
+            `;
+          }).join("")}</div>`;
+
+      const logsCardsHtml = filteredLogs.length === 0
+        ? `<div class="card empty-state">找不到符合條件的打卡紀錄</div>`
+        : `<div class="mobile-only">${filteredLogs.slice(0, 120).map((l) => {
+            const name = l.employee_name || l.full_name || staffNameById(l.line_user_id || l.user_id);
+            const tStr = l.type || l.check_type || "";
+            const isManual = l.verify_method === "manual_admin";
+            return `
+              <div class="card" style="padding:12px 14px;margin-bottom:8px;">
+                <div class="item-top" style="margin-bottom:4px;">
+                  <div style="font-weight:800;font-size:14px;">${esc(name)}</div>
+                  <div style="display:flex;gap:4px;">
+                    ${isManual ? `<span class="badge badge-info">主管補登</span>` : ""}
+                    <span class="badge ${tStr.includes("下班") ? "badge-muted" : "badge-approved"}">${esc(l.shift || "")} ${esc(tStr)}</span>
+                  </div>
+                </div>
+                <div class="small muted tabular">${fmtDateTime(l.check_time || l.checkTimeIso || l.created_at)}${l.note ? `｜${esc(l.note)}` : ""}</div>
+              </div>
+            `;
+          }).join("")}</div>
+          <div class="desktop-only desktop-table-wrap table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>時間</th>
+                  <th>姓名</th>
+                  <th>班別</th>
+                  <th>類型</th>
+                  <th>驗證方式</th>
+                  <th>備註</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${filteredLogs.slice(0, 200).map((l) => {
+                  const name = l.employee_name || l.full_name || staffNameById(l.line_user_id || l.user_id);
+                  const tStr = l.type || l.check_type || "";
+                  const isManual = l.verify_method === "manual_admin";
+                  return `
+                    <tr>
+                      <td class="tabular">${fmtDateTime(l.check_time || l.checkTimeIso || l.created_at)}</td>
+                      <td><strong>${esc(name)}</strong></td>
+                      <td>${esc(l.shift || "—")}</td>
+                      <td><span class="badge ${tStr.includes("下班") ? "badge-muted" : "badge-approved"}">${esc(tStr || "—")}</span></td>
+                      <td>${isManual ? `<span class="badge badge-info">主管補登</span>` : esc(l.verify_method || "LINE")}</td>
+                      <td class="muted">${esc(l.note || "")}</td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
+          </div>`;
+
+      $("tab-attendance").innerHTML = `
+        <div class="toolbar">
+          <input class="input" id="attMonthInput" type="month" value="${esc(state.attendanceMonth)}" style="width:165px;" />
+          <input class="input toolbar-grow" id="attSearchInput" type="search" placeholder="搜尋姓名、班別、備註…" value="${esc(state.attendanceSearch)}" />
+          <button class="btn btn-primary" id="btnAddPunch" type="button">➕ 補登打卡</button>
+        </div>
+
+        <div class="section-head" style="margin-top:6px;">
+          <div class="section-title">出勤異常提示 <span class="section-count" style="background:var(--danger-soft);color:var(--danger);">${anomalies.length}</span></div>
+        </div>
+        ${anomHtml}
+
+        <div class="section-head">
+          <div class="section-title">打卡明細 <span class="section-count">${filteredLogs.length}</span></div>
+        </div>
+        ${logsCardsHtml}
+      `;
+    }
+
+    /* ===== RENDER 4: Staff ===== */
+    function renderStaff() {
+      const q = state.staffSearch.trim().toLowerCase();
+      const activeList = state.staff.filter((s) => !isResigned(s));
+      const resignedList = state.staff.filter((s) => isResigned(s));
+
+      const matchQ = (s) => {
+        if (!q) return true;
+        return `${s.full_name || ""} ${s.staff_category || ""} ${s.role_title || ""} ${s.employee_code || ""} ${s.mobile || ""}`.toLowerCase().includes(q);
+      };
+
+      let bodyHtml = "";
+      if (state.staffSubTab === "ledger") {
+        const list = activeList.filter(matchQ);
+        if (list.length === 0) {
+          bodyHtml = `<div class="card empty-state">沒有符合的人員資料</div>`;
+        } else {
+          bodyHtml = `
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>姓名</th>
+                    <th class="desktop-only">職稱 / 類別</th>
+                    <th class="desktop-only">到職日</th>
+                    <th class="num">已入帳(診)</th>
+                    <th class="num">已使用(診)</th>
+                    <th class="num">剩餘(診)</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${list.map((s) => {
+                    const lg = getLedgerFor(s.line_user_id);
+                    return `
+                      <tr class="card-clickable" data-edit-staff="${esc(s.line_user_id)}">
+                        <td>
+                          <strong>${esc(s.full_name)}</strong>
+                          <div class="small muted mobile-only">${esc(s.staff_category || "")} ${s.onboard_date ? `・${esc(s.onboard_date)}` : ""}</div>
+                        </td>
+                        <td class="desktop-only">${esc(s.role_title || "—")} <span class="badge badge-cat">${esc(s.staff_category || "")}</span></td>
+                        <td class="desktop-only tabular">${esc(s.onboard_date || "—")}</td>
+                        <td class="num">${fmtNum(lg.granted)}</td>
+                        <td class="num">${fmtNum(lg.used)}</td>
+                        <td class="num"><strong style="color:${lg.remaining > 0 ? "var(--primary)" : "var(--text-sub)"};">${fmtNum(lg.remaining)}</strong></td>
+                        <td style="text-align:right;"><span class="small muted">明細 ›</span></td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
             </div>
           `;
-        }).join("");
+        }
+      } else {
+        const list = (state.staffSubTab === "resigned" ? resignedList : activeList).filter(matchQ);
+        if (list.length === 0) {
+          bodyHtml = `<div class="card empty-state">${state.staffSubTab === "resigned" ? "目前沒有已離職人員紀錄" : "沒有符合條件的人員"}</div>`;
+        } else {
+          bodyHtml = `<div class="grid-cards">${list.map((s) => {
+            const lg = getLedgerFor(s.line_user_id);
+            const telHref = safeUrl(s.mobile ? `tel:${s.mobile}` : "");
+            const salaryTxt = Number(s.base_salary) > 0
+              ? `月薪 ${fmtMoney(s.base_salary)}`
+              : Number(s.hourly_rate) > 0
+              ? `時薪 ${fmtMoney(s.hourly_rate)}`
+              : "未設薪資";
+            return `
+              <div class="card card-grid-item card-clickable" data-edit-staff="${esc(s.line_user_id)}">
+                <div class="item-top">
+                  <div>
+                    <div class="item-title">
+                      ${esc(s.full_name)}
+                      ${s.employee_code ? `<span class="small muted mono">#${esc(s.employee_code)}</span>` : ""}
+                    </div>
+                    <div class="small muted">${esc(s.role_title || "未填職稱")}${s.onboard_date ? `｜到職 ${esc(s.onboard_date)}` : ""}</div>
+                  </div>
+                  <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;">
+                    <span class="badge badge-cat">${esc(s.staff_category || "未分類")}</span>
+                    ${s.is_consultant ? `<span class="badge badge-info">諮詢師</span>` : ""}
+                  </div>
+                </div>
+                <div class="item-meta" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-top:8px;">
+                  <span>${esc(salaryTxt)}</span>
+                  <span style="color:var(--primary);font-weight:700;">特休剩餘 ${fmtNum(lg.remaining)} 診</span>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;">
+                  ${telHref ? `<a class="tel-link small" href="${esc(telHref)}" onclick="event.stopPropagation()">📞 ${esc(s.mobile)}</a>` : `<span class="small muted">未填手機</span>`}
+                  <span class="small muted">${s.resignation_date ? `離職 ${esc(s.resignation_date)}` : "點擊編輯／查看明細 ›"}</span>
+                </div>
+              </div>
+            `;
+          }).join("")}</div>`;
+        }
       }
 
-      // 2) 未建檔打卡（支援人員／新進首次打卡提醒）
-      const unkEl = $("tab-unknown");
-      if (state.unregisteredPunchers.length === 0) {
-        unkEl.innerHTML = `<div class="card empty">🎉 近 60 天所有打卡帳號都已建檔！</div>`;
-      } else {
-        unkEl.innerHTML = state.unregisteredPunchers.map((u) => `
-          <div class="card">
-            <div class="item-top">
-              <div class="item-name">⚠ 尚未建檔的打卡帳號</div>
-              <span class="pill pill-pending">${u.punch_count} 筆打卡</span>
-            </div>
-            <div class="meta">首次打卡：${fmtTime(u.first_time)}｜最近：${fmtTime(u.last_time)}（${esc(u.last_shift)}）</div>
-            <div class="uid">${esc(u.line_user_id)}</div>
-            <div class="actions" style="align-items:center; justify-content:space-between;">
-              <span class="meta">可請對方點選「個人資料／綁定」自動完成建檔</span>
-              <button class="btn-copy" data-copy="${esc(u.line_user_id)}" type="button">複製 ID</button>
-            </div>
-          </div>
-        `).join("");
-      }
+      $("tab-staff").innerHTML = `
+        <div class="toolbar">
+          <input class="input toolbar-grow" id="staffSearchInput" type="search" placeholder="搜尋姓名、編號、職稱、電話…" value="${esc(state.staffSearch)}" />
+          <button class="btn btn-soft" id="btnSyncAnnualLeave" type="button">⚖️ 執行勞基法特休自動入帳</button>
+          <button class="btn btn-primary" id="btnAddStaff" type="button">➕ 新增人員</button>
+        </div>
 
-      // 3) 通訊錄
-      const staffEl = $("tab-staff");
-      if (state.staffDirectory.length === 0) {
-        staffEl.innerHTML = `<div class="card empty">尚未有建檔人員。</div>`;
-      } else {
-        staffEl.innerHTML = state.staffDirectory.map((s) => `
-          <div class="card">
-            <div class="item-top">
-              <div class="item-name">${esc(s.full_name)} ${s.role_title ? `<span style="font-size:12px;color:var(--text-sub);font-weight:600;">${esc(s.role_title)}</span>` : ""}</div>
-              <span class="pill pill-cat">${esc(s.staff_category)}</span>
-            </div>
-            <div class="meta">電話：${s.mobile ? `<a class="tel-link" href="tel:${esc(s.mobile)}">${esc(s.mobile)}</a>` : "尚未填寫"}</div>
-            ${s.emergency_contact || s.emergency_phone ? `<div class="meta">緊急聯絡：${esc(s.emergency_contact || "")} ${s.emergency_phone ? `<a class="tel-link" href="tel:${esc(s.emergency_phone)}">${esc(s.emergency_phone)}</a>` : ""}</div>` : ""}
+        <div class="subtabs">
+          <button class="subtab-btn ${state.staffSubTab === "active" ? "active" : ""}" data-staff-subtab="active" type="button">在職／支援 (${activeList.length})</button>
+          <button class="subtab-btn ${state.staffSubTab === "ledger" ? "active" : ""}" data-staff-subtab="ledger" type="button">特休總帳</button>
+          <button class="subtab-btn ${state.staffSubTab === "resigned" ? "active" : ""}" data-staff-subtab="resigned" type="button">已離職 (${resignedList.length})</button>
+        </div>
+
+        ${bodyHtml}
+      `;
+    }
+
+    /* ===== RENDER 5: Payroll & Settings ===== */
+    function renderPayroll() {
+      const rows = state.payroll.rows || [];
+      const waived = Number(state.payroll.waivedShifts ?? 0);
+      const monthVal = state.payrollPeriod.length === 6
+        ? `${state.payrollPeriod.slice(0, 4)}-${state.payrollPeriod.slice(4, 6)}`
+        : NOW.ym;
+
+      const totalNet = rows.reduce((sum, r) => sum + Number(r.estimated_net ?? r.net_pay ?? 0), 0);
+
+      const leaveNotifyEmails = (() => {
+        const v = state.settings.leave_notify;
+        if (!v) return "";
+        if (Array.isArray(v)) return v.join("\n");
+        if (Array.isArray(v.emails)) return v.emails.join("\n");
+        if (Array.isArray(v.recipients)) return v.recipients.join("\n");
+        if (typeof v === "string") return v;
+        return JSON.stringify(v, null, 2);
+      })();
+
+      const leaveAdminsIds = (() => {
+        const v = state.settings.leave_admins;
+        if (!v) return "";
+        if (Array.isArray(v)) return v.join("\n");
+        if (Array.isArray(v.line_user_ids)) return v.line_user_ids.join("\n");
+        if (typeof v === "string") return v;
+        return JSON.stringify(v, null, 2);
+      })();
+
+      const previewHtml = rows.length === 0
+        ? `<div class="card empty-state">本期尚無可預覽的薪資資料</div>`
+        : `
+          <div class="mobile-only">${rows.map((r) => {
+            const name = r.full_name || r.employee_name || staffNameById(r.line_user_id);
+            const leaveTxt = typeof r.approved_leave_summary === "object" && r.approved_leave_summary !== null
+              ? JSON.stringify(r.approved_leave_summary)
+              : (r.approved_leave_summary || "無");
+            return `
+              <div class="card" style="margin-bottom:10px;">
+                <div class="item-top">
+                  <div>
+                    <div class="item-title">${esc(name)}</div>
+                    <div class="small muted">${esc(r.staff_category || "")}｜出勤 ${fmtNum(r.worked_shifts ?? 0)} 診</div>
+                  </div>
+                  <div style="text-align:right;">
+                    <div style="font-size:18px;font-weight:800;color:var(--primary);" class="tabular">${fmtMoney(r.estimated_net ?? 0)}</div>
+                    <div class="small muted">預估實發</div>
+                  </div>
+                </div>
+                <div class="item-meta">底薪/時薪基準：${fmtMoney(r.base_pay ?? 0)}｜特休餘額：${fmtNum(r.annual_leave_remaining ?? 0)} 診</div>
+                <div class="item-meta">已核准請假：${esc(leaveTxt)}｜減免診數：${fmtNum(r.waived_shifts ?? waived)} 診</div>
+              </div>
+            `;
+          }).join("")}</div>
+
+          <div class="desktop-only desktop-table-wrap table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>姓名</th>
+                  <th>類別</th>
+                  <th class="num">基準薪資</th>
+                  <th class="num">出勤診數</th>
+                  <th>已核准請假</th>
+                  <th class="num">特休餘額(診)</th>
+                  <th class="num">減免(診)</th>
+                  <th class="num">預估實發</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rows.map((r) => {
+                  const name = r.full_name || r.employee_name || staffNameById(r.line_user_id);
+                  const leaveTxt = typeof r.approved_leave_summary === "object" && r.approved_leave_summary !== null
+                    ? JSON.stringify(r.approved_leave_summary)
+                    : (r.approved_leave_summary || "無");
+                  return `
+                    <tr>
+                      <td><strong>${esc(name)}</strong></td>
+                      <td><span class="badge badge-cat">${esc(r.staff_category || "—")}</span></td>
+                      <td class="num">${fmtMoney(r.base_pay ?? 0)}</td>
+                      <td class="num">${fmtNum(r.worked_shifts ?? 0)}</td>
+                      <td class="small muted">${esc(leaveTxt)}</td>
+                      <td class="num">${fmtNum(r.annual_leave_remaining ?? 0)}</td>
+                      <td class="num">${fmtNum(r.waived_shifts ?? waived)}</td>
+                      <td class="num"><strong style="color:var(--primary);">${fmtMoney(r.estimated_net ?? 0)}</strong></td>
+                    </tr>
+                  `;
+                }).join("")}
+              </tbody>
+            </table>
           </div>
-        `).join("");
+        `;
+
+      $("tab-payroll").innerHTML = `
+        <div class="toolbar">
+          <input class="input" id="payrollMonthInput" type="month" value="${esc(monthVal)}" style="width:170px;" />
+          <div class="toolbar-grow"></div>
+          <button class="btn btn-primary" id="btnPublishPayroll" ${rows.length === 0 ? "disabled" : ""} type="button">✅ 發布本月薪資條</button>
+        </div>
+
+        <div class="summary-strip">
+          <div class="summary-box">
+            <div class="val">${fmtNum(rows.length)}</div>
+            <div class="lbl">計算人數</div>
+          </div>
+          <div class="summary-box">
+            <div class="val">${fmtMoney(totalNet)}</div>
+            <div class="lbl">預估實發總額</div>
+          </div>
+          <div class="summary-box">
+            <div class="val">${fmtNum(waived)}</div>
+            <div class="lbl">減免診數</div>
+          </div>
+        </div>
+
+        <div class="card waived-bar">
+          <div>
+            <div style="font-weight:800;font-size:14px;">本月停診／員旅減免診數</div>
+            <div class="small muted">套用期別：${esc(state.payrollPeriod)}（儲存後自動重新預覽）</div>
+          </div>
+          <div class="waived-controls">
+            <input class="input tabular" id="waivedShiftsInput" type="number" min="0" step="0.5" value="${esc(waived)}" />
+            <button class="btn btn-soft btn-sm" id="btnSaveWaived" type="button">儲存減免</button>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <div class="section-title">本月薪資條預覽（${esc(state.payrollPeriod)}）</div>
+        </div>
+        ${previewHtml}
+
+        <div class="card" style="margin-top:16px;">
+          <div class="collapse-head" id="settingsToggle">
+            <div>
+              <div style="font-weight:800;font-size:15px;">⚙️ 系統設定（通知信箱與主管權限）</div>
+              <div class="small muted">點擊展開編輯 leave_notify Email 與 leave_admins LINE ID</div>
+            </div>
+            <span style="font-weight:800;color:var(--primary);">${state.settingsOpen ? "▲" : "▼"}</span>
+          </div>
+          <div class="collapse-body ${state.settingsOpen ? "" : "hidden"}" id="settingsBody">
+            <div class="field">
+              <label class="field-label">請假通知信箱 (leave_notify，一行一個 Email)</label>
+              <textarea class="textarea mono" id="cfgNotifyEmails" placeholder="example@clinic.com">${esc(leaveNotifyEmails)}</textarea>
+              <div style="text-align:right;margin-top:6px;">
+                <button class="btn btn-soft btn-sm" id="btnSaveNotify" type="button">儲存通知信箱</button>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="field" style="margin-bottom:4px;">
+              <label class="field-label">主管 LINE User ID 清單 (leave_admins，一行一個 ID，至少保留 1 位)</label>
+              <textarea class="textarea mono" id="cfgAdminIds" placeholder="Uxxxxxxxx...">${esc(leaveAdminsIds)}</textarea>
+              <div style="text-align:right;margin-top:6px;">
+                <button class="btn btn-soft btn-sm" id="btnSaveAdmins" type="button">儲存主管清單</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /* ===== Modals / Bottom Sheets ===== */
+    function openManualPunchModal(prefillUid = "", prefillDate = "", prefillShift = "早診") {
+      const options = state.staff
+        .filter((s) => !isResigned(s))
+        .map((s) => `<option value="${esc(s.line_user_id)}" ${s.line_user_id === prefillUid ? "selected" : ""}>${esc(s.full_name)}（${esc(s.staff_category || "")}）</option>`)
+        .join("");
+
+      const dtDefault = prefillDate
+        ? `${String(prefillDate).slice(0, 10)}T${prefillShift === "晚診" ? "21:00" : prefillShift === "午診" ? "17:00" : "09:00"}`
+        : NOW.dtLocal;
+
+      openModal({
+        title: "➕ 主管補登打卡",
+        bodyHtml: `
+          <form id="punchForm">
+            <div class="field">
+              <label class="field-label">員工 *</label>
+              <select class="select" id="pUserId" required>
+                <option value="">請選擇員工</option>
+                ${options}
+              </select>
+            </div>
+            <div class="field">
+              <label class="field-label">打卡日期時間（台北時間）*</label>
+              <input class="input" id="pDateTime" type="datetime-local" value="${esc(dtDefault)}" required />
+            </div>
+            <div class="form-grid-2">
+              <div class="field">
+                <label class="field-label">班別 *</label>
+                <select class="select" id="pShift">
+                  <option value="早診" ${prefillShift === "早診" ? "selected" : ""}>早診</option>
+                  <option value="午診" ${prefillShift === "午診" ? "selected" : ""}>午診</option>
+                  <option value="晚診" ${prefillShift === "晚診" ? "selected" : ""}>晚診</option>
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label">類型 *</label>
+                <select class="select" id="pType">
+                  <option value="上班">上班</option>
+                  <option value="下班">下班</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label class="field-label">補登原因備註 *</label>
+              <textarea class="textarea" id="pNote" placeholder="例：忘記打卡、支援臨時調班…"></textarea>
+            </div>
+          </form>
+        `,
+        footHtml: `
+          <button class="btn btn-outline" id="btnCancelModal" type="button">取消</button>
+          <button class="btn btn-primary" id="btnSubmitPunch" type="button">確認補登</button>
+        `,
+        onMount: () => {
+          $("btnCancelModal").onclick = closeModal;
+          $("btnSubmitPunch").onclick = async () => {
+            const userId = $("pUserId").value.trim();
+            const dtVal = $("pDateTime").value;
+            const shift = $("pShift").value;
+            const type = $("pType").value;
+            const note = $("pNote").value.trim();
+            if (!userId || !dtVal) {
+              toast("請選擇員工並填寫打卡時間", "err");
+              return;
+            }
+            const btn = $("btnSubmitPunch");
+            btn.disabled = true;
+            try {
+              const checkTimeIso = new Date(`${dtVal}:00+08:00`).toISOString();
+              await callApi({ action: "attendance_add", userId, checkTimeIso, shift, type, note });
+              toast("✅ 補登打卡完成");
+              closeModal();
+              loadedTabs.overview = false;
+              await loadTabData("attendance", true);
+            } catch (err) {
+              toast(err.message || "補登失敗", "err");
+              btn.disabled = false;
+            }
+          };
+        },
+      });
+    }
+
+    function openStaffDrawer(staffObj = null) {
+      const isNew = !staffObj;
+      const s = staffObj || {
+        line_user_id: "",
+        full_name: "",
+        employee_code: "",
+        staff_category: "本院正職",
+        role_title: "",
+        base_salary: 0,
+        hourly_rate: 0,
+        punch_required: true,
+        is_consultant: false,
+        is_active: true,
+        onboard_date: "",
+        resignation_date: "",
+        mobile: "",
+        phone: "",
+        email: "",
+        address: "",
+        emergency_contact: "",
+        emergency_phone: "",
+        note: "",
+      };
+      const telHref = safeUrl(s.mobile ? `tel:${s.mobile}` : "");
+      const emgHref = safeUrl(s.emergency_phone ? `tel:${s.emergency_phone}` : "");
+
+      openModal({
+        title: isNew ? "➕ 新增人員" : `編輯人員｜${s.full_name}`,
+        bodyHtml: `
+          <form id="staffForm">
+            ${!isNew && (telHref || emgHref) ? `
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+                ${telHref ? `<a class="btn btn-soft btn-sm" href="${esc(telHref)}">📞 撥打手機 ${esc(s.mobile)}</a>` : ""}
+                ${emgHref ? `<a class="btn btn-outline btn-sm" href="${esc(emgHref)}">🆘 緊急聯絡 ${esc(s.emergency_phone)}</a>` : ""}
+              </div>
+            ` : ""}
+
+            <div class="field">
+              <label class="field-label">LINE User ID *</label>
+              <input class="input mono" id="sfLineId" value="${esc(s.line_user_id || "")}" ${isNew ? "" : "readonly style='background:#f3f6f4;'"} placeholder="Uxxxxxxxxxxxxxxxx" required />
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label class="field-label">姓名 *</label>
+                <input class="input" id="sfName" value="${esc(s.full_name || "")}" required />
+              </div>
+              <div class="field">
+                <label class="field-label">員工編號</label>
+                <input class="input mono" id="sfCode" value="${esc(s.employee_code || "")}" />
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label class="field-label">人員類別</label>
+                <select class="select" id="sfCategory">
+                  ${["本院正職", "兼職", "外部支援", "其他"].map((c) => `<option value="${esc(c)}" ${s.staff_category === c ? "selected" : ""}>${esc(c)}</option>`).join("")}
+                </select>
+              </div>
+              <div class="field">
+                <label class="field-label">職稱</label>
+                <input class="input" id="sfRole" value="${esc(s.role_title || "")}" placeholder="例：牙醫助理、櫃檯" />
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label class="field-label">月薪 (base_salary)</label>
+                <input class="input tabular" id="sfBaseSalary" type="number" min="0" value="${esc(s.base_salary ?? 0)}" />
+              </div>
+              <div class="field">
+                <label class="field-label">時薪 (hourly_rate)</label>
+                <input class="input tabular" id="sfHourlyRate" type="number" min="0" value="${esc(s.hourly_rate ?? 0)}" />
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label class="field-label">到職日</label>
+                <input class="input" id="sfOnboard" type="date" value="${esc(s.onboard_date ? String(s.onboard_date).slice(0, 10) : "")}" />
+              </div>
+              <div class="field">
+                <label class="field-label">離職日</label>
+                <input class="input" id="sfResign" type="date" value="${esc(s.resignation_date ? String(s.resignation_date).slice(0, 10) : "")}" />
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <label class="switch-row">
+                <span class="small" style="font-weight:700;">需要打卡</span>
+                <input type="checkbox" id="sfPunchReq" ${s.punch_required !== false ? "checked" : ""} />
+              </label>
+              <label class="switch-row">
+                <span class="small" style="font-weight:700;">諮詢師身分</span>
+                <input type="checkbox" id="sfConsultant" ${s.is_consultant ? "checked" : ""} />
+              </label>
+            </div>
+
+            <label class="switch-row">
+              <span class="small" style="font-weight:700;">在職狀態（取消勾選視為停用/離職）</span>
+              <input type="checkbox" id="sfActive" ${s.is_active !== false ? "checked" : ""} />
+            </label>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label class="field-label">手機號碼</label>
+                <input class="input" id="sfMobile" type="tel" value="${esc(s.mobile || "")}" />
+              </div>
+              <div class="field">
+                <label class="field-label">室內電話</label>
+                <input class="input" id="sfPhone" type="tel" value="${esc(s.phone || "")}" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label">Email</label>
+              <input class="input" id="sfEmail" type="email" value="${esc(s.email || "")}" />
+            </div>
+            <div class="field">
+              <label class="field-label">聯絡地址</label>
+              <input class="input" id="sfAddress" value="${esc(s.address || "")}" />
+            </div>
+
+            <div class="form-grid-2">
+              <div class="field">
+                <label class="field-label">緊急聯絡人</label>
+                <input class="input" id="sfEmgName" value="${esc(s.emergency_contact || "")}" />
+              </div>
+              <div class="field">
+                <label class="field-label">緊急聯絡電話</label>
+                <input class="input" id="sfEmgPhone" type="tel" value="${esc(s.emergency_phone || "")}" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label class="field-label">主管備註</label>
+              <textarea class="textarea" id="sfNote">${esc(s.note || "")}</textarea>
+            </div>
+          </form>
+
+          ${!isNew ? `
+            <div class="divider"></div>
+            <div class="section-title" style="margin-bottom:8px;">📅 特休異動明細</div>
+            <div id="drawerLedgerBox" class="small muted"><span class="spinner"></span>載入特休明細中…</div>
+          ` : ""}
+        `,
+        footHtml: `
+          <button class="btn btn-outline" id="btnCancelStaff" type="button">取消</button>
+          <button class="btn btn-primary" id="btnSaveStaff" type="button">💾 儲存資料</button>
+        `,
+        onMount: () => {
+          $("btnCancelStaff").onclick = closeModal;
+          $("btnSaveStaff").onclick = async () => {
+            const payload = {
+              action: "staff_upsert",
+              line_user_id: $("sfLineId").value.trim(),
+              full_name: $("sfName").value.trim(),
+              employee_code: $("sfCode").value.trim() || null,
+              staff_category: $("sfCategory").value,
+              role_title: $("sfRole").value.trim() || null,
+              base_salary: Number($("sfBaseSalary").value || 0),
+              hourly_rate: Number($("sfHourlyRate").value || 0),
+              punch_required: $("sfPunchReq").checked,
+              is_consultant: $("sfConsultant").checked,
+              is_active: $("sfActive").checked,
+              onboard_date: $("sfOnboard").value || null,
+              resignation_date: $("sfResign").value || null,
+              mobile: $("sfMobile").value.trim() || null,
+              phone: $("sfPhone").value.trim() || null,
+              email: $("sfEmail").value.trim() || null,
+              address: $("sfAddress").value.trim() || null,
+              emergency_contact: $("sfEmgName").value.trim() || null,
+              emergency_phone: $("sfEmgPhone").value.trim() || null,
+              note: $("sfNote").value.trim() || null,
+            };
+            if (!payload.line_user_id || !payload.full_name) {
+              toast("請填寫 LINE User ID 與姓名", "err");
+              return;
+            }
+            const btn = $("btnSaveStaff");
+            btn.disabled = true;
+            try {
+              await callApi(payload);
+              toast("✅ 人員資料已儲存");
+              closeModal();
+              loadedTabs.overview = false;
+              await loadTabData("staff", true);
+            } catch (err) {
+              toast(err.message || "儲存失敗", "err");
+              btn.disabled = false;
+            }
+          };
+
+          if (!isNew && s.line_user_id) {
+            callApi({ action: "annual_leave_ledger", lineUserId: s.line_user_id })
+              .then((res) => {
+                const box = $("drawerLedgerBox");
+                if (!box) return;
+                const rows = res.rows || [];
+                if (rows.length === 0) {
+                  box.innerHTML = `<div class="muted">目前尚無特休異動紀錄</div>`;
+                  return;
+                }
+                box.innerHTML = rows.map((r) => {
+                  const delta = Number(r.shifts_delta ?? r.shifts ?? r.amount ?? 0);
+                  const isNeg = delta < 0 || String(r.event_type || "").toLowerCase().includes("use");
+                  const sign = isNeg && delta > 0 ? "-" : delta > 0 ? "+" : "";
+                  return `
+                    <div class="ledger-row">
+                      <div>
+                        <div style="font-weight:700;color:var(--text-main);">${esc(r.event_type || "異動")}｜<span class="tabular">${esc(r.event_date || "")}</span></div>
+                        <div class="small muted">${esc(r.note || r.source_ref || "")}</div>
+                      </div>
+                      <div style="text-align:right;flex-shrink:0;" class="tabular">
+                        <div class="${isNeg ? "ledger-minus" : "ledger-plus"}">${sign}${fmtNum(delta)} 診</div>
+                        ${r.balance_after !== undefined && r.balance_after !== null ? `<div class="small muted">餘 ${fmtNum(r.balance_after)}</div>` : ""}
+                      </div>
+                    </div>
+                  `;
+                }).join("");
+              })
+              .catch((err) => {
+                const box = $("drawerLedgerBox");
+                if (box) box.innerHTML = `<span style="color:var(--danger);">無法載入特休明細：${esc(err.message)}</span>`;
+              });
+          }
+        },
+      });
+    }
+
+    function openPublishConfirmModal() {
+      const rows = state.payroll.rows || [];
+      const totalNet = rows.reduce((sum, r) => sum + Number(r.estimated_net ?? r.net_pay ?? 0), 0);
+      openModal({
+        title: "確認發布本月薪資條",
+        bodyHtml: `
+          <div style="font-size:14px;line-height:1.6;">
+            即將發布期別 <strong class="tabular">${esc(state.payrollPeriod)}</strong> 的薪資條：<br/>
+            ・共 <strong>${fmtNum(rows.length)}</strong> 位人員<br/>
+            ・預估實發總額 <strong style="color:var(--primary);" class="tabular">${fmtMoney(totalNet)}</strong><br/>
+            ・減免診數 <strong>${fmtNum(state.payroll.waivedShifts ?? 0)}</strong> 診
+            <div class="status-banner" style="margin-top:12px;background:var(--warn-soft);color:var(--warn);border-color:var(--warn-line);">
+              發布後將寫入正式薪資條資料表（同人同期別會覆蓋更新）。請確認金額無誤後再送出。
+            </div>
+          </div>
+        `,
+        footHtml: `
+          <button class="btn btn-outline" id="btnCancelPub" type="button">再檢查一下</button>
+          <button class="btn btn-primary" id="btnConfirmPub" type="button">✅ 確認發布</button>
+        `,
+        onMount: () => {
+          $("btnCancelPub").onclick = closeModal;
+          $("btnConfirmPub").onclick = async () => {
+            const btn = $("btnConfirmPub");
+            btn.disabled = true;
+            try {
+              await callApi({
+                action: "payroll_publish",
+                period: state.payrollPeriod,
+                slips: rows,
+              });
+              toast(`✅ 已發布 ${state.payrollPeriod} 薪資條（${rows.length} 筆）`);
+              closeModal();
+            } catch (err) {
+              toast(err.message || "發布失敗", "err");
+              btn.disabled = false;
+            }
+          };
+        },
+      });
+    }
+
+    async function runAnnualLeaveSync() {
+      try {
+        toast("正在執行勞基法特休計算與入帳…", "ok", 1800);
+        const res = await callApi({ action: "annual_leave_sync" });
+        const inserted = Number(res.inserted ?? res.items?.length ?? 0);
+        toast(inserted > 0 ? `✅ 已自動入帳 ${inserted} 筆特休額度！` : "✅ 所有符合資格員工的特休皆已入帳", "ok", 3200);
+        loadedTabs.staff = false;
+        if (activeTab === "staff") await loadTabData("staff", true);
+        if (activeTab === "overview") await loadTabData("overview", true);
+      } catch (err) {
+        toast(err.message || "特休自動入帳失敗", "err");
       }
     }
+
+    async function decideLeave(id, status, triggerBtn) {
+      if (triggerBtn) triggerBtn.disabled = true;
+      try {
+        await callApi({ action: "leave_decide", id, status });
+        const idx = state.leaves.findIndex((r) => r.id === id);
+        if (idx >= 0) state.leaves[idx].status = status;
+        state.overview.pendingPreview = (state.overview.pendingPreview || []).filter((r) => r.id !== id);
+        if (status !== "pending") {
+          state.overview.kpis.pendingLeaves = Math.max(0, Number(state.overview.kpis.pendingLeaves || 1) - 1);
+        }
+        loadedTabs.overview = false;
+        updateNavBadges();
+        renderTab(activeTab);
+        toast(status === "approved" ? "✅ 已核准假單" : status === "rejected" ? "❌ 已駁回假單" : "已改回待審核");
+      } catch (err) {
+        toast(err.message || "審核更新失敗", "err");
+        if (triggerBtn) triggerBtn.disabled = false;
+      }
+    }
+
+    /* ===== Global Event Delegation ===== */
+    $("modalCloseBtn").addEventListener("click", closeModal);
+    $("modalRoot").addEventListener("click", closeModal);
+
+    ["mobileRefreshBtn", "desktopRefreshBtn", "sidebarRefreshBtn"].forEach((id) => {
+      $(id).addEventListener("click", async () => {
+        await loadTabData(activeTab, true);
+        toast("已重新整理最新資料");
+      });
+    });
 
     document.addEventListener("click", async (e) => {
-      const tabBtn = e.target.closest(".tab-btn");
-      if (tabBtn) {
-        const target = tabBtn.dataset.tab;
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b === tabBtn));
-        ["leaves", "unknown", "staff"].forEach((k) => $(`tab-${k}`).classList.toggle("hidden", k !== target));
+      // Navigation tabs
+      const navBtn = e.target.closest("[data-tab]");
+      if (navBtn) {
+        await switchTab(navBtn.dataset.tab);
         return;
       }
 
-      const copyBtn = e.target.closest("[data-copy]");
-      if (copyBtn) {
-        const text = copyBtn.dataset.copy;
-        try {
-          await navigator.clipboard.writeText(text);
-          copyBtn.textContent = "已複製";
-          setTimeout(() => (copyBtn.textContent = "複製 ID"), 1500);
-        } catch {
-          prompt("請複製以下 LINE ID：", text);
-        }
+      // KPI / Card jump links
+      const jumpBtn = e.target.closest("[data-jump]");
+      if (jumpBtn) {
+        await switchTab(jumpBtn.dataset.jump, { leaveFilter: jumpBtn.dataset.filter });
         return;
       }
 
-      const actBtn = e.target.closest("[data-id][data-status]");
-      if (actBtn) {
-        const id = actBtn.dataset.id;
-        const status = actBtn.dataset.status;
-        actBtn.disabled = true;
+      // Overview quick actions
+      if (e.target.closest("#btnOverviewRefresh")) {
+        await loadTabData("overview", true);
+        toast("已更新總覽資料");
+        return;
+      }
+      if (e.target.closest("#btnOverviewSyncLeave") || e.target.closest("#btnSyncAnnualLeave")) {
+        await runAnnualLeaveSync();
+        return;
+      }
+      if (e.target.closest("#btnOverviewAddStaff") || e.target.closest("#btnAddStaff")) {
+        openStaffDrawer(null);
+        return;
+      }
+
+      // Leave filter pills
+      const lfBtn = e.target.closest("[data-leave-filter]");
+      if (lfBtn) {
+        state.leaveFilter = lfBtn.dataset.leaveFilter;
+        renderLeaves();
+        return;
+      }
+
+      // Leave decision actions
+      const decideBtn = e.target.closest("[data-leave-act][data-leave-id]");
+      if (decideBtn) {
+        await decideLeave(decideBtn.dataset.leaveId, decideBtn.dataset.leaveAct, decideBtn);
+        return;
+      }
+
+      // Attendance manual punch modal
+      if (e.target.closest("#btnAddPunch")) {
+        openManualPunchModal();
+        return;
+      }
+      const openPunchBtn = e.target.closest("[data-open-punch]");
+      if (openPunchBtn) {
+        openManualPunchModal(
+          openPunchBtn.dataset.openPunch,
+          openPunchBtn.dataset.punchDate,
+          openPunchBtn.dataset.punchShift
+        );
+        return;
+      }
+
+      // Staff subtabs
+      const stBtn = e.target.closest("[data-staff-subtab]");
+      if (stBtn) {
+        state.staffSubTab = stBtn.dataset.staffSubtab;
+        renderStaff();
+        return;
+      }
+
+      // Edit staff drawer
+      const editStaffEl = e.target.closest("[data-edit-staff]");
+      if (editStaffEl) {
+        const uid = editStaffEl.dataset.editStaff;
+        const found = state.staff.find((s) => s.line_user_id === uid);
+        if (found) openStaffDrawer(found);
+        return;
+      }
+
+      // Payroll publish
+      if (e.target.closest("#btnPublishPayroll")) {
+        openPublishConfirmModal();
+        return;
+      }
+
+      // Save waived shifts
+      if (e.target.closest("#btnSaveWaived")) {
+        const val = Number($("waivedShiftsInput").value || 0);
+        const btn = $("btnSaveWaived");
+        btn.disabled = true;
         try {
-          const res = await callApi({ action: "decide", id, status });
-          const idx = state.requests.findIndex((r) => r.id === id);
-          if (idx >= 0) state.requests[idx].status = res.request.status;
-          renderAll();
-          showOk(status === "approved" ? "✅ 已核准並同步至雲端" : status === "rejected" ? "❌ 已駁回並同步至雲端" : "已改回待審核");
+          await callApi({
+            action: "settings_update",
+            rule_name: "payroll_waived_shifts",
+            rule_value: { shifts: val, period: state.payrollPeriod },
+          });
+          toast(`✅ 已儲存減免診數：${val} 診`);
+          await loadTabData("payroll", true);
         } catch (err) {
-          showErr(err.message || "更新失敗");
-          actBtn.disabled = false;
+          toast(err.message || "儲存減免失敗", "err");
+          btn.disabled = false;
         }
+        return;
+      }
+
+      // Settings collapse toggle
+      if (e.target.closest("#settingsToggle")) {
+        state.settingsOpen = !state.settingsOpen;
+        renderPayroll();
+        return;
+      }
+
+      // Save leave_notify emails
+      if (e.target.closest("#btnSaveNotify")) {
+        const lines = $("cfgNotifyEmails").value
+          .split(/[\n,;]+/)
+          .map((x) => x.trim())
+          .filter(Boolean);
+        const btn = $("btnSaveNotify");
+        btn.disabled = true;
+        try {
+          await callApi({
+            action: "settings_update",
+            rule_name: "leave_notify",
+            rule_value: { emails: lines },
+          });
+          state.settings.leave_notify = { emails: lines };
+          toast("✅ 已更新通知信箱清單");
+        } catch (err) {
+          toast(err.message || "儲存失敗", "err");
+        } finally {
+          btn.disabled = false;
+        }
+        return;
+      }
+
+      // Save leave_admins LINE IDs
+      if (e.target.closest("#btnSaveAdmins")) {
+        const lines = $("cfgAdminIds").value
+          .split(/[\n,;]+/)
+          .map((x) => x.trim())
+          .filter(Boolean);
+        if (lines.length === 0) {
+          toast("至少須保留 1 位主管 LINE User ID", "err");
+          return;
+        }
+        const btn = $("btnSaveAdmins");
+        btn.disabled = true;
+        try {
+          await callApi({
+            action: "settings_update",
+            rule_name: "leave_admins",
+            rule_value: { line_user_ids: lines },
+          });
+          state.settings.leave_admins = { line_user_ids: lines };
+          toast("✅ 已更新主管權限清單");
+        } catch (err) {
+          toast(err.message || "儲存失敗", "err");
+        } finally {
+          btn.disabled = false;
+        }
+        return;
       }
     });
 
-    async function loadData() {
-      const data = await callApi({ action: "list" });
-      state = {
-        requests: data.requests || [],
-        unregisteredPunchers: data.unregisteredPunchers || [],
-        staffDirectory: data.staffDirectory || [],
-      };
-      renderAll();
-    }
-
-    $("refreshBtn").addEventListener("click", async () => {
-      try {
-        await loadData();
-        showOk("已重新整理最新資料");
-      } catch (err) {
-        showErr(err.message || "重新整理失敗");
+    // Inputs & pickers
+    document.addEventListener("input", (e) => {
+      if (e.target.id === "leaveSearchInput") {
+        state.leaveSearch = e.target.value;
+        const pos = e.target.selectionStart;
+        renderLeaves();
+        const el = $("leaveSearchInput");
+        if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+      } else if (e.target.id === "attSearchInput") {
+        state.attendanceSearch = e.target.value;
+        const pos = e.target.selectionStart;
+        renderAttendance();
+        const el = $("attSearchInput");
+        if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+      } else if (e.target.id === "staffSearchInput") {
+        state.staffSearch = e.target.value;
+        const pos = e.target.selectionStart;
+        renderStaff();
+        const el = $("staffSearchInput");
+        if (el) { el.focus(); el.setSelectionRange(pos, pos); }
       }
     });
 
+    document.addEventListener("change", async (e) => {
+      if (e.target.id === "attMonthInput" && e.target.value) {
+        state.attendanceMonth = e.target.value;
+        await loadTabData("attendance", true);
+      } else if (e.target.id === "payrollMonthInput" && e.target.value) {
+        state.payrollPeriod = e.target.value.replace("-", "");
+        await loadTabData("payroll", true);
+      }
+    });
+
+    /* ===== Init ===== */
     async function init() {
       try {
         await liff.init({ liffId: LIFF_ID });
@@ -465,12 +2474,20 @@
         if (!currentIdToken) {
           throw new Error("無法取得 LINE 驗證憑證，請從 LINE 重新開啟此頁面。");
         }
-        await loadData();
+        try {
+          const prof = await liff.getProfile();
+          if (prof && prof.displayName) {
+            state.profileName = prof.displayName;
+            $("sidebarUser").textContent = prof.displayName;
+          }
+        } catch {}
+
+        await loadTabData("overview", true);
         $("loadingBox").classList.add("hidden");
         $("mainContent").classList.remove("hidden");
       } catch (err) {
         $("loadingBox").classList.add("hidden");
-        showErr(err.message || "初始化失敗或無主管權限。");
+        showFatal(err.message || "初始化失敗或無主管權限。");
       }
     }
 
