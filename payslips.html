@@ -599,6 +599,7 @@
             font-size: 12.5px;
             color: #475569;
             line-height: 1.5;
+            white-space: pre-line;
         }
 
         .memo-card strong {
@@ -606,6 +607,83 @@
             display: block;
             margin-bottom: 2px;
         }
+
+        /* AF:AJ 透明公式明細 */
+        .formula-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .formula-row {
+            padding: 10px 0;
+            border-bottom: 1px dashed #e5e7eb;
+        }
+
+        .formula-row:last-child {
+            border-bottom: none;
+            padding-bottom: 4px;
+        }
+
+        .formula-top {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .formula-label {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--text-main);
+            flex: 1;
+            min-width: 0;
+        }
+
+        .formula-qty {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-sub);
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .formula-amt {
+            font-size: 14.5px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            min-width: 72px;
+            text-align: right;
+            color: var(--text-main);
+        }
+
+        .formula-amt.earn { color: var(--earn-text); }
+        .formula-amt.deduct { color: var(--deduct-text); }
+        .formula-amt.neutral { color: var(--text-sub); }
+
+        .formula-text {
+            margin-top: 3px;
+            font-size: 11px;
+            color: var(--text-muted);
+            line-height: 1.4;
+            word-break: break-word;
+        }
+
+        .formula-table-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            padding: 2px 0 6px;
+            border-bottom: 1px solid var(--divider);
+        }
+        .formula-table-head .fh-label { flex: 1; }
+        .formula-table-head .fh-qty { white-space: nowrap; }
+        .formula-table-head .fh-amt { min-width: 72px; text-align: right; }
 
         /* 底部安全說明 */
         .footer-note {
@@ -898,8 +976,25 @@
                 </div>
             </section>
 
+            <!-- 透明公式明細（AF:AJ，僅在有 formulaLines 時顯示） -->
+            <section id="formulaCard" class="detail-card hidden">
+                <div class="detail-head">
+                    <div class="detail-title">
+                        <span class="detail-title-icon earn">＝</span>
+                        <span>薪資計算明細</span>
+                    </div>
+                    <span id="formulaNetChip" class="detail-subtotal earn">$0</span>
+                </div>
+                <div class="formula-table-head">
+                    <span class="fh-label">項目</span>
+                    <span class="fh-qty">數量</span>
+                    <span class="fh-amt">金額</span>
+                </div>
+                <ul id="formulaList" class="formula-list"></ul>
+            </section>
+
             <!-- 應發項目明細 -->
-            <section class="detail-card">
+            <section id="legacyEarnCard" class="detail-card">
                 <div class="detail-head">
                     <div class="detail-title">
                         <span class="detail-title-icon earn">＋</span>
@@ -912,7 +1007,7 @@
             </section>
 
             <!-- 應扣項目明細 -->
-            <section class="detail-card">
+            <section id="legacyDeductCard" class="detail-card">
                 <div class="detail-head">
                     <div class="detail-title">
                         <span class="detail-title-icon deduct">－</span>
@@ -1002,6 +1097,11 @@
                 partTimeSummary: document.getElementById("partTimeSummary"),
                 earningsList: document.getElementById("earningsList"),
                 deductionsList: document.getElementById("deductionsList"),
+                formulaCard: document.getElementById("formulaCard"),
+                formulaList: document.getElementById("formulaList"),
+                formulaNetChip: document.getElementById("formulaNetChip"),
+                legacyEarnCard: document.getElementById("legacyEarnCard"),
+                legacyDeductCard: document.getElementById("legacyDeductCard"),
                 memoCard: document.getElementById("memoCard"),
                 memoText: document.getElementById("memoText")
             };
@@ -1411,6 +1511,91 @@
 
                 el.heroPublishedAt.textContent = formatDateTime(slip.published_at || slip.updated_at);
 
+                // ====== 若有 AF:AJ formulaLines，直接渲染透明公式明細 ======
+                const rawFormulaLines = Array.isArray(bd.formulaLines)
+                    ? bd.formulaLines
+                    : (Array.isArray(slip.formulaLines) ? slip.formulaLines : null);
+
+                const HIDE_IF_ZERO_LABELS = ["櫃台獎金", "業績獎金", "勞退自提"];
+                if (rawFormulaLines && rawFormulaLines.length > 0) {
+                    el.formulaCard.classList.remove("hidden");
+                    el.legacyEarnCard.classList.add("hidden");
+                    el.legacyDeductCard.classList.add("hidden");
+                    el.formulaList.innerHTML = "";
+
+                    let fGross = 0;
+                    let fDeduct = 0;
+
+                    rawFormulaLines.forEach(function (line) {
+                        const label = String((line && line.label) || "").trim();
+                        const amount = toNumber(line && line.amount);
+                        const qtyText = String((line && (line.qtyText ?? line.qty ?? "")) || "").trim();
+                        const formulaText = String((line && (line.formulaText ?? line.formula ?? "")) || "").trim();
+                        const shouldHideZero = Boolean(line && line.hideIfZero) || HIDE_IF_ZERO_LABELS.indexOf(label) >= 0;
+
+                        if (shouldHideZero && amount === 0) return;
+
+                        if (amount > 0) fGross += amount;
+                        else if (amount < 0) fDeduct += Math.abs(amount);
+
+                        const li = document.createElement("li");
+                        li.className = "formula-row";
+
+                        const top = document.createElement("div");
+                        top.className = "formula-top";
+
+                        const lblEl = document.createElement("span");
+                        lblEl.className = "formula-label";
+                        lblEl.textContent = label || "項目";
+
+                        const qtyEl = document.createElement("span");
+                        qtyEl.className = "formula-qty";
+                        qtyEl.textContent = qtyText;
+
+                        const amtEl = document.createElement("span");
+                        amtEl.className = "formula-amt " + (amount > 0 ? "earn" : amount < 0 ? "deduct" : "neutral");
+                        amtEl.textContent = amount > 0 ? formatCurrency(amount) : (amount < 0 ? "-" + formatCurrency(Math.abs(amount)) : "$0");
+
+                        top.appendChild(lblEl);
+                        if (qtyText) top.appendChild(qtyEl);
+                        top.appendChild(amtEl);
+                        li.appendChild(top);
+
+                        if (formulaText) {
+                            const fEl = document.createElement("div");
+                            fEl.className = "formula-text";
+                            fEl.textContent = formulaText;
+                            li.appendChild(fEl);
+                        }
+
+                        el.formulaList.appendChild(li);
+                    });
+
+                    const apiGrossF = pickRaw(slip, ["gross_pay", "total_earnings"]);
+                    const apiDeductF = pickRaw(slip, ["total_deductions"]);
+                    const finalGrossF = apiGrossF !== null ? toNumber(apiGrossF) : fGross;
+                    const finalDeductF = apiDeductF !== null ? Math.abs(toNumber(apiDeductF)) : fDeduct;
+
+                    el.summaryEarnings.textContent = formatCurrency(finalGrossF);
+                    el.summaryDeductions.textContent = finalDeductF > 0 ? "-" + formatCurrency(finalDeductF) : "$0";
+                    el.formulaNetChip.textContent = formatCurrency(slip.net_pay);
+
+                    const remarkVal = String(bd.remark || slip.remark || slip.memo || slip.note || bd.memo || "").trim();
+                    if (remarkVal) {
+                        el.memoText.textContent = remarkVal;
+                        el.memoCard.classList.remove("hidden");
+                    } else {
+                        el.memoCard.classList.add("hidden");
+                    }
+
+                    showView("content");
+                    return;
+                }
+
+                el.formulaCard.classList.add("hidden");
+                el.legacyEarnCard.classList.remove("hidden");
+                el.legacyDeductCard.classList.remove("hidden");
+
                 // ====== 兼職公式橫幅 ======
                 if (isPartTime && (totalMinutes > 0 || hourlyRate > 0)) {
                     const hrsText = totalMinutes > 0 ? "（" + (totalMinutes / 60).toFixed(1).replace(/\.0$/, "") + " 小時）" : "";
@@ -1593,9 +1778,9 @@
                 el.deductSubtotal.textContent = finalDeduct > 0 ? "-" + formatCurrency(finalDeduct) : "$0";
 
                 // 備註
-                const memo = slip.memo || slip.note || bd.memo || "";
+                const memo = String(bd.remark || slip.remark || slip.memo || slip.note || bd.memo || "").trim();
                 if (memo) {
-                    el.memoText.textContent = String(memo);
+                    el.memoText.textContent = memo;
                     el.memoCard.classList.remove("hidden");
                 } else {
                     el.memoCard.classList.add("hidden");
