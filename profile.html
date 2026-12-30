@@ -126,24 +126,30 @@
       border-top: 1px solid #edf3ef;
     }
 
-    .field { margin-bottom: 11px; }
+    .field { margin-bottom: 11px; min-width: 0; }
     .field-row {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       gap: 10px;
+      align-items: end;
     }
     .field label {
       display: block;
       font-size: 13px;
       font-weight: 700;
-      margin-bottom: 4px;
+      margin-bottom: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .req { color: var(--danger); margin-left: 2px; }
     .hint { font-size: 11px; color: var(--text-sub); margin-top: 3px; }
 
     input, select {
       width: 100%;
-      padding: 11px 12px;
+      min-width: 0;
+      height: 46px;
+      padding: 0 12px;
       border-radius: 12px;
       border: 1.5px solid var(--border);
       background: #fff;
@@ -241,15 +247,13 @@
               </select>
             </div>
 
-            <div class="field-row">
-              <div class="field">
-                <label for="homeClinicId">所屬／原任職院區</label>
-                <select id="homeClinicId"></select>
-              </div>
-              <div class="field">
-                <label for="onboardDate">到職日期</label>
-                <input id="onboardDate" type="date" />
-              </div>
+            <div class="field">
+              <label for="homeClinicId">所屬／原任職院區</label>
+              <select id="homeClinicId"></select>
+            </div>
+            <div class="field">
+              <label for="onboardDate">到職日期</label>
+              <input id="onboardDate" type="date" />
             </div>
           </div>
 
@@ -281,8 +285,8 @@
               <input id="mobile" type="tel" inputmode="tel" placeholder="0912345678" required />
             </div>
             <div class="field">
-              <label for="phone">市話（選填）</label>
-              <input id="phone" type="tel" inputmode="tel" placeholder="02-xxxx-xxxx" />
+              <label for="phone">市話</label>
+              <input id="phone" type="tel" inputmode="tel" placeholder="02-12345678" />
             </div>
           </div>
 
@@ -297,15 +301,13 @@
           </div>
 
           <div class="section-title">緊急聯絡人</div>
-          <div class="field-row">
-            <div class="field">
-              <label for="emergencyContact">聯絡人姓名（關係）</label>
-              <input id="emergencyContact" type="text" placeholder="例如：王小明（父）" />
-            </div>
-            <div class="field">
-              <label for="emergencyPhone">緊急聯絡電話</label>
-              <input id="emergencyPhone" type="tel" inputmode="tel" placeholder="0988765432" />
-            </div>
+          <div class="field">
+            <label for="emergencyContact">聯絡人姓名（關係）</label>
+            <input id="emergencyContact" type="text" placeholder="例如：王小明（父）" />
+          </div>
+          <div class="field">
+            <label for="emergencyPhone">緊急聯絡電話</label>
+            <input id="emergencyPhone" type="tel" inputmode="tel" placeholder="0988765432" />
           </div>
 
           <button id="submitBtn" class="btn-submit" type="submit">完成建檔並綁定</button>
@@ -313,8 +315,8 @@
       </div>
 
       <div class="footer-note">
-        系統會自動綁定您的 LINE 帳號，無需手動輸入編號。<br />
-        日後可隨時回來更新聯絡電話、地址與緊急聯絡人。
+        系統會自動綁定 LINE 帳號，免填員工編號。<br />
+        日後可隨時回來更新電話、地址與緊急聯絡人。
       </div>
     </div>
   </div>
