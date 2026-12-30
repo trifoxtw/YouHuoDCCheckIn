@@ -894,8 +894,8 @@
       padding: 10px 12px;
       text-align: center;
     }
-    .summary-box .val { font-size: 18px; font-weight: 800; color: var(--primary); font-variant-numeric: tabular-nums; }
-    .summary-box .lbl { font-size: 11px; color: var(--text-sub); font-weight: 700; margin-top: 2px; }
+    .summary-box .val { font-size: clamp(13px, 4vw, 20px); font-weight: 800; color: var(--primary); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .summary-box .lbl { font-size: 11px; color: var(--text-sub); font-weight: 700; margin-top: 2px; white-space: nowrap; }
     .waived-bar {
       display: flex;
       align-items: center;
@@ -2338,6 +2338,15 @@
       const se = sched.evening || { start: "18:25", end: "21:30", fixed_min: 185 };
       const pDef = state.settings.payroll_defaults || { base_shifts: 47, full_attendance_bonus: 2000 };
       const periodLocked = Boolean(state.payroll.isLockedPeriod);
+      const nextPeriod = (() => {
+        const p = String(state.payrollPeriod || NOW.yyyymm);
+        const y = Number(p.slice(0, 4));
+        const m = Number(p.slice(4, 6));
+        if (!Number.isFinite(y) || !Number.isFinite(m) || m < 1 || m > 12) return NOW.yyyymm;
+        const ny = m === 12 ? y + 1 : y;
+        const nm = m === 12 ? 1 : m + 1;
+        return `${ny}${String(nm).padStart(2, "0")}`;
+      })();
       const fmtSignedDiff = (v) => {
         const n = Math.round(Number(v) || 0);
         if (n > 0) return `+$${n.toLocaleString("zh-TW")}`;
@@ -2438,7 +2447,6 @@
         <div class="toolbar">
           <input class="input" id="payrollMonthInput" type="month" value="${esc(monthVal)}" style="width:170px;" />
           <div class="toolbar-grow"></div>
-          <button class="btn btn-primary" id="btnPublishPayroll" ${rows.length === 0 ? "disabled" : ""} type="button">✅ 發布本月薪資條</button>
         </div>
 
         <div class="summary-strip">
@@ -2448,7 +2456,7 @@
           </div>
           <div class="summary-box">
             <div class="val">${fmtMoney(totalNet)}</div>
-            <div class="lbl">預估實發總額</div>
+            <div class="lbl">實發總額</div>
           </div>
           <div class="summary-box">
             <div class="val">${fmtNum(waived)}</div>
@@ -2459,11 +2467,11 @@
         <div class="card waived-bar">
           <div>
             <div style="font-weight:800;font-size:14px;">本月停診／員旅減免診數</div>
-            <div class="small muted">套用期別：${esc(state.payrollPeriod)}（儲存後自動重新預覽）</div>
+            <div class="small muted">套用期別：${esc(state.payrollPeriod)}${periodLocked ? "（已結算歸檔，鎖定唯讀）" : "（儲存後自動重新預覽）"}</div>
           </div>
           <div class="waived-controls">
-            <input class="input tabular" id="waivedShiftsInput" type="number" min="0" step="0.5" value="${esc(waived)}" />
-            <button class="btn btn-soft btn-sm" id="btnSaveWaived" type="button">儲存減免</button>
+            <input class="input tabular" id="waivedShiftsInput" type="number" min="0" step="0.5" value="${esc(waived)}" ${periodLocked ? 'disabled style="background:#f3f4f6;color:#6b7280;"' : ""} />
+            <button class="btn btn-soft btn-sm" id="btnSaveWaived" type="button" ${periodLocked ? 'disabled style="background:#f3f4f6;color:#6b7280;border-color:#d1d5db;"' : ""}>儲存減免</button>
           </div>
         </div>
 
@@ -2471,6 +2479,18 @@
           <div class="section-title">本月薪資條預覽（${esc(state.payrollPeriod)}）</div>
         </div>
         ${previewHtml}
+
+        ${periodLocked
+          ? `<div class="card" style="margin-top:14px;background:#f8faf9;border-color:#d1d5db;">
+              <div style="font-weight:800;font-size:14px;color:#374151;margin-bottom:4px;">🔒 本月份已結算歸檔（僅供唯讀檢視）</div>
+              <div class="small muted" style="margin-bottom:10px;">若發現差額或需調整，請至下個月期別填寫「多退少補」並註明原因。</div>
+              <button class="btn btn-soft btn-block" id="btnGoNextPeriod" data-next-period="${esc(nextPeriod)}" type="button">➕ 前往下一期（${esc(nextPeriod)}）</button>
+            </div>`
+          : `<div class="card" style="margin-top:14px;background:#f8fcfa;border-color:var(--primary-line);">
+              <div class="small muted" style="margin-bottom:8px;">請先逐位確認所有助理明細與總覽金額無誤後，再發布歸檔。</div>
+              <button class="btn btn-primary btn-block" id="btnPublishPayroll" ${rows.length === 0 ? "disabled" : ""} type="button">✅ 發布本月薪資條</button>
+            </div>`
+        }
 
         <div class="card" style="margin-top:16px;">
           <div class="collapse-head" id="settingsToggle">
@@ -3578,12 +3598,25 @@
           };
         };
 
+        const nextPeriod = (() => {
+          const p = String(state.payrollPeriod || NOW.yyyymm);
+          const y = Number(p.slice(0, 4));
+          const m = Number(p.slice(4, 6));
+          if (!Number.isFinite(y) || !Number.isFinite(m) || m < 1 || m > 12) return NOW.yyyymm;
+          const ny = m === 12 ? y + 1 : y;
+          const nm = m === 12 ? 1 : m + 1;
+          return `${ny}${String(nm).padStart(2, "0")}`;
+        })();
+
         openModal({
           title: `${isLocked ? "🔒 歷史唯讀" : "💰 單人算薪明細"}｜${fullName}（${state.payrollPeriod}）`,
           wide: true,
           bodyHtml: `<div class="${isLocked ? "pd-locked-drawer" : ""}">` + lockedHeaderHtml + step1Html + step2Html + step3Html + step4Html + step5Html + step6Html + step7Html + step8Html + `</div>`,
           footHtml: isLocked
-            ? `<button class="btn btn-outline btn-block" id="btnPdLockedClose" type="button">🔒 歷史唯讀・關閉</button>`
+            ? `
+              <button class="btn btn-outline" id="btnPdLockedClose" type="button">🔒 歷史唯讀・關閉</button>
+              <button class="btn btn-primary" id="btnPdCarryOver" type="button">➕ 至 ${esc(nextPeriod)} 多退少補</button>
+            `
             : `
               <button class="btn btn-outline" id="btnPdSave" type="button">💾 儲存核算</button>
               <button class="btn btn-primary" id="btnPdPublishOne" type="button">✅ 發布此人薪資條</button>
@@ -3596,6 +3629,22 @@
             if (isLocked) {
               const lcBtn = $("btnPdLockedClose");
               if (lcBtn) lcBtn.onclick = closeModal;
+              const coBtn = $("btnPdCarryOver");
+              if (coBtn) {
+                coBtn.onclick = async () => {
+                  closeModal();
+                  state.payrollPeriod = nextPeriod;
+                  await loadTabData("payroll", true);
+                  await openPayrollDetailDrawer(lineUserId);
+                  setTimeout(() => {
+                    const el = $("pdMiscAdj");
+                    if (el) {
+                      el.scrollIntoView({ behavior: "smooth", block: "center" });
+                      el.focus();
+                    }
+                  }, 200);
+                };
+              }
               return;
             }
 
@@ -3940,6 +3989,14 @@
       const pdBtn = e.target.closest("[data-open-payroll-detail]");
       if (pdBtn) {
         await openPayrollDetailDrawer(pdBtn.dataset.openPayrollDetail);
+        return;
+      }
+
+      // Go to next period from archived banner
+      const nextPeriodBtn = e.target.closest("#btnGoNextPeriod");
+      if (nextPeriodBtn && nextPeriodBtn.dataset.nextPeriod) {
+        state.payrollPeriod = nextPeriodBtn.dataset.nextPeriod;
+        await loadTabData("payroll", true);
         return;
       }
 
