@@ -499,8 +499,8 @@
 
     .subtabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 5px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
       background: #e9f1ed;
       padding: 4px;
       border-radius: 12px;
@@ -510,14 +510,69 @@
       border: none;
       background: transparent;
       color: var(--text-sub);
-      padding: 8px 6px;
+      padding: 8px 4px;
       border-radius: 9px;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
       font-family: inherit;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
+    .bc-custom-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      margin-top: 8px;
+      max-height: 180px;
+      overflow-y: auto;
+      padding: 8px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-subtle);
+    }
+    .bc-check-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .bc-check-item input { width: 15px; height: 15px; accent-color: var(--primary); cursor: pointer; }
+    .bc-count-strip {
+      margin: 8px 0 10px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-line);
+      color: var(--primary-dark);
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .bc-notice-amber {
+      margin-bottom: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--warn-soft);
+      border: 1px solid var(--warn-line);
+      color: var(--warn);
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.45;
+    }
+    .cm-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #edf3f0;
+    }
+    .cm-row:last-child { border-bottom: none; padding-bottom: 2px; }
+    .cm-row:first-child { padding-top: 2px; }
     .subtab-btn.active {
       background: #fff;
       color: var(--primary-dark);
@@ -1364,8 +1419,15 @@
       attendanceSearch: "",
       staff: [],
       ledgerSummary: {},
-      staffSubTab: "active", // active | ledger | resigned
+      staffSubTab: "active", // active | ledger | resigned | channel
       staffSearch: "",
+      channelMembers: [],
+      channelBroadcastConfigured: false,
+      channelMembersLoaded: false,
+      channelMembersLoading: false,
+      broadcastGroup: "all_active", // all_active | full_time | part_support | custom
+      broadcastCustomIds: [],
+      broadcastMessage: "",
       payrollPeriod: NOW.yyyymm,
       payroll: { rows: [], waivedShifts: 0 },
       settings: { leave_notify: null, leave_admins: null, payroll_waived_shifts: null, shift_schedule: null, payroll_defaults: null },
@@ -1948,7 +2010,104 @@
       };
 
       let bodyHtml = "";
-      if (state.staffSubTab === "ledger") {
+      if (state.staffSubTab === "channel") {
+        const members = state.channelMembers || [];
+        const activeEligible = members.filter((m) => m.is_active !== false && !(m.resignation_date && String(m.resignation_date).slice(0, 10) <= NOW.ymd));
+        const recipIds = computeBroadcastRecipients(activeEligible);
+        const qFilteredMembers = members.filter((m) => {
+          if (!q) return true;
+          return `${m.full_name || ""} ${m.staff_category || ""} ${m.role_title || ""} ${m.line_user_id || ""} ${m.mobile || ""}`.toLowerCase().includes(q);
+        });
+        const maskLineId = (id) => {
+          const s = String(id || "");
+          if (s.length <= 10) return s;
+          return s.slice(0, 5) + "…" + s.slice(-4);
+        };
+
+        const customPickerHtml = state.broadcastGroup === "custom"
+          ? `<div class="bc-custom-list">
+              ${activeEligible.length === 0
+                ? `<div class="small muted" style="grid-column:span 2;">無可選的啟用中人員</div>`
+                : activeEligible.map((m) => {
+                    const checked = state.broadcastCustomIds.includes(m.line_user_id);
+                    return `<label class="bc-check-item">
+                      <input type="checkbox" data-bc-custom-id="${esc(m.line_user_id)}" ${checked ? "checked" : ""} />
+                      <span>${esc(m.full_name)}<span class="small muted">（${esc(m.staff_category || "")}）</span></span>
+                    </label>`;
+                  }).join("")
+              }
+            </div>`
+          : "";
+
+        const memberRowsHtml = state.channelMembersLoading
+          ? `<div class="empty-state" style="padding:18px;"><span class="spinner"></span>載入頻道帳號清單中…</div>`
+          : qFilteredMembers.length === 0
+            ? `<div class="empty-state" style="padding:18px;">找不到符合的人員帳號</div>`
+            : qFilteredMembers.map((m) => {
+                const isRes = Boolean(m.resignation_date && String(m.resignation_date).slice(0, 10) <= NOW.ymd);
+                const isAct = m.is_active !== false;
+                const badgeHtml = isRes
+                  ? `<span class="badge badge-muted">已離職</span>`
+                  : (isAct
+                      ? `<span class="badge badge-approved">啟用中</span>`
+                      : `<span class="badge badge-rejected">已停用</span>`);
+                return `
+                  <div class="cm-row">
+                    <div style="min-width:0;flex:1;">
+                      <div style="font-weight:800;font-size:14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                        <span>${esc(m.full_name)}</span>
+                        <span class="badge badge-cat">${esc(m.staff_category || "未分類")}</span>
+                        ${badgeHtml}
+                      </div>
+                      <div class="small muted mono" style="margin-top:2px;">LINE ID：${esc(maskLineId(m.line_user_id))}${m.role_title ? `｜${esc(m.role_title)}` : ""}</div>
+                    </div>
+                    <div style="flex-shrink:0;">
+                      ${isAct
+                        ? `<button class="btn btn-danger btn-sm" data-toggle-channel-member="${esc(m.line_user_id)}" data-toggle-next="0" data-toggle-name="${esc(m.full_name)}" type="button">⛔ 停用權限</button>`
+                        : `<button class="btn btn-soft btn-sm" data-toggle-channel-member="${esc(m.line_user_id)}" data-toggle-next="1" data-toggle-name="${esc(m.full_name)}" type="button">✅ 恢復啟用</button>`
+                      }
+                    </div>
+                  </div>
+                `;
+              }).join("");
+
+        bodyHtml = `
+          <div class="card" style="margin-bottom:12px;">
+            <div class="section-head" style="margin-top:0;">
+              <div class="section-title">📢 發布群發公告</div>
+              <button class="btn btn-outline btn-sm" id="btnReloadChannelMembers" type="button">↻ 重整名單</button>
+            </div>
+            ${!state.channelBroadcastConfigured
+              ? `<div class="bc-notice-amber">尚未在 Supabase Secrets 設定 LINE_CHANNEL_ACCESS_TOKEN，設定後即可發送。</div>`
+              : ""}
+            <div class="field" style="margin-bottom:8px;">
+              <label class="field-label">發送對象</label>
+              <select class="select" id="broadcastGroupSelect">
+                <option value="all_active" ${state.broadcastGroup === "all_active" ? "selected" : ""}>全部在職</option>
+                <option value="full_time" ${state.broadcastGroup === "full_time" ? "selected" : ""}>僅本院正職</option>
+                <option value="part_support" ${state.broadcastGroup === "part_support" ? "selected" : ""}>兼職與支援</option>
+                <option value="custom" ${state.broadcastGroup === "custom" ? "selected" : ""}>自訂勾選名單</option>
+              </select>
+              ${customPickerHtml}
+            </div>
+            <div class="field" style="margin-bottom:4px;">
+              <label class="field-label">公告內容（上限 1000 字）</label>
+              <textarea class="textarea" id="broadcastMsgInput" maxlength="1000" style="min-height:92px;" placeholder="輸入要推播給同仁的公告內容…">${esc(state.broadcastMessage)}</textarea>
+            </div>
+            <div class="bc-count-strip" id="broadcastCountStrip">
+              預計發送 ${fmtNum(recipIds.length)} 人（消耗約 ${fmtNum(recipIds.length)} 則 LINE 推播額度，免費方案上限 200 則／月）
+            </div>
+            <button class="btn btn-primary btn-block" id="btnSendBroadcast" ${(!state.channelBroadcastConfigured || recipIds.length === 0) ? "disabled" : ""} type="button">📢 發送公告</button>
+          </div>
+
+          <div class="card">
+            <div class="section-head" style="margin-top:0;">
+              <div class="section-title">頻道帳號清單（停用／恢復） <span class="section-count">${qFilteredMembers.length}</span></div>
+            </div>
+            ${memberRowsHtml}
+          </div>
+        `;
+      } else if (state.staffSubTab === "ledger") {
         const list = activeList.filter(matchQ);
         if (list.length === 0) {
           bodyHtml = `<div class="card empty-state">沒有符合的人員資料</div>`;
@@ -2039,13 +2198,46 @@
         </div>
 
         <div class="subtabs">
-          <button class="subtab-btn ${state.staffSubTab === "active" ? "active" : ""}" data-staff-subtab="active" type="button">在職／支援 (${activeList.length})</button>
-          <button class="subtab-btn ${state.staffSubTab === "ledger" ? "active" : ""}" data-staff-subtab="ledger" type="button">特休總帳</button>
+          <button class="subtab-btn ${state.staffSubTab === "active" ? "active" : ""}" data-staff-subtab="active" type="button">在職/支援 (${activeList.length})</button>
+          <button class="subtab-btn ${state.staffSubTab === "ledger" ? "active" : ""}" data-staff-subtab="ledger" type="button">特休</button>
           <button class="subtab-btn ${state.staffSubTab === "resigned" ? "active" : ""}" data-staff-subtab="resigned" type="button">已離職 (${resignedList.length})</button>
+          <button class="subtab-btn ${state.staffSubTab === "channel" ? "active" : ""}" data-staff-subtab="channel" type="button">頻道/群發</button>
         </div>
 
         ${bodyHtml}
       `;
+    }
+
+    function computeBroadcastRecipients(activeEligible) {
+      const grp = state.broadcastGroup;
+      if (grp === "all_active") return activeEligible.map((m) => m.line_user_id);
+      if (grp === "full_time") return activeEligible.filter((m) => String(m.staff_category || "").includes("正職")).map((m) => m.line_user_id);
+      if (grp === "part_support") return activeEligible.filter((m) => {
+        const c = String(m.staff_category || "");
+        return c.includes("兼職") || c.includes("支援");
+      }).map((m) => m.line_user_id);
+      if (grp === "custom") {
+        const allow = new Set(activeEligible.map((m) => m.line_user_id));
+        return state.broadcastCustomIds.filter((id) => allow.has(id));
+      }
+      return [];
+    }
+
+    async function loadChannelMembers(force = false) {
+      if (state.channelMembersLoaded && !force) return;
+      state.channelMembersLoading = true;
+      renderStaff();
+      try {
+        const res = await callApi({ action: "channel_members_list" });
+        state.channelMembers = Array.isArray(res.members) ? res.members : (Array.isArray(res.rows) ? res.rows : []);
+        state.channelBroadcastConfigured = Boolean(res.broadcastConfigured);
+        state.channelMembersLoaded = true;
+      } catch (err) {
+        toast(err.message || "載入頻道帳號清單失敗", "err");
+      } finally {
+        state.channelMembersLoading = false;
+        if (activeTab === "staff" && state.staffSubTab === "channel") renderStaff();
+      }
     }
 
     /* ===== RENDER 5: Payroll & Settings ===== */
@@ -3541,6 +3733,75 @@
       if (stBtn) {
         state.staffSubTab = stBtn.dataset.staffSubtab;
         renderStaff();
+        if (state.staffSubTab === "channel") {
+          await loadChannelMembers(false);
+        }
+        return;
+      }
+
+      // Reload channel members
+      if (e.target.closest("#btnReloadChannelMembers")) {
+        await loadChannelMembers(true);
+        return;
+      }
+
+      // Send LINE multicast broadcast
+      if (e.target.closest("#btnSendBroadcast")) {
+        const msg = String(state.broadcastMessage || "").trim();
+        if (!msg) {
+          toast("請先輸入公告內容", "err");
+          return;
+        }
+        const activeEligible = (state.channelMembers || []).filter((m) => m.is_active !== false && !(m.resignation_date && String(m.resignation_date).slice(0, 10) <= NOW.ymd));
+        const recipIds = computeBroadcastRecipients(activeEligible);
+        if (recipIds.length === 0) {
+          toast("目前沒有符合條件的發送對象", "err");
+          return;
+        }
+        if (!confirm(`確定要發送這則 LINE 公告給 ${recipIds.length} 位同仁嗎？（將消耗約 ${recipIds.length} 則推播額度）`)) return;
+        const btn = $("btnSendBroadcast");
+        btn.disabled = true;
+        try {
+          const payload = {
+            action: "channel_broadcast",
+            targetGroup: state.broadcastGroup,
+            message: msg,
+          };
+          if (state.broadcastGroup === "custom") payload.customIds = recipIds;
+          const res = await callApi(payload);
+          toast(`✅ 已發送公告給 ${fmtNum(res.recipientCount ?? recipIds.length)} 位同仁`);
+          state.broadcastMessage = "";
+          renderStaff();
+        } catch (err) {
+          toast(err.message || "發送公告失敗", "err");
+          btn.disabled = false;
+        }
+        return;
+      }
+
+      // Toggle channel member active status
+      const tmBtn = e.target.closest("[data-toggle-channel-member]");
+      if (tmBtn) {
+        const lineUserId = tmBtn.dataset.toggleChannelMember;
+        const nextActive = tmBtn.dataset.toggleNext === "1";
+        const name = tmBtn.dataset.toggleName || lineUserId;
+        const actionLabel = nextActive ? "恢復啟用" : "停用權限";
+        if (!confirm(`確定要將「${name}」${actionLabel}嗎？`)) return;
+        tmBtn.disabled = true;
+        try {
+          await callApi({
+            action: "channel_member_toggle",
+            lineUserId,
+            isActive: nextActive,
+          });
+          toast(nextActive ? `✅ 已恢復「${name}」啟用` : `⛔ 已停用「${name}」權限`);
+          loadedTabs.overview = false;
+          loadedTabs.staff = false;
+          await loadChannelMembers(true);
+        } catch (err) {
+          toast(err.message || `${actionLabel}失敗`, "err");
+          tmBtn.disabled = false;
+        }
         return;
       }
 
@@ -3727,11 +3988,29 @@
         renderStaff();
         const el = $("staffSearchInput");
         if (el) { el.focus(); el.setSelectionRange(pos, pos); }
+      } else if (e.target.id === "broadcastMsgInput") {
+        state.broadcastMessage = e.target.value;
       }
     });
 
     document.addEventListener("change", async (e) => {
-      if (e.target.id === "attMonthInput" && e.target.value) {
+      if (e.target.id === "broadcastGroupSelect") {
+        state.broadcastGroup = e.target.value;
+        renderStaff();
+      } else if (e.target.dataset && e.target.dataset.bcCustomId) {
+        const uid = e.target.dataset.bcCustomId;
+        if (e.target.checked) {
+          if (!state.broadcastCustomIds.includes(uid)) state.broadcastCustomIds.push(uid);
+        } else {
+          state.broadcastCustomIds = state.broadcastCustomIds.filter((x) => x !== uid);
+        }
+        const activeEligible = (state.channelMembers || []).filter((m) => m.is_active !== false && !(m.resignation_date && String(m.resignation_date).slice(0, 10) <= NOW.ymd));
+        const recipIds = computeBroadcastRecipients(activeEligible);
+        const strip = $("broadcastCountStrip");
+        if (strip) strip.textContent = `預計發送 ${fmtNum(recipIds.length)} 人（消耗約 ${fmtNum(recipIds.length)} 則 LINE 推播額度，免費方案上限 200 則／月）`;
+        const btn = $("btnSendBroadcast");
+        if (btn) btn.disabled = !state.channelBroadcastConfigured || recipIds.length === 0;
+      } else if (e.target.id === "attMonthInput" && e.target.value) {
         state.attendanceMonth = e.target.value;
         await loadTabData("attendance", true);
       } else if (e.target.id === "payrollMonthInput" && e.target.value) {
