@@ -1324,7 +1324,7 @@
       const punchesHtml = punches.length === 0
         ? `<div class="empty-state" style="padding:18px 8px;">今日尚無打卡或請假紀錄</div>`
         : punches.map((p) => {
-            const name = p.employee_name || p.full_name || p.name || staffNameById(p.line_user_id || p.user_id);
+            const name = p.fullName || p.employee_name || p.full_name || p.name || staffNameById(p.userId || p.line_user_id || p.user_id);
             const isLeave = p.kind === "leave" || p.leave_type;
             const badgeCls = isLeave ? "badge-pending" : (String(p.type || p.check_type || "").includes("下班") ? "badge-muted" : "badge-approved");
             const badgeTxt = isLeave ? `請假・${p.leave_type || ""}` : `${p.shift || ""} ${p.type || p.check_type || "打卡"}`.trim();
@@ -1346,7 +1346,7 @@
       const previewHtml = previews.length === 0
         ? `<div class="empty-state" style="padding:18px 8px;">🎉 目前沒有待審核的假單！</div>`
         : previews.map((r) => {
-            const name = r.employee_name || r.full_name || "未填姓名";
+            const name = r.fullName || r.employee_name || r.full_name || staffNameById(r.line_user_id || r.user_id || r.userId) || "未填姓名";
             const unit = ["開會", "家庭照顧假(分鐘計算)"].includes(r.leave_type)
               ? `${r.sessions} 分鐘`
               : `${r.sessions || ""}${r.shift_count ? `（${r.shift_count}診）` : ""}`;
@@ -1495,7 +1495,7 @@
       const q = state.attendanceSearch.trim().toLowerCase();
       const filteredLogs = logs.filter((l) => {
         if (!q) return true;
-        const name = l.employee_name || l.full_name || staffNameById(l.line_user_id || l.user_id);
+        const name = l.fullName || l.employee_name || l.full_name || staffNameById(l.userId || l.line_user_id || l.user_id);
         return `${name} ${l.shift || ""} ${l.type || l.check_type || ""} ${l.note || ""}`.toLowerCase().includes(q);
       });
 
@@ -1523,7 +1523,7 @@
       const logsCardsHtml = filteredLogs.length === 0
         ? `<div class="card empty-state">找不到符合條件的打卡紀錄</div>`
         : `<div class="mobile-only">${filteredLogs.slice(0, 120).map((l) => {
-            const name = l.employee_name || l.full_name || staffNameById(l.line_user_id || l.user_id);
+            const name = l.fullName || l.employee_name || l.full_name || staffNameById(l.userId || l.line_user_id || l.user_id);
             const tStr = l.type || l.check_type || "";
             const isManual = l.verify_method === "manual_admin";
             return `
@@ -1553,7 +1553,7 @@
               </thead>
               <tbody>
                 ${filteredLogs.slice(0, 200).map((l) => {
-                  const name = l.employee_name || l.full_name || staffNameById(l.line_user_id || l.user_id);
+                  const name = l.fullName || l.employee_name || l.full_name || staffNameById(l.userId || l.line_user_id || l.user_id);
                   const tStr = l.type || l.check_type || "";
                   const isManual = l.verify_method === "manual_admin";
                   return `
@@ -1736,7 +1736,7 @@
         ? `<div class="card empty-state">本期尚無可預覽的薪資資料</div>`
         : `
           <div class="mobile-only">${rows.map((r) => {
-            const name = r.full_name || r.employee_name || staffNameById(r.line_user_id);
+            const name = r.fullName || r.full_name || r.employee_name || staffNameById(r.lineUserId || r.line_user_id);
             const leaveTxt = typeof r.approved_leave_summary === "object" && r.approved_leave_summary !== null
               ? JSON.stringify(r.approved_leave_summary)
               : (r.approved_leave_summary || "無");
@@ -1774,7 +1774,7 @@
               </thead>
               <tbody>
                 ${rows.map((r) => {
-                  const name = r.full_name || r.employee_name || staffNameById(r.line_user_id);
+                  const name = r.fullName || r.full_name || r.employee_name || staffNameById(r.lineUserId || r.line_user_id);
                   const leaveTxt = typeof r.approved_leave_summary === "object" && r.approved_leave_summary !== null
                     ? JSON.stringify(r.approved_leave_summary)
                     : (r.approved_leave_summary || "無");
