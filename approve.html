@@ -1155,7 +1155,7 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
-      align-items: end;
+      align-items: start;
     }
     .pd-form-grid .field { margin-bottom: 6px; }
     .pd-form-grid .field-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -3182,7 +3182,7 @@
               <div class="field">
                 <label class="field-label">健保自付</label>
                 <input class="input tabular" id="pdHealthIns" type="number" value="${esc(valOrAuto(adj.health_ins_deduct, ins.healthIns))}" />
-                <div class="pd-hint-auto">級距自動試算：${fmtMoney(ins.healthIns ?? 0)}</div>
+                <div class="pd-hint-auto">自動：${fmtMoney(ins.healthIns ?? 0)}</div>
               </div>
               <div class="field">
                 <label class="field-label">眷屬健保自付</label>
@@ -3191,7 +3191,7 @@
               <div class="field">
                 <label class="field-label">勞保自付</label>
                 <input class="input tabular" id="pdLaborIns" type="number" value="${esc(valOrAuto(adj.labor_ins_deduct, ins.laborIns))}" />
-                <div class="pd-hint-auto">級距自動試算：${fmtMoney(ins.laborIns ?? 0)}</div>
+                <div class="pd-hint-auto">自動：${fmtMoney(ins.laborIns ?? 0)}</div>
               </div>
               <div class="field">
                 <label class="field-label">匯款匯費</label>
