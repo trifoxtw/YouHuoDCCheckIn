@@ -868,6 +868,301 @@
     .ledger-plus { color: var(--primary-dark); font-weight: 800; }
     .ledger-minus { color: var(--danger); font-weight: 800; }
     .divider { height: 1px; background: var(--border); margin: 14px 0; }
+
+    /* ===== Payroll Detail Drawer & Sub-modal ===== */
+    .modal-sheet.wide {
+      max-width: 780px;
+      max-height: 94vh;
+    }
+    .sub-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 140;
+      background: rgba(15, 36, 28, 0.52);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .sub-modal-card {
+      background: #fff;
+      width: 100%;
+      max-width: 400px;
+      border-radius: 18px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      animation: sheetUp 0.16s ease-out;
+    }
+    .pd-section {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 13px;
+      margin-bottom: 12px;
+      background: #fff;
+    }
+    .pd-sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .pd-sec-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pd-step {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .pd-stat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .pd-stat-box {
+      background: var(--bg-subtle);
+      border: 1px solid #e3ede8;
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+    }
+    .pd-stat-box .v {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      font-variant-numeric: tabular-nums;
+    }
+    .pd-stat-box .v.warn { color: var(--warn); }
+    .pd-stat-box .v.danger { color: var(--danger); }
+    .pd-stat-box .l {
+      font-size: 10.5px;
+      color: var(--text-sub);
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .pd-combo-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .pd-leave-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px dashed #e5ece9;
+      font-size: 12.5px;
+    }
+    .pd-leave-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .pd-leave-row:first-child { padding-top: 0; }
+    .pd-ot-banner {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .pd-ot-box {
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+    }
+    .pd-ot-box.is-ot {
+      background: #fff8eb;
+      border-color: var(--warn-line);
+    }
+    .pd-ot-box.is-late {
+      background: var(--danger-soft);
+      border-color: var(--danger-line);
+    }
+    .pd-ot-box .v {
+      font-size: 17px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .pd-ot-box .l {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    /* AL:AR compact 7-col punch table for 360px+ */
+    .al-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      -webkit-overflow-scrolling: touch;
+    }
+    table.al-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    table.al-table th {
+      background: var(--bg-subtle);
+      color: var(--text-sub);
+      font-weight: 800;
+      padding: 6px 2px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid #edf3f0;
+      white-space: nowrap;
+      font-size: 10px;
+    }
+    table.al-table th:first-child { width: 42px; }
+    table.al-table th:last-child,
+    table.al-table td:last-child { border-right: none; }
+    table.al-table td {
+      padding: 5px 1px;
+      text-align: center;
+      vertical-align: middle;
+      border-bottom: 1px solid #edf3f0;
+      border-right: 1px solid #edf3f0;
+      line-height: 1.2;
+      word-break: break-all;
+    }
+    table.al-table tbody tr:last-child td { border-bottom: none; }
+    table.al-table td.al-date {
+      background: #f9fcfa;
+      font-weight: 700;
+      color: var(--text-sub);
+      font-size: 10px;
+      padding: 5px 2px;
+    }
+    table.al-table td.al-cell {
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+    table.al-table td.al-cell:hover,
+    table.al-table td.al-cell:active {
+      background: var(--primary-soft);
+    }
+    table.al-table td.al-cell.is-override {
+      background: #fffbeb;
+    }
+    .al-time { font-weight: 700; color: var(--text-main); display: block; }
+    .al-time.is-ot { color: var(--warn); }
+    .al-time.is-override { color: #b45309; }
+    .al-raw {
+      display: block;
+      font-size: 9px;
+      color: var(--text-muted);
+      text-decoration: line-through;
+      margin-top: 1px;
+    }
+    .al-empty { color: #cbd5e1; font-size: 10px; }
+    .al-combo {
+      display: inline-block;
+      margin-top: 1px;
+      font-size: 8.5px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      background: var(--primary-soft);
+      border-radius: 4px;
+      padding: 0 3px;
+    }
+
+    /* AF:AJ formula preview */
+    .af-table-wrap {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .af-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+    .af-row {
+      padding: 8px 10px;
+      border-bottom: 1px dashed #e5ece9;
+      background: #fff;
+    }
+    .af-row:last-child { border-bottom: none; }
+    .af-row.is-hidden-zero { opacity: 0.52; background: #f8faf9; }
+    .af-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .af-label { font-size: 13px; font-weight: 700; flex: 1; min-width: 0; }
+    .af-qty { font-size: 11.5px; color: var(--text-sub); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .af-amt { font-size: 13.5px; font-weight: 800; min-width: 68px; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .af-amt.pos { color: var(--primary-dark); }
+    .af-amt.neg { color: var(--danger); }
+    .af-amt.zero { color: var(--text-muted); }
+    .af-formula {
+      margin-top: 2px;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+    .af-net-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      background: var(--primary-soft);
+      border-top: 1px solid var(--primary-line);
+      font-weight: 800;
+      color: var(--primary-dark);
+      font-size: 14px;
+    }
+    .af-net-bar .val { font-size: 18px; font-variant-numeric: tabular-nums; }
+    .pd-remark-pill {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 11.5px;
+      color: var(--info);
+      background: var(--info-soft);
+      border: 1px solid var(--info-line);
+      border-radius: 8px;
+      padding: 2px 7px;
+      line-height: 1.35;
+    }
+    .pd-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .pd-form-grid .field { margin-bottom: 6px; }
+    .pd-form-grid .input { padding: 7px 9px; font-size: 13px; }
+    .pd-hint-auto { font-size: 10.5px; color: var(--primary); font-weight: 700; margin-top: 2px; }
+    .pd-schedule-row {
+      display: grid;
+      grid-template-columns: 44px 1fr 1fr 64px;
+      gap: 6px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .pd-schedule-row .input { padding: 6px 6px; font-size: 12px; }
+    .pd-schedule-lbl { font-size: 12px; font-weight: 800; color: var(--text-main); }
   </style>
 </head>
 <body>
@@ -974,7 +1269,7 @@
 
   <!-- Reusable Bottom Sheet Modal -->
   <div id="modalRoot" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-sheet" onclick="event.stopPropagation()">
+    <div class="modal-sheet" id="modalSheet" onclick="event.stopPropagation()">
       <div class="sheet-handle"></div>
       <div class="sheet-head">
         <div class="sheet-title" id="modalTitle"></div>
@@ -982,6 +1277,18 @@
       </div>
       <div class="sheet-body" id="modalBody"></div>
       <div class="sheet-foot" id="modalFoot"></div>
+    </div>
+  </div>
+
+  <!-- Sub-Modal for quick punch cell override -->
+  <div id="subModalRoot" class="sub-modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="sub-modal-card" onclick="event.stopPropagation()">
+      <div class="sheet-head">
+        <div class="sheet-title" id="subModalTitle" style="font-size:15px;"></div>
+        <button class="sheet-close" id="subModalCloseBtn" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="sheet-body" id="subModalBody" style="max-height:70vh;"></div>
+      <div class="sheet-foot" id="subModalFoot"></div>
     </div>
   </div>
 
@@ -1045,8 +1352,9 @@
       staffSearch: "",
       payrollPeriod: NOW.yyyymm,
       payroll: { rows: [], waivedShifts: 0 },
-      settings: { leave_notify: null, leave_admins: null, payroll_waived_shifts: null },
+      settings: { leave_notify: null, leave_admins: null, payroll_waived_shifts: null, shift_schedule: null, payroll_defaults: null },
       settingsOpen: false,
+      activePayrollDetail: null,
       profileName: "",
     };
 
@@ -1200,10 +1508,11 @@
     }
 
     /* ===== Modal Helper ===== */
-    function openModal({ title, bodyHtml, footHtml, onMount }) {
+    function openModal({ title, bodyHtml, footHtml, wide = false, onMount }) {
       $("modalTitle").textContent = title;
       $("modalBody").innerHTML = bodyHtml;
       $("modalFoot").innerHTML = footHtml || "";
+      $("modalSheet").classList.toggle("wide", !!wide);
       $("modalRoot").classList.remove("hidden");
       document.body.style.overflow = "hidden";
       if (typeof onMount === "function") onMount();
@@ -1211,9 +1520,24 @@
 
     function closeModal() {
       $("modalRoot").classList.add("hidden");
+      $("modalSheet").classList.remove("wide");
       $("modalBody").innerHTML = "";
       $("modalFoot").innerHTML = "";
       document.body.style.overflow = "";
+    }
+
+    function openSubModal({ title, bodyHtml, footHtml, onMount }) {
+      $("subModalTitle").textContent = title;
+      $("subModalBody").innerHTML = bodyHtml;
+      $("subModalFoot").innerHTML = footHtml || "";
+      $("subModalRoot").classList.remove("hidden");
+      if (typeof onMount === "function") onMount();
+    }
+
+    function closeSubModal() {
+      $("subModalRoot").classList.add("hidden");
+      $("subModalBody").innerHTML = "";
+      $("subModalFoot").innerHTML = "";
     }
 
     /* ===== Tab Switching & Loading ===== */
@@ -1292,6 +1616,8 @@
             leave_notify: sData.leave_notify ?? null,
             leave_admins: sData.leave_admins ?? null,
             payroll_waived_shifts: sData.payroll_waived_shifts ?? null,
+            shift_schedule: sData.shift_schedule ?? null,
+            payroll_defaults: sData.payroll_defaults ?? null,
           };
           loadedTabs.payroll = true;
         }
@@ -1735,28 +2061,42 @@
         return JSON.stringify(v, null, 2);
       })();
 
+      const sched = state.settings.shift_schedule || {
+        morning: { start: "09:05", end: "12:00", fixed_min: 175 },
+        afternoon: { start: "13:50", end: "17:30", fixed_min: 220 },
+        evening: { start: "18:25", end: "21:30", fixed_min: 185 },
+      };
+      const sm = sched.morning || { start: "09:05", end: "12:00", fixed_min: 175 };
+      const sa = sched.afternoon || { start: "13:50", end: "17:30", fixed_min: 220 };
+      const se = sched.evening || { start: "18:25", end: "21:30", fixed_min: 185 };
+      const pDef = state.settings.payroll_defaults || { base_shifts: 47, full_attendance_bonus: 2000 };
+
       const previewHtml = rows.length === 0
         ? `<div class="card empty-state">本期尚無可預覽的薪資資料</div>`
         : `
+          <div class="small muted" style="margin-bottom:8px;">👆 點擊任一員工卡片或列，開啟「單人算薪明細除錯」抽屜（含 AL:AR 打卡編修、全勤判定、勞健保、AF:AJ 公式預覽）。</div>
           <div class="mobile-only">${rows.map((r) => {
-            const name = r.fullName || r.full_name || r.employee_name || staffNameById(r.lineUserId || r.line_user_id);
+            const uid = r.lineUserId || r.line_user_id || "";
+            const name = r.fullName || r.full_name || r.employee_name || staffNameById(uid);
+            const remark = String(r.remark || r.adjustment?.remark || "").trim();
             const leaveTxt = typeof r.approved_leave_summary === "object" && r.approved_leave_summary !== null
               ? JSON.stringify(r.approved_leave_summary)
               : (r.approved_leave_summary || "無");
             return `
-              <div class="card" style="margin-bottom:10px;">
+              <div class="card card-clickable" data-open-payroll-detail="${esc(uid)}" style="margin-bottom:10px;">
                 <div class="item-top">
                   <div>
-                    <div class="item-title">${esc(name)}</div>
+                    <div class="item-title">${esc(name)} <span class="small muted">›</span></div>
                     <div class="small muted">${esc(r.staff_category || "")}｜出勤 ${fmtNum(r.worked_shifts ?? 0)} 診</div>
                   </div>
                   <div style="text-align:right;">
-                    <div style="font-size:18px;font-weight:800;color:var(--primary);" class="tabular">${fmtMoney(r.estimated_net ?? 0)}</div>
+                    <div style="font-size:18px;font-weight:800;color:var(--primary);" class="tabular">${fmtMoney(r.estimated_net ?? r.net_pay ?? 0)}</div>
                     <div class="small muted">預估實發</div>
                   </div>
                 </div>
                 <div class="item-meta">底薪/時薪基準：${fmtMoney(r.base_pay ?? 0)}｜特休餘額：${fmtNum(r.annual_leave_remaining ?? 0)} 診</div>
                 <div class="item-meta">已核准請假：${esc(leaveTxt)}｜減免診數：${fmtNum(r.waived_shifts ?? waived)} 診</div>
+                ${remark ? `<div class="pd-remark-pill">備註：${esc(remark)}</div>` : ""}
               </div>
             `;
           }).join("")}</div>
@@ -1772,25 +2112,29 @@
                   <th>已核准請假</th>
                   <th class="num">特休餘額(診)</th>
                   <th class="num">減免(診)</th>
+                  <th>薪資條備註</th>
                   <th class="num">預估實發</th>
                 </tr>
               </thead>
               <tbody>
                 ${rows.map((r) => {
-                  const name = r.fullName || r.full_name || r.employee_name || staffNameById(r.lineUserId || r.line_user_id);
+                  const uid = r.lineUserId || r.line_user_id || "";
+                  const name = r.fullName || r.full_name || r.employee_name || staffNameById(uid);
+                  const remark = String(r.remark || r.adjustment?.remark || "").trim();
                   const leaveTxt = typeof r.approved_leave_summary === "object" && r.approved_leave_summary !== null
                     ? JSON.stringify(r.approved_leave_summary)
                     : (r.approved_leave_summary || "無");
                   return `
-                    <tr>
-                      <td><strong>${esc(name)}</strong></td>
+                    <tr class="card-clickable" data-open-payroll-detail="${esc(uid)}" style="cursor:pointer;">
+                      <td><strong>${esc(name)}</strong> <span class="small muted">›</span></td>
                       <td><span class="badge badge-cat">${esc(r.staff_category || "—")}</span></td>
                       <td class="num">${fmtMoney(r.base_pay ?? 0)}</td>
                       <td class="num">${fmtNum(r.worked_shifts ?? 0)}</td>
                       <td class="small muted">${esc(leaveTxt)}</td>
                       <td class="num">${fmtNum(r.annual_leave_remaining ?? 0)}</td>
                       <td class="num">${fmtNum(r.waived_shifts ?? waived)}</td>
-                      <td class="num"><strong style="color:var(--primary);">${fmtMoney(r.estimated_net ?? 0)}</strong></td>
+                      <td class="small">${remark ? `<span class="pd-remark-pill">${esc(remark)}</span>` : `<span class="muted">—</span>`}</td>
+                      <td class="num"><strong style="color:var(--primary);">${fmtMoney(r.estimated_net ?? r.net_pay ?? 0)}</strong></td>
                     </tr>
                   `;
                 }).join("")}
@@ -1840,12 +2184,55 @@
         <div class="card" style="margin-top:16px;">
           <div class="collapse-head" id="settingsToggle">
             <div>
-              <div style="font-weight:800;font-size:15px;">⚙️ 系統設定（通知信箱與主管權限）</div>
-              <div class="small muted">點擊展開編輯 leave_notify Email 與 leave_admins LINE ID</div>
+              <div style="font-weight:800;font-size:15px;">⚙️ 系統設定（班別時間、基準、通知信箱與主管權限）</div>
+              <div class="small muted">點擊展開編輯全院班別時間、基本診數/全勤基準、leave_notify 與 leave_admins</div>
             </div>
             <span style="font-weight:800;color:var(--primary);">${state.settingsOpen ? "▲" : "▼"}</span>
           </div>
           <div class="collapse-body ${state.settingsOpen ? "" : "hidden"}" id="settingsBody">
+            <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;">🕒 全院班別時間（廣域設定）</div>
+            <div class="small muted" style="margin-bottom:8px;">欄位順序：班別｜上班時間｜下班時間｜固定分鐘（兼職/支援用）</div>
+            <div class="pd-schedule-row">
+              <span class="pd-schedule-lbl">早診</span>
+              <input class="input mono" id="cfgMorningStart" type="time" value="${esc(sm.start || "09:05")}" />
+              <input class="input mono" id="cfgMorningEnd" type="time" value="${esc(sm.end || "12:00")}" />
+              <input class="input tabular" id="cfgMorningMin" type="number" min="1" value="${esc(sm.fixed_min ?? 175)}" />
+            </div>
+            <div class="pd-schedule-row">
+              <span class="pd-schedule-lbl">午診</span>
+              <input class="input mono" id="cfgAfternoonStart" type="time" value="${esc(sa.start || "13:50")}" />
+              <input class="input mono" id="cfgAfternoonEnd" type="time" value="${esc(sa.end || "17:30")}" />
+              <input class="input tabular" id="cfgAfternoonMin" type="number" min="1" value="${esc(sa.fixed_min ?? 220)}" />
+            </div>
+            <div class="pd-schedule-row">
+              <span class="pd-schedule-lbl">晚診</span>
+              <input class="input mono" id="cfgEveningStart" type="time" value="${esc(se.start || "18:25")}" />
+              <input class="input mono" id="cfgEveningEnd" type="time" value="${esc(se.end || "21:30")}" />
+              <input class="input tabular" id="cfgEveningMin" type="number" min="1" value="${esc(se.fixed_min ?? 185)}" />
+            </div>
+            <div style="text-align:right;margin-top:6px;">
+              <button class="btn btn-soft btn-sm" id="btnSaveShiftSchedule" type="button">儲存全院班別時間</button>
+            </div>
+
+            <div class="divider"></div>
+
+            <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;">📊 基本診數 / 全勤基準</div>
+            <div class="pd-form-grid">
+              <div class="field">
+                <label class="field-label">每月基本診數 (base_shifts)</label>
+                <input class="input tabular" id="cfgBaseShifts" type="number" min="1" step="0.5" value="${esc(pDef.base_shifts ?? 47)}" />
+              </div>
+              <div class="field">
+                <label class="field-label">全勤獎金基準 (元)</label>
+                <input class="input tabular" id="cfgFullAttBonus" type="number" min="0" step="100" value="${esc(pDef.full_attendance_bonus ?? 2000)}" />
+              </div>
+            </div>
+            <div style="text-align:right;margin-top:4px;">
+              <button class="btn btn-soft btn-sm" id="btnSavePayrollDefaults" type="button">儲存算薪基準</button>
+            </div>
+
+            <div class="divider"></div>
+
             <div class="field">
               <label class="field-label">請假通知信箱 (leave_notify，一行一個 Email)</label>
               <textarea class="textarea mono" id="cfgNotifyEmails" placeholder="example@clinic.com">${esc(leaveNotifyEmails)}</textarea>
@@ -2258,9 +2645,632 @@
       }
     }
 
+    /* ===== Payroll Detail Debugger Drawer (9-Step Workflow) ===== */
+    function formatHmFromAny(val) {
+      if (!val) return "";
+      const s = String(val).trim();
+      if (/^\d{1,2}:\d{2}/.test(s)) return s.slice(0, 5);
+      const d = new Date(s);
+      if (isNaN(d.getTime())) return s;
+      return d.toLocaleTimeString("en-GB", {
+        timeZone: "Asia/Taipei",
+        hour12: false,
+        hour: "2-digit",
+        minute: "2-digit",
+      });
+    }
+
+    function openPunchOverrideModal({ lineUserId, fullName, workDate, shift, type, rawHm, overrideHm, currentNote }) {
+      const shiftLabel = shift === "morning" ? "早診" : shift === "afternoon" ? "午診" : "晚診";
+      const typeLabel = type === "on" ? "上班" : "下班";
+      const defaultHm = overrideHm || rawHm || (
+        shift === "morning" ? (type === "on" ? "09:05" : "12:00")
+        : shift === "afternoon" ? (type === "on" ? "13:50" : "17:30")
+        : (type === "on" ? "18:25" : "21:30")
+      );
+      openSubModal({
+        title: `✏️ 主管編修打卡｜${fullName}`,
+        bodyHtml: `
+          <div style="font-size:13px;margin-bottom:10px;color:var(--text-sub);">
+            日期：<strong class="tabular" style="color:var(--text-main);">${esc(workDate)}</strong>｜班別：<strong>${shiftLabel}${typeLabel}</strong>
+          </div>
+          ${rawHm ? `<div class="small muted" style="margin-bottom:10px;">原始打卡紀錄：<span class="mono" style="text-decoration:${overrideHm ? "line-through" : "none"};">${esc(rawHm)}</span></div>` : `<div class="small muted" style="margin-bottom:10px;">原始打卡紀錄：無（缺卡）</div>`}
+          <div class="field">
+            <label class="field-label">修正後時間（台北時間 HH:mm）</label>
+            <input class="input mono" id="ovTimeHm" type="time" value="${esc(defaultHm)}" required />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label class="field-label">編修說明備註</label>
+            <input class="input" id="ovNote" placeholder="例：系統漏刷、支援補登" value="${esc(currentNote || "")}" />
+          </div>
+          ${overrideHm ? `<div style="margin-top:10px;"><button class="btn btn-danger btn-sm btn-block" id="btnRevertOverride" type="button">↺ 還原為原始打卡（刪除覆寫）</button></div>` : ""}
+        `,
+        footHtml: `
+          <button class="btn btn-outline" id="btnCancelOv" type="button">取消</button>
+          <button class="btn btn-primary" id="btnSaveOv" type="button">💾 儲存覆寫</button>
+        `,
+        onMount: () => {
+          $("btnCancelOv").onclick = closeSubModal;
+          $("btnSaveOv").onclick = async () => {
+            const timeHm = $("ovTimeHm").value.trim();
+            const note = $("ovNote").value.trim();
+            if (!timeHm) {
+              toast("請輸入修正時間", "err");
+              return;
+            }
+            const btn = $("btnSaveOv");
+            btn.disabled = true;
+            try {
+              await callApi({
+                action: "attendance_override_save",
+                userId: lineUserId,
+                workDate,
+                shift,
+                type,
+                timeHm,
+                note,
+              });
+              toast("✅ 已儲存打卡覆寫");
+              closeSubModal();
+              await openPayrollDetailDrawer(lineUserId, { keepScroll: true });
+            } catch (err) {
+              toast(err.message || "儲存覆寫失敗", "err");
+              btn.disabled = false;
+            }
+          };
+          const revBtn = $("btnRevertOverride");
+          if (revBtn) {
+            revBtn.onclick = async () => {
+              revBtn.disabled = true;
+              try {
+                await callApi({
+                  action: "attendance_override_save",
+                  userId: lineUserId,
+                  workDate,
+                  shift,
+                  type,
+                  delete: true,
+                });
+                toast("↺ 已還原原始打卡");
+                closeSubModal();
+                await openPayrollDetailDrawer(lineUserId, { keepScroll: true });
+              } catch (err) {
+                toast(err.message || "還原失敗", "err");
+                revBtn.disabled = false;
+              }
+            };
+          }
+        },
+      });
+    }
+
+    async function openPayrollDetailDrawer(lineUserId, opts = {}) {
+      if (!lineUserId) return;
+      const bodyEl = $("modalBody");
+      const prevScroll = opts.keepScroll && bodyEl ? bodyEl.scrollTop : 0;
+
+      if (!opts.keepScroll) {
+        openModal({
+          title: "單人算薪明細除錯",
+          wide: true,
+          bodyHtml: `<div class="empty-state"><span class="spinner"></span>正在核算 ${esc(state.payrollPeriod)} 明細與 AL:AR 打卡表…</div>`,
+          footHtml: `<button class="btn btn-outline" id="btnClosePdLoading" type="button">關閉</button>`,
+          onMount: () => { $("btnClosePdLoading").onclick = closeModal; },
+        });
+      }
+
+      try {
+        const d = await callApi({
+          action: "payroll_detail",
+          period: state.payrollPeriod,
+          lineUserId,
+        });
+        state.activePayrollDetail = d;
+        const staff = d.staff || state.staff.find((s) => s.line_user_id === lineUserId) || {};
+        const fullName = staff.full_name || d.fullName || staffNameById(lineUserId);
+        const category = staff.staff_category || d.staff_category || "正職";
+        const baseShifts = Number(d.baseShifts ?? 47);
+        const shiftsWorked = Number(d.shiftsWorked ?? 0);
+        const halfPayShifts = Number(d.halfPayShifts ?? 0);
+        const fullPayShifts = Number(d.fullPayShifts ?? 0);
+        const unpaidShifts = Number(d.unpaidShifts ?? 0);
+        const doublePayShifts = Number(d.doublePayShifts ?? 0);
+        const lateMin = Number(d.lateMin ?? 0);
+        const otMin = Number(d.otMin ?? 0);
+        const middayOtMin = Number(d.middayOtMin ?? d.morningOtMin ?? 0);
+        const eveningOtMin = Number(d.eveningOtMin ?? 0);
+
+        const grid = Array.isArray(d.punchGrid) ? d.punchGrid : [];
+        const comboCounts = { "早午": 0, "早午晚": 0, "午晚": 0 };
+        grid.forEach((g) => {
+          const c = String(g.combo || g.comboTag || g.tag || "");
+          if (c.includes("早午晚")) comboCounts["早午晚"]++;
+          else if (c.includes("早午")) comboCounts["早午"]++;
+          else if (c.includes("午晚")) comboCounts["午晚"]++;
+        });
+        if (d.comboCounts) {
+          comboCounts["早午"] = Number(d.comboCounts["早午"] ?? comboCounts["早午"]);
+          comboCounts["早午晚"] = Number(d.comboCounts["早午晚"] ?? comboCounts["早午晚"]);
+          comboCounts["午晚"] = Number(d.comboCounts["午晚"] ?? comboCounts["午晚"]);
+        }
+
+        const leaves = Array.isArray(d.leaves) ? d.leaves : [];
+        const al = d.annualLeave || { remaining: 0, nextCashoutAmount: 0, entries: [] };
+        const fa = d.fullAttendance || { autoAmount: 0, effectiveAmount: 0, reason: "—", overridden: false };
+        const ins = d.insuranceAuto || { laborIns: 0, healthIns: 0, bracketSalary: 0 };
+        const adj = d.adjustment || {};
+
+        const valOrAuto = (adjVal, autoVal) => {
+          if (adjVal !== null && adjVal !== undefined && adjVal !== "") return adjVal;
+          return autoVal ?? 0;
+        };
+
+        const formulaLines = Array.isArray(d.formulaLines) ? d.formulaLines : [];
+        const netPay = Number(d.netPay ?? 0);
+
+        // Build 1. Shifts & combo alignment
+        const step1Html = `
+          <div class="pd-section">
+            <div class="pd-sec-head">
+              <div class="pd-sec-title"><span class="pd-step">1</span>已上診數 & 連班對齊</div>
+              <span class="badge badge-cat">${esc(category)}</span>
+            </div>
+            <div class="pd-stat-grid">
+              <div class="pd-stat-box">
+                <div class="v">${fmtNum(shiftsWorked)} / ${fmtNum(baseShifts)}</div>
+                <div class="l">實上 / 基本診數</div>
+              </div>
+              <div class="pd-stat-box">
+                <div class="v">${fmtNum(fullPayShifts)} / ${fmtNum(halfPayShifts)}</div>
+                <div class="l">全薪假 / 半薪假</div>
+              </div>
+              <div class="pd-stat-box">
+                <div class="v ${unpaidShifts > 0 ? "warn" : ""}">${fmtNum(unpaidShifts)} / ${fmtNum(doublePayShifts)}</div>
+                <div class="l">扣薪假 / 雙倍薪</div>
+              </div>
+            </div>
+            <div class="pd-combo-tags">
+              <span class="badge badge-approved">早午：${comboCounts["早午"]} 天</span>
+              <span class="badge badge-info">早午晚：${comboCounts["早午晚"]} 天</span>
+              <span class="badge badge-approved">午晚：${comboCounts["午晚"]} 天</span>
+            </div>
+          </div>
+        `;
+
+        // Build 2. Leaves with inline approve/reject
+        const leavesHtml = leaves.length === 0
+          ? `<div class="small muted">本月無請假申請紀錄</div>`
+          : leaves.map((lv) => {
+              const sm = leaveStatusMeta(lv.status);
+              const unit = ["開會", "家庭照顧假(分鐘計算)"].includes(lv.leave_type)
+                ? `${esc(lv.sessions)} 分鐘`
+                : `${esc(lv.sessions || "")}${lv.shift_count ? `（${esc(lv.shift_count)}診）` : ""}`;
+              return `
+                <div class="pd-leave-row">
+                  <div style="min-width:0;flex:1;">
+                    <div style="font-weight:700;">
+                      <span class="tabular">${esc(lv.leave_date)}</span>｜${esc(lv.leave_type)}
+                      <span class="badge ${sm.cls}" style="margin-left:4px;">${sm.label}</span>
+                    </div>
+                    <div class="small muted">${unit}${lv.reason ? `｜${esc(lv.reason)}` : ""}</div>
+                  </div>
+                  <div style="display:flex;gap:4px;flex-shrink:0;">
+                    ${lv.status !== "approved" ? `<button class="btn btn-primary btn-sm" data-pd-leave-act="approved" data-pd-leave-id="${esc(lv.id)}" type="button">✅</button>` : ""}
+                    ${lv.status !== "rejected" ? `<button class="btn btn-danger btn-sm" data-pd-leave-act="rejected" data-pd-leave-id="${esc(lv.id)}" type="button">❌</button>` : ""}
+                  </div>
+                </div>
+              `;
+            }).join("");
+
+        const step2Html = `
+          <div class="pd-section">
+            <div class="pd-sec-head">
+              <div class="pd-sec-title"><span class="pd-step">2</span>請假狀況</div>
+              <span class="section-count">${leaves.length} 筆</span>
+            </div>
+            ${leavesHtml}
+          </div>
+        `;
+
+        // Build 3. Late & OT minutes
+        const step3Html = `
+          <div class="pd-section">
+            <div class="pd-sec-head">
+              <div class="pd-sec-title"><span class="pd-step">3</span>遲到與加班分鐘</div>
+            </div>
+            <div class="pd-ot-banner">
+              <div class="pd-ot-box ${lateMin > 0 ? "is-late" : ""}">
+                <div class="v" style="color:${lateMin > 0 ? "var(--danger)" : "var(--text-main)"};">${fmtNum(lateMin)}</div>
+                <div class="l">遲到(分)</div>
+              </div>
+              <div class="pd-ot-box ${otMin > 0 ? "is-ot" : ""}">
+                <div class="v" style="color:${otMin > 0 ? "var(--warn)" : "var(--text-main)"};">${fmtNum(otMin)}</div>
+                <div class="l">總加班(分)</div>
+              </div>
+              <div class="pd-ot-box ${(middayOtMin > 0 || eveningOtMin > 0) ? "is-ot" : ""}">
+                <div class="v" style="font-size:13px;color:var(--warn);line-height:1.5;">午 ${fmtNum(middayOtMin)} / 晚 ${fmtNum(eveningOtMin)}</div>
+                <div class="l">早出/晚出OT</div>
+              </div>
+            </div>
+          </div>
+        `;
+
+        // Build 4. AL:AR 7-col punch grid
+        const cellHtml = (row, slotKey, shift, type) => {
+          const cellObj = (row.cells && row.cells[slotKey]) || row[slotKey] || {};
+          const isObj = typeof cellObj === "object" && cellObj !== null;
+          const rawIso = isObj ? (cellObj.raw || cellObj.rawTime || "") : "";
+          const ovIso = isObj ? (cellObj.override || cellObj.overrideTime || "") : "";
+          const rawHm = isObj ? (cellObj.rawHm || formatHmFromAny(rawIso)) : formatHmFromAny(cellObj);
+          const ovHm = isObj ? (cellObj.overrideHm || formatHmFromAny(ovIso)) : "";
+          const note = isObj ? (cellObj.note || "") : "";
+          const isOt = isObj ? Boolean(cellObj.isOt || Number(cellObj.otMin || 0) > 0) : false;
+          const effHm = ovHm || rawHm;
+
+          return `<td class="al-cell ${ovHm ? "is-override" : ""}" data-ov-date="${esc(row.date || row.workDate || "")}" data-ov-shift="${shift}" data-ov-type="${type}" data-ov-raw="${esc(rawHm)}" data-ov-cur="${esc(ovHm)}" data-ov-note="${esc(note)}">
+            ${effHm ? `<span class="al-time ${ovHm ? "is-override" : (isOt ? "is-ot" : "")}">${esc(effHm)}</span>` : `<span class="al-empty">—</span>`}
+            ${ovHm && rawHm ? `<span class="al-raw">${esc(rawHm)}</span>` : ""}
+          </td>`;
+        };
+
+        const alRowsHtml = grid.length === 0
+          ? `<tr><td colspan="7" class="muted" style="padding:14px;">本期無打卡表資料</td></tr>`
+          : grid.map((r) => {
+              const dtStr = String(r.date || r.workDate || "");
+              const shortDt = dtStr.length >= 10 ? dtStr.slice(5) : dtStr;
+              const combo = String(r.combo || r.comboTag || r.tag || "").trim();
+              return `
+                <tr>
+                  <td class="al-date">
+                    ${esc(shortDt)}
+                    ${combo ? `<span class="al-combo">${esc(combo)}</span>` : ""}
+                  </td>
+                  ${cellHtml(r, "morning_on", "morning", "on")}
+                  ${cellHtml(r, "morning_off", "morning", "off")}
+                  ${cellHtml(r, "afternoon_on", "afternoon", "on")}
+                  ${cellHtml(r, "afternoon_off", "afternoon", "off")}
+                  ${cellHtml(r, "evening_on", "evening", "on")}
+                  ${cellHtml(r, "evening_off", "evening", "off")}
+                </tr>
+              `;
+            }).join("");
+
+        const step4Html = `
+          <div class="pd-section">
+            <div class="pd-sec-head">
+              <div class="pd-sec-title"><span class="pd-step">4</span>AL:AR 當月完整打卡表</div>
+              <span class="small muted">點任一格編修</span>
+            </div>
+            <div class="al-wrap">
+              <table class="al-table">
+                <thead>
+                  <tr>
+                    <th>日期</th><th>早進</th><th>早出</th><th>午進</th><th>午出</th><th>晚進</th><th>晚出</th>
+                  </tr>
+                </thead>
+                <tbody>${alRowsHtml}</tbody>
+              </table>
+            </div>
+            <div class="small muted" style="margin-top:6px;">黃底＝主管覆寫（劃線保留原始打卡）；橘字＝下班加班。</div>
+          </div>
+        `;
+
+        // Build 5. Annual Leave refund
+        const step5Html = `
+          <div class="pd-section">
+            <div class="pd-sec-head">
+              <div class="pd-sec-title"><span class="pd-step">5</span>特休使用與回補</div>
+              <span class="badge badge-approved">剩餘 ${fmtNum(al.remaining ?? 0)} 診</span>
+            </div>
+            <div class="small muted" style="margin-bottom:8px;">
+              預估下次週年折現金額：<strong style="color:var(--primary-dark);" class="tabular">${fmtMoney(al.nextCashoutAmount ?? 0)}</strong>
+            </div>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <input class="input tabular" id="pdRefundShifts" type="number" min="0.5" step="0.5" value="1" style="width:76px;padding:6px 8px;font-size:13px;" />
+              <input class="input" id="pdRefundNote" placeholder="回補原因（例：假單改期退回）" style="flex:1;min-width:130px;padding:6px 8px;font-size:13px;" />
+              <button class="btn btn-soft btn-sm" id="btnPdRefund" type="button">+ 回補特休診數</button>
+            </div>
+          </div>
+        `;
+
+        // Build 6. Full Attendance judgment
+        const step6Html = `
+          <div class="pd-section">
+            <div class="pd-sec-head">
+              <div class="pd-sec-title"><span class="pd-step">6</span>全勤判定</div>
+              <span class="badge ${Number(fa.effectiveAmount ?? 0) > 0 ? "badge-approved" : "badge-rejected"}">實領 ${fmtMoney(fa.effectiveAmount ?? 0)}</span>
+            </div>
+            <div style="font-size:12.5px;margin-bottom:8px;padding:8px 10px;border-radius:10px;background:var(--bg-subtle);border:1px solid #e1ece7;">
+              <div>自動計算金額：<strong class="tabular">${fmtMoney(fa.autoAmount ?? 0)}</strong>${fa.overridden ? ` <span class="badge badge-pending">主管已覆寫</span>` : ""}</div>
+              <div class="small muted" style="margin-top:2px;">判定原因：<strong>${esc(fa.reason || "—")}</strong></div>
+            </div>
+            <div class="pd-form-grid">
+              <div class="field">
+                <label class="field-label">主管覆寫全勤金額（留空則用自動）</label>
+                <input class="input tabular" id="pdFaOverride" type="number" placeholder="自動：${esc(fa.autoAmount ?? 0)}" value="${esc(adj.full_attendance_override ?? "")}" />
+              </div>
+              <div class="field">
+                <label class="field-label">全勤判定說明備註</label>
+                <input class="input" id="pdFaNote" placeholder="選填" value="${esc(adj.full_attendance_note || "")}" />
+              </div>
+            </div>
+          </div>
+        `;
+
+        // Build 7. Bonuses, pension, insurance, misc, birthday unused, remark
+        const step7Html = `
+          <div class="pd-section">
+            <div class="pd-sec-head">
+              <div class="pd-sec-title"><span class="pd-step">7</span>獎金、勞退與勞健保</div>
+              ${ins.bracketSalary ? `<span class="small muted">投保級距 ${fmtMoney(ins.bracketSalary)}</span>` : ""}
+            </div>
+            <div class="pd-form-grid">
+              <div class="field">
+                <label class="field-label">獎金項目 1 名稱</label>
+                <input class="input" id="pdBonusLbl1" value="${esc(adj.bonus_label_1 || "櫃台獎金")}" />
+              </div>
+              <div class="field">
+                <label class="field-label">金額（0 則對員工隱藏）</label>
+                <input class="input tabular" id="pdBonusAmt1" type="number" value="${esc(adj.counter_bonus ?? 0)}" />
+              </div>
+              <div class="field">
+                <label class="field-label">獎金項目 2 名稱</label>
+                <input class="input" id="pdBonusLbl2" value="${esc(adj.bonus_label_2 || "業績獎金")}" />
+              </div>
+              <div class="field">
+                <label class="field-label">金額（0 則對員工隱藏）</label>
+                <input class="input tabular" id="pdBonusAmt2" type="number" value="${esc(adj.performance_bonus ?? 0)}" />
+              </div>
+              <div class="field">
+                <label class="field-label">勞退自提（負數或正數扣除，0隱藏）</label>
+                <input class="input tabular" id="pdPension" type="number" value="${esc(adj.pension_self_deduct ?? 0)}" />
+              </div>
+              <div class="field">
+                <label class="field-label">生日假未休診數</label>
+                <input class="input tabular" id="pdBirthdayUnused" type="number" min="0" step="0.5" value="${esc(adj.birthday_unused_shifts ?? 0)}" />
+              </div>
+              <div class="field">
+                <label class="field-label">健保自付</label>
+                <input class="input tabular" id="pdHealthIns" type="number" value="${esc(valOrAuto(adj.health_ins_deduct, ins.healthIns))}" />
+                <div class="pd-hint-auto">級距自動試算：${fmtMoney(ins.healthIns ?? 0)}</div>
+              </div>
+              <div class="field">
+                <label class="field-label">眷屬健保自付</label>
+                <input class="input tabular" id="pdDepHealthIns" type="number" value="${esc(adj.dependent_health_ins_deduct ?? 0)}" />
+              </div>
+              <div class="field">
+                <label class="field-label">勞保自付</label>
+                <input class="input tabular" id="pdLaborIns" type="number" value="${esc(valOrAuto(adj.labor_ins_deduct, ins.laborIns))}" />
+                <div class="pd-hint-auto">級距自動試算：${fmtMoney(ins.laborIns ?? 0)}</div>
+              </div>
+              <div class="field">
+                <label class="field-label">匯款匯費</label>
+                <input class="input tabular" id="pdWireFee" type="number" value="${esc(adj.wire_fee ?? 0)}" />
+              </div>
+              <div class="field" style="grid-column:span 2;">
+                <label class="field-label">多退少補（正數加項、負數扣項）</label>
+                <input class="input tabular" id="pdMiscAdj" type="number" value="${esc(adj.misc_adj ?? 0)}" />
+              </div>
+              <div class="field" style="grid-column:span 2;margin-bottom:0;">
+                <label class="field-label">薪資條備註（會同步顯示給員工）</label>
+                <textarea class="textarea" id="pdRemark" style="min-height:60px;" placeholder="例：含 11 月支援代診津貼、已扣除團購…">${esc(adj.remark || "")}</textarea>
+              </div>
+            </div>
+          </div>
+        `;
+
+        // Build 8. AF:AJ transparent preview
+        const afRowsHtml = formulaLines.length === 0
+          ? `<div class="small muted" style="padding:12px;text-align:center;">尚無 AF:AJ 公式明細</div>`
+          : formulaLines.map((ln) => {
+              const amt = Number(ln.amount ?? 0);
+              const isHiddenZero = Boolean(ln.hideIfZero) && amt === 0;
+              return `
+                <div class="af-row ${isHiddenZero ? "is-hidden-zero" : ""}">
+                  <div class="af-top">
+                    <span class="af-label">${esc(ln.label || "")}${isHiddenZero ? ` <span class="badge badge-muted" style="font-size:9px;padding:1px 5px;">對員工隱藏</span>` : ""}</span>
+                    <span class="af-qty">${esc(ln.qtyText || "")}</span>
+                    <span class="af-amt ${amt > 0 ? "pos" : amt < 0 ? "neg" : "zero"}">${amt < 0 ? "-" + fmtMoney(Math.abs(amt)) : fmtMoney(amt)}</span>
+                  </div>
+                  ${ln.formulaText ? `<div class="af-formula">${esc(ln.formulaText)}</div>` : ""}
+                </div>
+              `;
+            }).join("");
+
+        const step8Html = `
+          <div class="pd-section" style="margin-bottom:4px;">
+            <div class="pd-sec-head">
+              <div class="pd-sec-title"><span class="pd-step">8</span>AF:AJ 透明薪資條預覽</div>
+            </div>
+            <div class="af-table-wrap">
+              <div class="af-head">
+                <span style="flex:1;">項目</span>
+                <span>數量</span>
+                <span style="min-width:68px;text-align:right;">金額</span>
+              </div>
+              ${afRowsHtml}
+              <div class="af-net-bar">
+                <span>實發總計</span>
+                <span class="val">${fmtMoney(netPay)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const collectAdjustmentPayload = () => {
+          const faRaw = $("pdFaOverride").value.trim();
+          const hRaw = $("pdHealthIns").value.trim();
+          const lRaw = $("pdLaborIns").value.trim();
+          return {
+            action: "payroll_adjustment_save",
+            period: state.payrollPeriod,
+            lineUserId,
+            bonus_label_1: $("pdBonusLbl1").value.trim() || "櫃台獎金",
+            counter_bonus: Number($("pdBonusAmt1").value || 0),
+            bonus_label_2: $("pdBonusLbl2").value.trim() || "業績獎金",
+            performance_bonus: Number($("pdBonusAmt2").value || 0),
+            pension_self_deduct: Number($("pdPension").value || 0),
+            health_ins_deduct: hRaw === "" ? null : Number(hRaw),
+            dependent_health_ins_deduct: Number($("pdDepHealthIns").value || 0),
+            labor_ins_deduct: lRaw === "" ? null : Number(lRaw),
+            wire_fee: Number($("pdWireFee").value || 0),
+            misc_adj: Number($("pdMiscAdj").value || 0),
+            full_attendance_override: faRaw === "" ? null : Number(faRaw),
+            full_attendance_note: $("pdFaNote").value.trim() || null,
+            birthday_unused_shifts: Number($("pdBirthdayUnused").value || 0),
+            remark: $("pdRemark").value.trim() || null,
+          };
+        };
+
+        openModal({
+          title: `💰 單人算薪明細｜${fullName}（${state.payrollPeriod}）`,
+          wide: true,
+          bodyHtml: step1Html + step2Html + step3Html + step4Html + step5Html + step6Html + step7Html + step8Html,
+          footHtml: `
+            <button class="btn btn-outline" id="btnPdSave" type="button">💾 儲存核算</button>
+            <button class="btn btn-primary" id="btnPdPublishOne" type="button">✅ 發布此人薪資條</button>
+          `,
+          onMount: () => {
+            if (opts.keepScroll && $("modalBody")) {
+              $("modalBody").scrollTop = prevScroll;
+            }
+
+            // Inline leave approve/reject
+            $("modalBody").querySelectorAll("[data-pd-leave-act]").forEach((btn) => {
+              btn.onclick = async () => {
+                btn.disabled = true;
+                try {
+                  await callApi({
+                    action: "leave_decide",
+                    id: btn.dataset.pdLeaveId,
+                    status: btn.dataset.pdLeaveAct,
+                  });
+                  toast(btn.dataset.pdLeaveAct === "approved" ? "✅ 已核准假單" : "❌ 已駁回假單");
+                  loadedTabs.overview = false;
+                  loadedTabs.leaves = false;
+                  await openPayrollDetailDrawer(lineUserId, { keepScroll: true });
+                } catch (err) {
+                  toast(err.message || "假單審核失敗", "err");
+                  btn.disabled = false;
+                }
+              };
+            });
+
+            // AL:AR cell override click
+            $("modalBody").querySelectorAll(".al-cell").forEach((td) => {
+              td.onclick = () => {
+                openPunchOverrideModal({
+                  lineUserId,
+                  fullName,
+                  workDate: td.dataset.ovDate,
+                  shift: td.dataset.ovShift,
+                  type: td.dataset.ovType,
+                  rawHm: td.dataset.ovRaw,
+                  overrideHm: td.dataset.ovCur,
+                  currentNote: td.dataset.ovNote,
+                });
+              };
+            });
+
+            // Annual leave refund
+            $("btnPdRefund").onclick = async () => {
+              const shifts = Number($("pdRefundShifts").value || 0);
+              const note = $("pdRefundNote").value.trim() || "主管手動回補特休";
+              if (!(shifts > 0)) {
+                toast("請輸入大於 0 的回補診數", "err");
+                return;
+              }
+              const btn = $("btnPdRefund");
+              btn.disabled = true;
+              try {
+                await callApi({
+                  action: "annual_leave_refund",
+                  lineUserId,
+                  shifts,
+                  note,
+                });
+                toast(`✅ 已回補 ${shifts} 診特休`);
+                loadedTabs.staff = false;
+                await openPayrollDetailDrawer(lineUserId, { keepScroll: true });
+              } catch (err) {
+                toast(err.message || "回補失敗", "err");
+                btn.disabled = false;
+              }
+            };
+
+            // Save adjustment
+            $("btnPdSave").onclick = async () => {
+              const btn = $("btnPdSave");
+              btn.disabled = true;
+              try {
+                await callApi(collectAdjustmentPayload());
+                toast("💾 已儲存核算，正在重算預覽…");
+                await loadTabData("payroll", true);
+                await openPayrollDetailDrawer(lineUserId, { keepScroll: true });
+              } catch (err) {
+                toast(err.message || "儲存核算失敗", "err");
+                btn.disabled = false;
+              }
+            };
+
+            // Save & publish single person
+            $("btnPdPublishOne").onclick = async () => {
+              const btn = $("btnPdPublishOne");
+              btn.disabled = true;
+              try {
+                await callApi(collectAdjustmentPayload());
+                const latest = await callApi({
+                  action: "payroll_detail",
+                  period: state.payrollPeriod,
+                  lineUserId,
+                });
+                const slipPayload = {
+                  lineUserId,
+                  line_user_id: lineUserId,
+                  fullName,
+                  staff_category: category,
+                  worked_shifts: latest.shiftsWorked ?? shiftsWorked,
+                  annual_leave_remaining: latest.annualLeave?.remaining ?? al.remaining ?? 0,
+                  net_pay: latest.netPay ?? netPay,
+                  estimated_net: latest.netPay ?? netPay,
+                  remark: latest.adjustment?.remark ?? ($("pdRemark").value.trim() || null),
+                  formulaLines: latest.formulaLines || formulaLines,
+                  breakdown: {
+                    formulaLines: latest.formulaLines || formulaLines,
+                    remark: latest.adjustment?.remark ?? ($("pdRemark").value.trim() || null),
+                  },
+                };
+                await callApi({
+                  action: "payroll_publish",
+                  period: state.payrollPeriod,
+                  slips: [slipPayload],
+                });
+                toast(`✅ 已發布「${fullName}」${state.payrollPeriod} 薪資條`);
+                await loadTabData("payroll", true);
+                await openPayrollDetailDrawer(lineUserId, { keepScroll: true });
+              } catch (err) {
+                toast(err.message || "發布失敗", "err");
+                btn.disabled = false;
+              }
+            };
+          },
+        });
+      } catch (err) {
+        openModal({
+          title: "無法載入算薪明細",
+          bodyHtml: `<div class="status-banner">${esc(err.message || "載入失敗")}</div>`,
+          footHtml: `<button class="btn btn-outline" id="btnClosePdErr" type="button">關閉</button>`,
+          onMount: () => { $("btnClosePdErr").onclick = closeModal; },
+        });
+        toast(err.message || "載入明細失敗", "err");
+      }
+    }
+
     /* ===== Global Event Delegation ===== */
     $("modalCloseBtn").addEventListener("click", closeModal);
     $("modalRoot").addEventListener("click", closeModal);
+    $("subModalCloseBtn").addEventListener("click", closeSubModal);
+    $("subModalRoot").addEventListener("click", closeSubModal);
 
     async function runWithSpinner(btn, tabName) {
       if (btn) {
@@ -2386,9 +3396,77 @@
         return;
       }
 
+      // Payroll detail drawer
+      const pdBtn = e.target.closest("[data-open-payroll-detail]");
+      if (pdBtn) {
+        await openPayrollDetailDrawer(pdBtn.dataset.openPayrollDetail);
+        return;
+      }
+
       // Payroll publish
       if (e.target.closest("#btnPublishPayroll")) {
         openPublishConfirmModal();
+        return;
+      }
+
+      // Save global shift schedule
+      if (e.target.closest("#btnSaveShiftSchedule")) {
+        const btn = $("btnSaveShiftSchedule");
+        btn.disabled = true;
+        try {
+          const rule_value = {
+            morning: {
+              start: $("cfgMorningStart").value || "09:05",
+              end: $("cfgMorningEnd").value || "12:00",
+              fixed_min: Number($("cfgMorningMin").value || 175),
+            },
+            afternoon: {
+              start: $("cfgAfternoonStart").value || "13:50",
+              end: $("cfgAfternoonEnd").value || "17:30",
+              fixed_min: Number($("cfgAfternoonMin").value || 220),
+            },
+            evening: {
+              start: $("cfgEveningStart").value || "18:25",
+              end: $("cfgEveningEnd").value || "21:30",
+              fixed_min: Number($("cfgEveningMin").value || 185),
+            },
+          };
+          await callApi({
+            action: "settings_update",
+            rule_name: "shift_schedule",
+            rule_value,
+          });
+          state.settings.shift_schedule = rule_value;
+          toast("✅ 已更新全院班別時間設定");
+        } catch (err) {
+          toast(err.message || "儲存班別時間失敗", "err");
+        } finally {
+          btn.disabled = false;
+        }
+        return;
+      }
+
+      // Save payroll defaults
+      if (e.target.closest("#btnSavePayrollDefaults")) {
+        const btn = $("btnSavePayrollDefaults");
+        btn.disabled = true;
+        try {
+          const rule_value = {
+            base_shifts: Number($("cfgBaseShifts").value || 47),
+            full_attendance_bonus: Number($("cfgFullAttBonus").value || 2000),
+          };
+          await callApi({
+            action: "settings_update",
+            rule_name: "payroll_defaults",
+            rule_value,
+          });
+          state.settings.payroll_defaults = rule_value;
+          toast("✅ 已更新基本診數與全勤基準");
+        } catch (err) {
+          toast(err.message || "儲存算薪基準失敗", "err");
+        } finally {
+          btn.disabled = false;
+        }
         return;
       }
 
