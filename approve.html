@@ -1513,8 +1513,9 @@
                 </div>
                 <div class="item-meta tabular">日期：${esc(a.date || a.work_date || "")}${a.shift ? `｜班別：${esc(a.shift)}` : ""}</div>
                 <div class="item-meta">${esc(a.reason || a.message || a.issue || a.detail || "打卡次數異常或重複打卡")}</div>
-                <div class="item-actions" style="margin-top:8px;">
+                <div class="item-actions" style="margin-top:8px;display:flex;gap:8px;">
                   <button class="btn btn-outline btn-sm" data-open-punch="${esc(uid)}" data-punch-date="${esc(a.date || a.work_date || "")}" data-punch-shift="${esc(a.shift || "早診")}" type="button">➕ 立即補登</button>
+                  <button class="btn btn-sm" style="background:#f3f4f6;color:#4b5563;border:1px solid #d1d5db;" data-ignore-user="${esc(uid)}" data-ignore-date="${esc(a.date || a.work_date || "")}" data-ignore-kind="${esc(a.kind || "")}" data-ignore-name="${esc(name)}" type="button">🙈 忽略</button>
                 </div>
               </div>
             `;
@@ -2314,6 +2315,31 @@
       // Attendance manual punch modal
       if (e.target.closest("#btnAddPunch")) {
         openManualPunchModal();
+        return;
+      }
+      const ignoreBtn = e.target.closest("[data-ignore-user]");
+      if (ignoreBtn) {
+        const userId = ignoreBtn.dataset.ignoreUser;
+        const date = ignoreBtn.dataset.ignoreDate;
+        const kind = ignoreBtn.dataset.ignoreKind;
+        const label = ignoreBtn.dataset.ignoreName || userId;
+        if (!confirm(`確定要忽略「${label}｜${date}」這筆異常嗎？（例如他院誤開本院打卡機）`)) return;
+        ignoreBtn.disabled = true;
+        try {
+          await callApi({ action: "anomaly_ignore", userId, date, kind });
+          state.attendance.anomalies = (state.attendance.anomalies || []).filter(
+            (x) => !(String(x.userId || x.user_id || "") === userId && String(x.date || "") === date && String(x.kind || "") === kind)
+          );
+          if (state.overview?.kpis) {
+            state.overview.kpis.anomalyCount = Math.max(0, Number(state.overview.kpis.anomalyCount || 0) - 1);
+          }
+          renderAttendance();
+          updateNavBadges();
+          showToast("已忽略該筆異常");
+        } catch (err) {
+          showToast(err.message || "忽略失敗", "err");
+          ignoreBtn.disabled = false;
+        }
         return;
       }
       const openPunchBtn = e.target.closest("[data-open-punch]");
