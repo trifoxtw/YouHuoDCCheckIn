@@ -1502,9 +1502,9 @@
       const anomHtml = anomalies.length === 0
         ? `<div class="card" style="background:var(--primary-soft);border-color:var(--primary-line);color:var(--primary-dark);font-weight:700;font-size:13px;">✅ ${esc(state.attendanceMonth)} 目前無出勤異常紀錄</div>`
         : `<div class="grid-cards">${anomalies.map((a) => {
-            const name = a.employee_name || a.full_name || staffNameById(a.line_user_id || a.user_id);
-            const uid = a.line_user_id || a.user_id || "";
-            const isSevere = String(a.severity || "").toLowerCase() === "high" || String(a.reason || a.issue || "").includes("缺");
+            const uid = a.userId || a.line_user_id || a.user_id || "";
+            const name = a.fullName || a.employee_name || a.full_name || staffNameById(uid);
+            const isSevere = String(a.severity || "").toLowerCase() === "high" || String(a.detail || a.reason || a.issue || "").includes("缺");
             return `
               <div class="card card-grid-item ${isSevere ? "card-danger" : "card-warn"}">
                 <div class="item-top">
