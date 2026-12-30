@@ -956,10 +956,15 @@
       margin-top: 2px;
     }
     .pd-combo-tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
       margin-top: 8px;
+    }
+    .pd-combo-tags .badge {
+      justify-content: center;
+      padding: 4px 6px;
+      font-size: 11px;
     }
     .pd-leave-row {
       display: flex;
@@ -1150,9 +1155,20 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
+      align-items: end;
     }
     .pd-form-grid .field { margin-bottom: 6px; }
-    .pd-form-grid .input { padding: 7px 9px; font-size: 13px; }
+    .pd-form-grid .field-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pd-section .input { height: 44px; padding: 8px 10px; font-size: 13px; }
+    .pd-form-grid .input { height: 44px; padding: 8px 10px; font-size: 13px; }
+    table.al-table td.al-cell.is-ignored { background: #f3f4f6; }
+    .al-ignored-tag {
+      display: inline-block;
+      margin-left: 1px;
+      font-size: 8.5px;
+      font-weight: 800;
+      color: #6b7280;
+    }
     .pd-hint-auto { font-size: 10.5px; color: var(--primary); font-weight: 700; margin-top: 2px; }
     .pd-schedule-row {
       display: grid;
@@ -2660,7 +2676,113 @@
       });
     }
 
-    function openPunchOverrideModal({ lineUserId, fullName, workDate, shift, type, rawHm, overrideHm, currentNote }) {
+    const LEAVE_TYPES_23 = [
+      "劃休", "事假", "病假", "生理假", "安胎假", "特休", "公假", "颱風假",
+      "婚假", "產檢假", "陪產檢假", "產假", "陪產假", "喪假", "補休",
+      "公傷病假", "生日假", "雙倍薪加班", "開會", "謀職假",
+      "家庭照顧假(診次計算)", "家庭照顧假(分鐘計算)", "員旅(無薪假)"
+    ];
+    const MINUTE_LEAVE_TYPES = new Set(["開會", "家庭照顧假(分鐘計算)"]);
+
+    function openAdminCreateLeaveModal({ lineUserId, fullName }) {
+      const defaultDate = `${state.payrollPeriod.slice(0, 4)}-${state.payrollPeriod.slice(4, 6)}-01`;
+      openSubModal({
+        title: `➕ 後補假單｜${fullName}`,
+        bodyHtml: `
+          <div class="field">
+            <label class="field-label">假別／類型 *</label>
+            <select class="select" id="admLvType">
+              ${LEAVE_TYPES_23.map((t) => `<option value="${esc(t)}">${esc(t)}</option>`).join("")}
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-label">日期 *</label>
+            <input class="input" id="admLvDate" type="date" value="${esc(defaultDate)}" required />
+          </div>
+          <div class="field" id="admLvSessionField">
+            <label class="field-label">診次 *</label>
+            <select class="select" id="admLvSession">
+              <option value="全日">全日（2 診）</option>
+              <option value="早診">早診（1 診）</option>
+              <option value="午診">午診（1 診）</option>
+              <option value="晚診">晚診（1 診）</option>
+            </select>
+          </div>
+          <div class="field hidden" id="admLvMinutesField">
+            <label class="field-label">時數（分鐘）*</label>
+            <input class="input tabular" id="admLvMinutes" type="number" min="1" max="1440" placeholder="例如：30、60" />
+          </div>
+          <div class="field">
+            <label class="field-label">審核狀態</label>
+            <select class="select" id="admLvStatus">
+              <option value="approved" selected>已核准（直接計薪）</option>
+              <option value="pending">待審核</option>
+            </select>
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label class="field-label">備註／事由（自動加上 [主管後補]）</label>
+            <input class="input" id="admLvReason" placeholder="選填" />
+          </div>
+        `,
+        footHtml: `
+          <button class="btn btn-outline" id="btnCancelAdmLv" type="button">取消</button>
+          <button class="btn btn-primary" id="btnSaveAdmLv" type="button">✅ 送出後補假單</button>
+        `,
+        onMount: () => {
+          const typeEl = $("admLvType");
+          const sessField = $("admLvSessionField");
+          const minField = $("admLvMinutesField");
+          const syncMode = () => {
+            const isMin = MINUTE_LEAVE_TYPES.has(typeEl.value);
+            sessField.classList.toggle("hidden", isMin);
+            minField.classList.toggle("hidden", !isMin);
+          };
+          typeEl.onchange = syncMode;
+          syncMode();
+
+          $("btnCancelAdmLv").onclick = closeSubModal;
+          $("btnSaveAdmLv").onclick = async () => {
+            const leaveType = typeEl.value;
+            const leaveDate = $("admLvDate").value;
+            const isMin = MINUTE_LEAVE_TYPES.has(leaveType);
+            const sessions = isMin ? String($("admLvMinutes").value || "").trim() : $("admLvSession").value;
+            const shiftCount = isMin ? 0 : (sessions === "全日" ? 2 : 1);
+            const status = $("admLvStatus").value || "approved";
+            const reason = $("admLvReason").value.trim();
+
+            if (!leaveDate || !sessions || (isMin && !(Number(sessions) > 0))) {
+              toast("請完整填寫日期與診次/分鐘數", "err");
+              return;
+            }
+            const btn = $("btnSaveAdmLv");
+            btn.disabled = true;
+            try {
+              await callApi({
+                action: "leave_admin_create",
+                lineUserId,
+                employeeName: fullName,
+                leaveType,
+                leaveDate,
+                sessions,
+                shiftCount,
+                status,
+                reason,
+              });
+              toast("✅ 已建立主管後補假單");
+              loadedTabs.overview = false;
+              loadedTabs.leaves = false;
+              closeSubModal();
+              await openPayrollDetailDrawer(lineUserId, { keepScroll: true });
+            } catch (err) {
+              toast(err.message || "後補假單失敗", "err");
+              btn.disabled = false;
+            }
+          };
+        },
+      });
+    }
+
+    function openPunchOverrideModal({ lineUserId, fullName, workDate, shift, type, rawHm, overrideHm, isIgnored, currentNote }) {
       const shiftLabel = shift === "morning" ? "早診" : shift === "afternoon" ? "午診" : "晚診";
       const typeLabel = type === "on" ? "上班" : "下班";
       const defaultHm = overrideHm || rawHm || (
@@ -2674,16 +2796,17 @@
           <div style="font-size:13px;margin-bottom:10px;color:var(--text-sub);">
             日期：<strong class="tabular" style="color:var(--text-main);">${esc(workDate)}</strong>｜班別：<strong>${shiftLabel}${typeLabel}</strong>
           </div>
-          ${rawHm ? `<div class="small muted" style="margin-bottom:10px;">原始打卡紀錄：<span class="mono" style="text-decoration:${overrideHm ? "line-through" : "none"};">${esc(rawHm)}</span></div>` : `<div class="small muted" style="margin-bottom:10px;">原始打卡紀錄：無（缺卡）</div>`}
+          ${rawHm ? `<div class="small muted" style="margin-bottom:10px;">原始打卡紀錄：<span class="mono" style="text-decoration:${(overrideHm || isIgnored) ? "line-through" : "none"};">${esc(rawHm)}</span>${isIgnored ? ` <span class="badge badge-muted">目前已忽略</span>` : ""}</div>` : `<div class="small muted" style="margin-bottom:10px;">原始打卡紀錄：無（缺卡）</div>`}
           <div class="field">
             <label class="field-label">修正後時間（台北時間 HH:mm）</label>
             <input class="input mono" id="ovTimeHm" type="time" value="${esc(defaultHm)}" required />
           </div>
           <div class="field" style="margin-bottom:0;">
             <label class="field-label">編修說明備註</label>
-            <input class="input" id="ovNote" placeholder="例：系統漏刷、支援補登" value="${esc(currentNote || "")}" />
+            <input class="input" id="ovNote" placeholder="例：系統漏刷、支援補登、誤按忽略" value="${esc(currentNote || "")}" />
           </div>
-          ${overrideHm ? `<div style="margin-top:10px;"><button class="btn btn-danger btn-sm btn-block" id="btnRevertOverride" type="button">↺ 還原為原始打卡（刪除覆寫）</button></div>` : ""}
+          ${rawHm ? `<div style="margin-top:10px;"><button class="btn btn-outline btn-sm btn-block" id="btnIgnoreOverride" type="button">🙈 忽略此筆打卡（不計薪、保留原始紀錄）</button></div>` : ""}
+          ${(overrideHm || isIgnored) ? `<div style="margin-top:8px;"><button class="btn btn-danger btn-sm btn-block" id="btnRevertOverride" type="button">↺ 還原為原始打卡（刪除覆寫/忽略）</button></div>` : ""}
         `,
         footHtml: `
           <button class="btn btn-outline" id="btnCancelOv" type="button">取消</button>
@@ -2718,6 +2841,30 @@
               btn.disabled = false;
             }
           };
+          const ignBtn = $("btnIgnoreOverride");
+          if (ignBtn) {
+            ignBtn.onclick = async () => {
+              ignBtn.disabled = true;
+              const note = $("ovNote").value.trim();
+              try {
+                await callApi({
+                  action: "attendance_override_save",
+                  userId: lineUserId,
+                  workDate,
+                  shift,
+                  type,
+                  ignore: true,
+                  note,
+                });
+                toast("🙈 已忽略此筆打卡（不計薪）");
+                closeSubModal();
+                await openPayrollDetailDrawer(lineUserId, { keepScroll: true });
+              } catch (err) {
+                toast(err.message || "忽略打卡失敗", "err");
+                ignBtn.disabled = false;
+              }
+            };
+          }
           const revBtn = $("btnRevertOverride");
           if (revBtn) {
             revBtn.onclick = async () => {
@@ -2830,9 +2977,9 @@
               </div>
             </div>
             <div class="pd-combo-tags">
-              <span class="badge badge-approved">早午：${comboCounts["早午"]} 天</span>
-              <span class="badge badge-info">早午晚：${comboCounts["早午晚"]} 天</span>
-              <span class="badge badge-approved">午晚：${comboCounts["午晚"]} 天</span>
+              <span class="badge badge-approved">早午 ${comboCounts["早午"]}天</span>
+              <span class="badge badge-info">早午晚 ${comboCounts["早午晚"]}天</span>
+              <span class="badge badge-approved">午晚 ${comboCounts["午晚"]}天</span>
             </div>
           </div>
         `;
@@ -2865,8 +3012,8 @@
         const step2Html = `
           <div class="pd-section">
             <div class="pd-sec-head">
-              <div class="pd-sec-title"><span class="pd-step">2</span>請假狀況</div>
-              <span class="section-count">${leaves.length} 筆</span>
+              <div class="pd-sec-title"><span class="pd-step">2</span>請假狀況 <span class="section-count">${leaves.length} 筆</span></div>
+              <button class="btn btn-soft btn-sm" id="btnPdAddLeave" type="button">➕ 後補假單</button>
             </div>
             ${leavesHtml}
           </div>
@@ -2903,13 +3050,16 @@
           const ovIso = isObj ? (cellObj.override || cellObj.overrideTime || "") : "";
           const rawHm = isObj ? (cellObj.rawHm || formatHmFromAny(rawIso)) : formatHmFromAny(cellObj);
           const ovHm = isObj ? (cellObj.overrideHm || formatHmFromAny(ovIso)) : "";
+          const isIgnored = isObj ? Boolean(cellObj.isIgnored) : false;
           const note = isObj ? (cellObj.note || "") : "";
           const isOt = isObj ? Boolean(cellObj.isOt || Number(cellObj.otMin || 0) > 0) : false;
-          const effHm = ovHm || rawHm;
+          const effHm = isIgnored ? "" : (ovHm || rawHm);
 
-          return `<td class="al-cell ${ovHm ? "is-override" : ""}" data-ov-date="${esc(row.date || row.workDate || "")}" data-ov-shift="${shift}" data-ov-type="${type}" data-ov-raw="${esc(rawHm)}" data-ov-cur="${esc(ovHm)}" data-ov-note="${esc(note)}">
-            ${effHm ? `<span class="al-time ${ovHm ? "is-override" : (isOt ? "is-ot" : "")}">${esc(effHm)}</span>` : `<span class="al-empty">—</span>`}
-            ${ovHm && rawHm ? `<span class="al-raw">${esc(rawHm)}</span>` : ""}
+          return `<td class="al-cell ${ovHm ? "is-override" : ""} ${isIgnored ? "is-ignored" : ""}" data-ov-date="${esc(row.date || row.workDate || "")}" data-ov-shift="${shift}" data-ov-type="${type}" data-ov-raw="${esc(rawHm)}" data-ov-cur="${esc(ovHm)}" data-ov-ignored="${isIgnored ? "1" : "0"}" data-ov-note="${esc(note)}">
+            ${isIgnored
+              ? `${rawHm ? `<span class="al-raw">${esc(rawHm)}</span>` : `<span class="al-empty">—</span>`}<span class="al-ignored-tag">略</span>`
+              : `${effHm ? `<span class="al-time ${ovHm ? "is-override" : (isOt ? "is-ot" : "")}">${esc(effHm)}</span>` : `<span class="al-empty">—</span>`}${ovHm && rawHm ? `<span class="al-raw">${esc(rawHm)}</span>` : ""}`
+            }
           </td>`;
         };
 
@@ -2918,19 +3068,19 @@
           : grid.map((r) => {
               const dtStr = String(r.date || r.workDate || "");
               const shortDt = dtStr.length >= 10 ? dtStr.slice(5) : dtStr;
-              const combo = String(r.combo || r.comboTag || r.tag || "").trim();
+              const combo = String(r.combo || r.comboTag || r.tag || "").replace(/\(自動補午\)/g, "").trim();
               return `
                 <tr>
                   <td class="al-date">
                     ${esc(shortDt)}
                     ${combo ? `<span class="al-combo">${esc(combo)}</span>` : ""}
                   </td>
-                  ${cellHtml(r, "morning_on", "morning", "on")}
-                  ${cellHtml(r, "morning_off", "morning", "off")}
-                  ${cellHtml(r, "afternoon_on", "afternoon", "on")}
-                  ${cellHtml(r, "afternoon_off", "afternoon", "off")}
-                  ${cellHtml(r, "evening_on", "evening", "on")}
-                  ${cellHtml(r, "evening_off", "evening", "off")}
+                  ${cellHtml(r, "morningOn", "morning", "on")}
+                  ${cellHtml(r, "morningOff", "morning", "off")}
+                  ${cellHtml(r, "afternoonOn", "afternoon", "on")}
+                  ${cellHtml(r, "afternoonOff", "afternoon", "off")}
+                  ${cellHtml(r, "eveningOn", "evening", "on")}
+                  ${cellHtml(r, "eveningOff", "evening", "off")}
                 </tr>
               `;
             }).join("");
@@ -2986,11 +3136,11 @@
             </div>
             <div class="pd-form-grid">
               <div class="field">
-                <label class="field-label">主管覆寫全勤金額（留空則用自動）</label>
+                <label class="field-label">全勤覆寫金額</label>
                 <input class="input tabular" id="pdFaOverride" type="number" placeholder="自動：${esc(fa.autoAmount ?? 0)}" value="${esc(adj.full_attendance_override ?? "")}" />
               </div>
               <div class="field">
-                <label class="field-label">全勤判定說明備註</label>
+                <label class="field-label">全勤說明備註</label>
                 <input class="input" id="pdFaNote" placeholder="選填" value="${esc(adj.full_attendance_note || "")}" />
               </div>
             </div>
@@ -3006,27 +3156,27 @@
             </div>
             <div class="pd-form-grid">
               <div class="field">
-                <label class="field-label">獎金項目 1 名稱</label>
+                <label class="field-label">獎金 1 名稱</label>
                 <input class="input" id="pdBonusLbl1" value="${esc(adj.bonus_label_1 || "櫃台獎金")}" />
               </div>
               <div class="field">
-                <label class="field-label">金額（0 則對員工隱藏）</label>
+                <label class="field-label">金額（0隱藏）</label>
                 <input class="input tabular" id="pdBonusAmt1" type="number" value="${esc(adj.counter_bonus ?? 0)}" />
               </div>
               <div class="field">
-                <label class="field-label">獎金項目 2 名稱</label>
+                <label class="field-label">獎金 2 名稱</label>
                 <input class="input" id="pdBonusLbl2" value="${esc(adj.bonus_label_2 || "業績獎金")}" />
               </div>
               <div class="field">
-                <label class="field-label">金額（0 則對員工隱藏）</label>
+                <label class="field-label">金額（0隱藏）</label>
                 <input class="input tabular" id="pdBonusAmt2" type="number" value="${esc(adj.performance_bonus ?? 0)}" />
               </div>
               <div class="field">
-                <label class="field-label">勞退自提（負數或正數扣除，0隱藏）</label>
+                <label class="field-label">勞退自提（0隱藏）</label>
                 <input class="input tabular" id="pdPension" type="number" value="${esc(adj.pension_self_deduct ?? 0)}" />
               </div>
               <div class="field">
-                <label class="field-label">生日假未休診數</label>
+                <label class="field-label">生日未休診數</label>
                 <input class="input tabular" id="pdBirthdayUnused" type="number" min="0" step="0.5" value="${esc(adj.birthday_unused_shifts ?? 0)}" />
               </div>
               <div class="field">
@@ -3156,6 +3306,12 @@
               };
             });
 
+            // Admin create leave button
+            const addLvBtn = $("btnPdAddLeave");
+            if (addLvBtn) {
+              addLvBtn.onclick = () => openAdminCreateLeaveModal({ lineUserId, fullName });
+            }
+
             // AL:AR cell override click
             $("modalBody").querySelectorAll(".al-cell").forEach((td) => {
               td.onclick = () => {
@@ -3167,6 +3323,7 @@
                   type: td.dataset.ovType,
                   rawHm: td.dataset.ovRaw,
                   overrideHm: td.dataset.ovCur,
+                  isIgnored: td.dataset.ovIgnored === "1",
                   currentNote: td.dataset.ovNote,
                 });
               };
