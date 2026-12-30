@@ -111,54 +111,37 @@
     .badge-ok { background: var(--primary-soft); color: var(--primary-dark); }
     .badge-new { background: var(--warn-soft); color: var(--warn); }
 
-    .uid-box {
-      margin-top: 12px;
-      background: #f6faf8;
-      border: 1px dashed #b9d4c7;
-      border-radius: 12px;
-      padding: 10px 12px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
-    .uid-label { font-size: 11px; color: var(--text-sub); font-weight: 700; }
-    .uid-value {
-      font-size: 11px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      color: var(--text-main);
-      word-break: break-all;
-      margin-top: 2px;
-    }
-    .btn-copy {
-      flex-shrink: 0;
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--primary);
-      font-weight: 700;
-      font-size: 12px;
-      padding: 6px 10px;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-
     h2 {
       margin: 0 0 12px;
       font-size: 16px;
       font-weight: 800;
     }
 
-    .field { margin-bottom: 12px; }
+    .section-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--primary);
+      margin: 14px 0 8px;
+      padding-top: 10px;
+      border-top: 1px solid #edf3ef;
+    }
+
+    .field { margin-bottom: 11px; }
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
     .field label {
       display: block;
       font-size: 13px;
       font-weight: 700;
-      margin-bottom: 5px;
+      margin-bottom: 4px;
     }
     .req { color: var(--danger); margin-left: 2px; }
-    .hint { font-size: 11px; color: var(--text-sub); margin-top: 4px; }
+    .hint { font-size: 11px; color: var(--text-sub); margin-top: 3px; }
 
-    input, select, textarea {
+    input, select {
       width: 100%;
       padding: 11px 12px;
       border-radius: 12px;
@@ -168,7 +151,7 @@
       color: var(--text-main);
       font-family: inherit;
     }
-    input:focus, select:focus, textarea:focus {
+    input:focus, select:focus {
       outline: none;
       border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(15, 107, 78, 0.12);
@@ -184,6 +167,7 @@
       font-size: 16px;
       font-weight: 800;
       cursor: pointer;
+      margin-top: 6px;
     }
     .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
 
@@ -237,17 +221,10 @@
             <span id="bindBadge" class="badge badge-new">尚未建檔</span>
           </div>
         </div>
-        <div class="uid-box">
-          <div>
-            <div class="uid-label">已自動取得 LINE ID（無需手動填寫）</div>
-            <div id="lineUserIdText" class="uid-value">—</div>
-          </div>
-          <button id="copyUidBtn" class="btn-copy" type="button">複製</button>
-        </div>
       </div>
 
       <div class="card">
-        <h2 id="formTitle">👤 個人基本資料與聯絡資訊</h2>
+        <h2 id="formTitle">👤 員工基本資料建檔</h2>
         <form id="profileForm">
           <div class="field">
             <label for="fullName">真實姓名<span class="req">*</span></label>
@@ -258,51 +235,86 @@
             <div class="field">
               <label for="staffCategory">身分類別<span class="req">*</span></label>
               <select id="staffCategory">
-                <option value="支援人員">支援人員（他院支援來本院打卡算薪）</option>
-                <option value="本院兼職">本院兼職助理</option>
                 <option value="本院正職">本院正職助理</option>
+                <option value="本院兼職">本院兼職助理</option>
+                <option value="支援人員">支援人員（他院支援來本院打卡算薪）</option>
               </select>
-              <div class="hint">首次建檔後，身分類別由主管統一管理。</div>
             </div>
 
+            <div class="field-row">
+              <div class="field">
+                <label for="homeClinicId">所屬／原任職院區</label>
+                <select id="homeClinicId"></select>
+              </div>
+              <div class="field">
+                <label for="onboardDate">到職日期</label>
+                <input id="onboardDate" type="date" />
+              </div>
+            </div>
+          </div>
+
+          <div class="section-title">基本資料</div>
+          <div class="field-row">
             <div class="field">
-              <label for="homeClinicId">所屬／原任職院區</label>
-              <select id="homeClinicId"></select>
+              <label for="birthDate">出生日期</label>
+              <input id="birthDate" type="date" />
+            </div>
+            <div class="field">
+              <label for="maritalStatus">婚姻狀況</label>
+              <select id="maritalStatus">
+                <option value="">請選擇</option>
+                <option value="未婚">未婚</option>
+                <option value="已婚">已婚</option>
+              </select>
             </div>
           </div>
 
           <div class="field">
-            <label for="mobile">聯絡電話（手機）<span class="req">*</span></label>
-            <input id="mobile" type="tel" inputmode="tel" placeholder="例如：0912-345-678" required />
+            <label for="idNumber">身分證字號</label>
+            <input id="idNumber" type="text" placeholder="例如：A123456789" autocapitalize="characters" />
+          </div>
+
+          <div class="section-title">聯絡方式</div>
+          <div class="field-row">
+            <div class="field">
+              <label for="mobile">手機號碼<span class="req">*</span></label>
+              <input id="mobile" type="tel" inputmode="tel" placeholder="0912345678" required />
+            </div>
+            <div class="field">
+              <label for="phone">市話（選填）</label>
+              <input id="phone" type="tel" inputmode="tel" placeholder="02-xxxx-xxxx" />
+            </div>
           </div>
 
           <div class="field">
-            <label for="emergencyContact">緊急聯絡人姓名</label>
-            <input id="emergencyContact" type="text" placeholder="例如：王小明（母親）" />
-          </div>
-
-          <div class="field">
-            <label for="emergencyPhone">緊急聯絡人電話</label>
-            <input id="emergencyPhone" type="tel" inputmode="tel" placeholder="例如：0988-765-432" />
-          </div>
-
-          <div class="field">
-            <label for="address">聯絡地址</label>
-            <input id="address" type="text" placeholder="選填" />
+            <label for="address">通訊住址</label>
+            <input id="address" type="text" placeholder="請輸入居住地址" />
           </div>
 
           <div class="field">
             <label for="email">Email</label>
-            <input id="email" type="email" inputmode="email" placeholder="選填" />
+            <input id="email" type="email" inputmode="email" placeholder="example@gmail.com" />
           </div>
 
-          <button id="submitBtn" class="btn-submit" type="submit">儲存個人資料</button>
+          <div class="section-title">緊急聯絡人</div>
+          <div class="field-row">
+            <div class="field">
+              <label for="emergencyContact">聯絡人姓名（關係）</label>
+              <input id="emergencyContact" type="text" placeholder="例如：王小明（父）" />
+            </div>
+            <div class="field">
+              <label for="emergencyPhone">緊急聯絡電話</label>
+              <input id="emergencyPhone" type="tel" inputmode="tel" placeholder="0988765432" />
+            </div>
+          </div>
+
+          <button id="submitBtn" class="btn-submit" type="submit">完成建檔並綁定</button>
         </form>
       </div>
 
       <div class="footer-note">
-        首次完成建檔後，LINE ID 會自動與您的姓名綁定。<br />
-        日後可隨時回來更新聯絡電話與緊急聯絡人。
+        系統會自動綁定您的 LINE 帳號，無需手動輸入編號。<br />
+        日後可隨時回來更新聯絡電話、地址與緊急聯絡人。
       </div>
     </div>
   </div>
@@ -313,9 +325,7 @@
     const DEFAULT_CLINIC_ID = "f983b4b6-3351-4d14-a18b-ac6401e4b8a8";
 
     let currentIdToken = "";
-    let currentLineUserId = "";
     let existingProfile = null;
-
     const $ = (id) => document.getElementById(id);
 
     function showError(msg) {
@@ -323,6 +333,7 @@
       el.textContent = msg;
       el.style.display = "block";
       $("okBox").style.display = "none";
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function showOk(msg) {
@@ -330,6 +341,7 @@
       el.textContent = msg;
       el.style.display = "block";
       $("errorBox").style.display = "none";
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function setAvatar(pictureUrl) {
@@ -343,6 +355,12 @@
       } else {
         box.textContent = "悠";
       }
+    }
+
+    function todayISO() {
+      const now = new Date();
+      const tz = new Date(now.getTime() + 8 * 3600 * 1000);
+      return tz.toISOString().slice(0, 10);
     }
 
     async function callApi(payload) {
@@ -359,9 +377,7 @@
     }
 
     function renderProfile(data) {
-      currentLineUserId = data.lineUserId || "";
       existingProfile = data.profile || null;
-      $("lineUserIdText").textContent = currentLineUserId || "—";
 
       const clinicsSel = $("homeClinicId");
       clinicsSel.innerHTML = "";
@@ -378,36 +394,30 @@
       if (existingProfile) {
         badge.textContent = `已建檔・${existingProfile.staff_category || "助理"}`;
         badge.className = "badge badge-ok";
-        $("formTitle").textContent = "✏️ 更新聯絡資訊";
+        $("formTitle").textContent = "✏️ 更新個人基本資料";
         $("submitBtn").textContent = "儲存更新";
         $("initialFields").classList.add("hidden");
 
         $("fullName").value = existingProfile.full_name || data.lineDisplayName || "";
+        $("birthDate").value = existingProfile.birth_date || "";
+        $("maritalStatus").value = existingProfile.marital_status || "";
+        $("idNumber").value = existingProfile.id_number || "";
         $("mobile").value = existingProfile.mobile || "";
-        $("emergencyContact").value = existingProfile.emergency_contact || "";
-        $("emergencyPhone").value = existingProfile.emergency_phone || "";
+        $("phone").value = existingProfile.phone || "";
         $("address").value = existingProfile.address || "";
         $("email").value = existingProfile.email || "";
+        $("emergencyContact").value = existingProfile.emergency_contact || "";
+        $("emergencyPhone").value = existingProfile.emergency_phone || "";
       } else {
-        badge.textContent = "尚未建檔・請完成綁定";
+        badge.textContent = "尚未建檔・請填寫基本資料";
         badge.className = "badge badge-new";
-        $("formTitle").textContent = "👤 首次建檔（自動綁定 LINE ID）";
+        $("formTitle").textContent = "👤 新進／支援人員建檔";
         $("submitBtn").textContent = "完成建檔並綁定";
         $("initialFields").classList.remove("hidden");
         $("fullName").value = data.lineDisplayName || "";
+        $("onboardDate").value = todayISO();
       }
     }
-
-    $("copyUidBtn").addEventListener("click", async () => {
-      if (!currentLineUserId) return;
-      try {
-        await navigator.clipboard.writeText(currentLineUserId);
-        $("copyUidBtn").textContent = "已複製";
-        setTimeout(() => ($("copyUidBtn").textContent = "複製"), 1500);
-      } catch {
-        prompt("請複製以下 LINE ID：", currentLineUserId);
-      }
-    });
 
     $("profileForm").addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -420,18 +430,22 @@
           fullName: $("fullName").value.trim(),
           staffCategory: $("staffCategory").value,
           homeClinicId: $("homeClinicId").value || DEFAULT_CLINIC_ID,
+          onboardDate: $("onboardDate").value || "",
+          birthDate: $("birthDate").value || "",
+          maritalStatus: $("maritalStatus").value || "",
+          idNumber: $("idNumber").value.trim().toUpperCase(),
           mobile: $("mobile").value.trim(),
-          emergencyContact: $("emergencyContact").value.trim(),
-          emergencyPhone: $("emergencyPhone").value.trim(),
+          phone: $("phone").value.trim(),
           address: $("address").value.trim(),
           email: $("email").value.trim(),
+          emergencyContact: $("emergencyContact").value.trim(),
+          emergencyPhone: $("emergencyPhone").value.trim(),
         });
         existingProfile = res.profile;
         showOk(res.mode === "created"
-          ? "✅ 建檔完成！您的 LINE ID 已自動綁定，可立即打卡與使用系統。"
-          : "✅ 已更新您的個人聯絡資訊！");
+          ? "✅ 建檔完成！已自動綁定您的 LINE 帳號，可以開始打卡了。"
+          : "✅ 已更新您的個人資料！");
         renderProfile({
-          lineUserId: currentLineUserId,
           lineDisplayName: $("displayName").textContent,
           profile: existingProfile,
           clinics: Array.from($("homeClinicId").options).map((o) => ({ id: o.value, name: o.textContent })),
