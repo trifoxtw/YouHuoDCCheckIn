@@ -3608,18 +3608,26 @@
           return `${ny}${String(nm).padStart(2, "0")}`;
         })();
 
+        const isExempt = Boolean(d.isPunchExempt);
+        const exemptBannerHtml = isExempt
+          ? `<div class="hist-banner" style="background:var(--info-soft);border-color:var(--info-line);color:var(--info);">👑 免打卡主管 — 直接給固定底薪，不依打卡診數或全勤計算</div>`
+          : "";
+        const drawerSectionsHtml = isExempt
+          ? (step2Html + step5Html + step7Html + step8Html)
+          : (step1Html + step2Html + step3Html + step4Html + step5Html + step6Html + step7Html + step8Html);
+
         openModal({
           title: `${isLocked ? "🔒 歷史唯讀" : "💰 單人算薪明細"}｜${fullName}（${state.payrollPeriod}）`,
           wide: true,
-          bodyHtml: `<div class="${isLocked ? "pd-locked-drawer" : ""}">` + lockedHeaderHtml + step1Html + step2Html + step3Html + step4Html + step5Html + step6Html + step7Html + step8Html + `</div>`,
+          bodyHtml: `<div class="${isLocked ? "pd-locked-drawer" : ""}">` + lockedHeaderHtml + exemptBannerHtml + drawerSectionsHtml + `</div>`,
           footHtml: isLocked
             ? `
-              <button class="btn btn-outline" id="btnPdLockedClose" type="button">🔒 歷史唯讀・關閉</button>
-              <button class="btn btn-primary" id="btnPdCarryOver" type="button">➕ 至 ${esc(nextPeriod)} 多退少補</button>
+              <button class="btn btn-outline" id="btnPdLockedClose" type="button" style="white-space:nowrap;flex:1;font-size:13px;">🔒 關閉</button>
+              <button class="btn btn-primary" id="btnPdCarryOver" type="button" style="white-space:nowrap;flex:1;font-size:13px;">➕ ${esc(nextPeriod)} 多退少補</button>
             `
             : `
-              <button class="btn btn-outline" id="btnPdSave" type="button">💾 儲存核算</button>
-              <button class="btn btn-primary" id="btnPdPublishOne" type="button">✅ 發布此人薪資條</button>
+              <button class="btn btn-outline" id="btnPdSave" type="button" style="white-space:nowrap;flex:1;font-size:13px;">💾 儲存核算</button>
+              <button class="btn btn-primary" id="btnPdPublishOne" type="button" style="white-space:nowrap;flex:1;font-size:13px;">✅ 發布此人薪資條</button>
             `,
           onMount: () => {
             if (opts.keepScroll && $("modalBody")) {
