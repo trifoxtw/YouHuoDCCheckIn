@@ -1234,6 +1234,64 @@
     }
     .pd-schedule-row .input { padding: 6px 6px; font-size: 12px; }
     .pd-schedule-lbl { font-size: 12px; font-weight: 800; color: var(--text-main); }
+
+    /* ===== Historical Locked Read-Only Comparison ===== */
+    .hist-banner {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #f3f4f6;
+      border: 1px solid #d1d5db;
+      color: #374151;
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.45;
+      margin-bottom: 10px;
+    }
+    .hist-cmp-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .hist-cmp-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 6px;
+      text-align: center;
+      background: #fff;
+    }
+    .hist-cmp-box .v { font-size: 15px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .hist-cmp-box .l { font-size: 10.5px; font-weight: 700; color: var(--text-sub); margin-top: 2px; }
+    .hist-diff-row {
+      margin-top: 6px;
+      padding: 5px 8px;
+      border-radius: 8px;
+      background: #f8faf9;
+      border: 1px solid #e2ebe6;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .hist-diff-zero { color: var(--primary-dark); }
+    .hist-diff-nonzero { color: var(--danger); }
+    .pd-locked-drawer .pd-section input:disabled,
+    .pd-locked-drawer .pd-section textarea:disabled,
+    .pd-locked-drawer .pd-section select:disabled {
+      background: #f3f4f6 !important;
+      color: #6b7280 !important;
+      border-color: #d1d5db !important;
+      cursor: not-allowed;
+    }
+    .pd-locked-drawer table.al-table td.al-cell {
+      cursor: default;
+    }
+    .pd-locked-drawer table.al-table td.al-cell:hover,
+    .pd-locked-drawer table.al-table td.al-cell:active {
+      background: transparent;
+    }
   </style>
 </head>
 <body>
@@ -1689,6 +1747,7 @@
           state.payroll = {
             rows: pData.rows || [],
             waivedShifts: Number(pData.waivedShifts ?? pData.waived_shifts ?? sData.payroll_waived_shifts?.shifts ?? sData.payroll_waived_shifts ?? 0),
+            isLockedPeriod: Boolean(pData.isLockedPeriod),
           };
           state.settings = {
             leave_notify: sData.leave_notify ?? null,
@@ -2278,15 +2337,26 @@
       const sa = sched.afternoon || { start: "13:50", end: "17:30", fixed_min: 220 };
       const se = sched.evening || { start: "18:25", end: "21:30", fixed_min: 185 };
       const pDef = state.settings.payroll_defaults || { base_shifts: 47, full_attendance_bonus: 2000 };
+      const periodLocked = Boolean(state.payroll.isLockedPeriod);
+      const fmtSignedDiff = (v) => {
+        const n = Math.round(Number(v) || 0);
+        if (n > 0) return `+$${n.toLocaleString("zh-TW")}`;
+        if (n < 0) return `-$${Math.abs(n).toLocaleString("zh-TW")}`;
+        return "$0";
+      };
 
       const previewHtml = rows.length === 0
         ? `<div class="card empty-state">本期尚無可預覽的薪資資料</div>`
         : `
-          <div class="small muted" style="margin-bottom:8px;">👆 點擊任一員工卡片或列，開啟「單人算薪明細除錯」抽屜（含 AL:AR 打卡編修、全勤判定、勞健保、AF:AJ 公式預覽）。</div>
+          ${periodLocked ? `<div class="hist-banner">🔒 歷史月份唯讀比對 — 結算金額皆由本系統公式純算，未參考舊試算表數字。</div>` : ""}
+          <div class="small muted" style="margin-bottom:8px;">👆 點擊任一員工卡片或列，開啟「單人算薪明細除錯」抽屜${periodLocked ? "（歷史唯讀比對模式）" : "（含 AL:AR 打卡編修、全勤判定、勞健保、AF:AJ 公式預覽）"}。</div>
           <div class="mobile-only">${rows.map((r) => {
             const uid = r.lineUserId || r.line_user_id || "";
             const name = r.fullName || r.full_name || r.employee_name || staffNameById(uid);
             const remark = String(r.remark || r.adjustment?.remark || "").trim();
+            const hasHist = r.historicalNetPay !== null && r.historicalNetPay !== undefined;
+            const diffVal = Number(r.diffAmount ?? (hasHist ? Number(r.estimated_net ?? r.net_pay ?? 0) - Number(r.historicalNetPay) : 0));
+            const rowLocked = Boolean(r.isLockedPeriod || periodLocked);
             const leaveTxt = typeof r.approved_leave_summary === "object" && r.approved_leave_summary !== null
               ? JSON.stringify(r.approved_leave_summary)
               : (r.approved_leave_summary || "無");
@@ -2294,16 +2364,23 @@
               <div class="card card-clickable" data-open-payroll-detail="${esc(uid)}" style="margin-bottom:10px;">
                 <div class="item-top">
                   <div>
-                    <div class="item-title">${esc(name)} <span class="small muted">›</span></div>
+                    <div class="item-title">${esc(name)} ${rowLocked ? `<span class="badge badge-muted" style="font-size:10px;padding:1px 6px;">🔒 唯讀</span>` : ""} <span class="small muted">›</span></div>
                     <div class="small muted">${esc(r.staff_category || "")}｜出勤 ${fmtNum(r.worked_shifts ?? 0)} 診</div>
                   </div>
                   <div style="text-align:right;">
                     <div style="font-size:18px;font-weight:800;color:var(--primary);" class="tabular">${fmtMoney(r.estimated_net ?? r.net_pay ?? 0)}</div>
-                    <div class="small muted">預估實發</div>
+                    <div class="small muted">${hasHist ? "新公式純算" : "預估實發"}</div>
                   </div>
                 </div>
                 <div class="item-meta">底薪/時薪基準：${fmtMoney(r.base_pay ?? 0)}｜特休餘額：${fmtNum(r.annual_leave_remaining ?? 0)} 診</div>
                 <div class="item-meta">已核准請假：${esc(leaveTxt)}｜減免診數：${fmtNum(r.waived_shifts ?? waived)} 診</div>
+                ${hasHist ? `<div class="hist-diff-row">
+                  <span>新公式 ${fmtMoney(r.estimated_net ?? r.net_pay ?? 0)}</span>
+                  <span class="muted">|</span>
+                  <span>舊表 ${fmtMoney(r.historicalNetPay)}</span>
+                  <span class="muted">|</span>
+                  <span class="${diffVal === 0 ? "hist-diff-zero" : "hist-diff-nonzero"}">差額 ${fmtSignedDiff(diffVal)}</span>
+                </div>` : ""}
                 ${remark ? `<div class="pd-remark-pill">備註：${esc(remark)}</div>` : ""}
               </div>
             `;
@@ -2321,7 +2398,7 @@
                   <th class="num">特休餘額(診)</th>
                   <th class="num">減免(診)</th>
                   <th>薪資條備註</th>
-                  <th class="num">預估實發</th>
+                  <th class="num">新公式 / 舊表差額</th>
                 </tr>
               </thead>
               <tbody>
@@ -2329,12 +2406,15 @@
                   const uid = r.lineUserId || r.line_user_id || "";
                   const name = r.fullName || r.full_name || r.employee_name || staffNameById(uid);
                   const remark = String(r.remark || r.adjustment?.remark || "").trim();
+                  const hasHist = r.historicalNetPay !== null && r.historicalNetPay !== undefined;
+                  const diffVal = Number(r.diffAmount ?? (hasHist ? Number(r.estimated_net ?? r.net_pay ?? 0) - Number(r.historicalNetPay) : 0));
+                  const rowLocked = Boolean(r.isLockedPeriod || periodLocked);
                   const leaveTxt = typeof r.approved_leave_summary === "object" && r.approved_leave_summary !== null
                     ? JSON.stringify(r.approved_leave_summary)
                     : (r.approved_leave_summary || "無");
                   return `
                     <tr class="card-clickable" data-open-payroll-detail="${esc(uid)}" style="cursor:pointer;">
-                      <td><strong>${esc(name)}</strong> <span class="small muted">›</span></td>
+                      <td><strong>${esc(name)}</strong> ${rowLocked ? `<span class="badge badge-muted" style="font-size:10px;padding:1px 6px;">🔒 唯讀</span>` : ""} <span class="small muted">›</span></td>
                       <td><span class="badge badge-cat">${esc(r.staff_category || "—")}</span></td>
                       <td class="num">${fmtMoney(r.base_pay ?? 0)}</td>
                       <td class="num">${fmtNum(r.worked_shifts ?? 0)}</td>
@@ -2342,7 +2422,10 @@
                       <td class="num">${fmtNum(r.annual_leave_remaining ?? 0)}</td>
                       <td class="num">${fmtNum(r.waived_shifts ?? waived)}</td>
                       <td class="small">${remark ? `<span class="pd-remark-pill">${esc(remark)}</span>` : `<span class="muted">—</span>`}</td>
-                      <td class="num"><strong style="color:var(--primary);">${fmtMoney(r.estimated_net ?? r.net_pay ?? 0)}</strong></td>
+                      <td class="num">
+                        <strong style="color:var(--primary);">${fmtMoney(r.estimated_net ?? r.net_pay ?? 0)}</strong>
+                        ${hasHist ? `<div class="small tabular">舊 ${fmtMoney(r.historicalNetPay)}｜<span class="${diffVal === 0 ? "hist-diff-zero" : "hist-diff-nonzero"}">${fmtSignedDiff(diffVal)}</span></div>` : ""}
+                      </td>
                     </tr>
                   `;
                 }).join("")}
@@ -3146,6 +3229,37 @@
 
         const formulaLines = Array.isArray(d.formulaLines) ? d.formulaLines : [];
         const netPay = Number(d.netPay ?? 0);
+        const isLocked = Boolean(d.isLockedPeriod);
+        const histSlip = d.historicalSlip || null;
+        const diffAmount = (histSlip && histSlip.exists !== false)
+          ? Number(d.diffAmount ?? (netPay - Number(histSlip.netPay ?? 0)))
+          : null;
+        const disAttr = isLocked ? "disabled" : "";
+        const fmtSigned = (v) => {
+          const n = Math.round(Number(v) || 0);
+          if (n > 0) return `+$${n.toLocaleString("zh-TW")}`;
+          if (n < 0) return `-$${Math.abs(n).toLocaleString("zh-TW")}`;
+          return "$0";
+        };
+        const lockedHeaderHtml = isLocked ? `
+          <div class="hist-banner">🔒 歷史薪資條（唯讀鎖定）— 所有可變動欄位已鎖定反白；以下純由本系統公式計算，未參考舊表。</div>
+          ${histSlip ? `
+            <div class="hist-cmp-grid">
+              <div class="hist-cmp-box">
+                <div class="v" style="color:var(--primary-dark);">${fmtMoney(netPay)}</div>
+                <div class="l">本系統公式純算</div>
+              </div>
+              <div class="hist-cmp-box">
+                <div class="v" style="color:var(--text-main);">${fmtMoney(histSlip.netPay)}</div>
+                <div class="l">原舊表已發薪</div>
+              </div>
+              <div class="hist-cmp-box">
+                <div class="v ${diffAmount === 0 ? "hist-diff-zero" : "hist-diff-nonzero"}">${fmtSigned(diffAmount)}</div>
+                <div class="l">差額（新 − 舊）</div>
+              </div>
+            </div>
+          ` : ""}
+        ` : "";
 
         // Build 1. Shifts & combo alignment
         const step1Html = `
@@ -3193,10 +3307,10 @@
                     </div>
                     <div class="small muted">${unit}${lv.reason ? `｜${esc(lv.reason)}` : ""}</div>
                   </div>
-                  <div style="display:flex;gap:4px;flex-shrink:0;">
+                  ${isLocked ? "" : `<div style="display:flex;gap:4px;flex-shrink:0;">
                     ${lv.status !== "approved" ? `<button class="btn btn-primary btn-sm" data-pd-leave-act="approved" data-pd-leave-id="${esc(lv.id)}" type="button">✅</button>` : ""}
                     ${lv.status !== "rejected" ? `<button class="btn btn-danger btn-sm" data-pd-leave-act="rejected" data-pd-leave-id="${esc(lv.id)}" type="button">❌</button>` : ""}
-                  </div>
+                  </div>`}
                 </div>
               `;
             }).join("");
@@ -3205,7 +3319,7 @@
           <div class="pd-section">
             <div class="pd-sec-head">
               <div class="pd-sec-title"><span class="pd-step">2</span>請假狀況 <span class="section-count">${leaves.length} 筆</span></div>
-              <button class="btn btn-soft btn-sm" id="btnPdAddLeave" type="button">➕ 後補假單</button>
+              ${isLocked ? "" : `<button class="btn btn-soft btn-sm" id="btnPdAddLeave" type="button">➕ 後補假單</button>`}
             </div>
             ${leavesHtml}
           </div>
@@ -3304,14 +3418,14 @@
               <div class="pd-sec-title"><span class="pd-step">5</span>特休使用與回補</div>
               <span class="badge badge-approved">剩餘 ${fmtNum(al.remaining ?? 0)} 診</span>
             </div>
-            <div class="small muted" style="margin-bottom:8px;">
+            <div class="small muted" style="margin-bottom:${isLocked ? "0" : "8px"};">
               預估下次週年折現金額：<strong style="color:var(--primary-dark);" class="tabular">${fmtMoney(al.nextCashoutAmount ?? 0)}</strong>
             </div>
-            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+            ${isLocked ? "" : `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <input class="input tabular" id="pdRefundShifts" type="number" min="0.5" step="0.5" value="1" style="width:76px;padding:6px 8px;font-size:13px;" />
               <input class="input" id="pdRefundNote" placeholder="回補原因（例：假單改期退回）" style="flex:1;min-width:130px;padding:6px 8px;font-size:13px;" />
               <button class="btn btn-soft btn-sm" id="btnPdRefund" type="button">+ 回補特休診數</button>
-            </div>
+            </div>`}
           </div>
         `;
 
@@ -3329,11 +3443,11 @@
             <div class="pd-form-grid">
               <div class="field">
                 <label class="field-label">全勤覆寫金額</label>
-                <input class="input tabular" id="pdFaOverride" type="number" placeholder="自動：${esc(fa.autoAmount ?? 0)}" value="${esc(adj.full_attendance_override ?? "")}" />
+                <input class="input tabular" id="pdFaOverride" type="number" placeholder="自動：${esc(fa.autoAmount ?? 0)}" value="${esc(adj.full_attendance_override ?? "")}" ${disAttr} />
               </div>
               <div class="field">
                 <label class="field-label">全勤說明備註</label>
-                <input class="input" id="pdFaNote" placeholder="選填" value="${esc(adj.full_attendance_note || "")}" />
+                <input class="input" id="pdFaNote" placeholder="選填" value="${esc(adj.full_attendance_note || "")}" ${disAttr} />
               </div>
             </div>
           </div>
@@ -3349,53 +3463,53 @@
             <div class="pd-form-grid">
               <div class="field">
                 <label class="field-label">獎金 1 名稱</label>
-                <input class="input" id="pdBonusLbl1" value="${esc(adj.bonus_label_1 || "櫃台獎金")}" />
+                <input class="input" id="pdBonusLbl1" value="${esc(adj.bonus_label_1 || "櫃台獎金")}" ${disAttr} />
               </div>
               <div class="field">
                 <label class="field-label">金額（0隱藏）</label>
-                <input class="input tabular" id="pdBonusAmt1" type="number" value="${esc(adj.counter_bonus ?? 0)}" />
+                <input class="input tabular" id="pdBonusAmt1" type="number" value="${esc(adj.counter_bonus ?? 0)}" ${disAttr} />
               </div>
               <div class="field">
                 <label class="field-label">獎金 2 名稱</label>
-                <input class="input" id="pdBonusLbl2" value="${esc(adj.bonus_label_2 || "業績獎金")}" />
+                <input class="input" id="pdBonusLbl2" value="${esc(adj.bonus_label_2 || "業績獎金")}" ${disAttr} />
               </div>
               <div class="field">
                 <label class="field-label">金額（0隱藏）</label>
-                <input class="input tabular" id="pdBonusAmt2" type="number" value="${esc(adj.performance_bonus ?? 0)}" />
+                <input class="input tabular" id="pdBonusAmt2" type="number" value="${esc(adj.performance_bonus ?? 0)}" ${disAttr} />
               </div>
               <div class="field">
                 <label class="field-label">勞退自提（0隱藏）</label>
-                <input class="input tabular" id="pdPension" type="number" value="${esc(adj.pension_self_deduct ?? 0)}" />
+                <input class="input tabular" id="pdPension" type="number" value="${esc(adj.pension_self_deduct ?? 0)}" ${disAttr} />
               </div>
               <div class="field">
                 <label class="field-label">生日未休診數</label>
-                <input class="input tabular" id="pdBirthdayUnused" type="number" min="0" step="0.5" value="${esc(adj.birthday_unused_shifts ?? 0)}" />
+                <input class="input tabular" id="pdBirthdayUnused" type="number" min="0" step="0.5" value="${esc(adj.birthday_unused_shifts ?? 0)}" ${disAttr} />
               </div>
               <div class="field">
                 <label class="field-label">健保自付</label>
-                <input class="input tabular" id="pdHealthIns" type="number" value="${esc(valOrAuto(adj.health_ins_deduct, ins.healthIns))}" />
+                <input class="input tabular" id="pdHealthIns" type="number" value="${esc(valOrAuto(adj.health_ins_deduct, ins.healthIns))}" ${disAttr} />
                 <div class="pd-hint-auto">自動：${fmtMoney(ins.healthIns ?? 0)}</div>
               </div>
               <div class="field">
                 <label class="field-label">眷屬健保自付</label>
-                <input class="input tabular" id="pdDepHealthIns" type="number" value="${esc(adj.dependent_health_ins_deduct ?? 0)}" />
+                <input class="input tabular" id="pdDepHealthIns" type="number" value="${esc(adj.dependent_health_ins_deduct ?? 0)}" ${disAttr} />
               </div>
               <div class="field">
                 <label class="field-label">勞保自付</label>
-                <input class="input tabular" id="pdLaborIns" type="number" value="${esc(valOrAuto(adj.labor_ins_deduct, ins.laborIns))}" />
+                <input class="input tabular" id="pdLaborIns" type="number" value="${esc(valOrAuto(adj.labor_ins_deduct, ins.laborIns))}" ${disAttr} />
                 <div class="pd-hint-auto">自動：${fmtMoney(ins.laborIns ?? 0)}</div>
               </div>
               <div class="field">
                 <label class="field-label">匯款匯費</label>
-                <input class="input tabular" id="pdWireFee" type="number" value="${esc(adj.wire_fee ?? 0)}" />
+                <input class="input tabular" id="pdWireFee" type="number" value="${esc(adj.wire_fee ?? 0)}" ${disAttr} />
               </div>
               <div class="field" style="grid-column:span 2;">
                 <label class="field-label">多退少補（正數加項、負數扣項）</label>
-                <input class="input tabular" id="pdMiscAdj" type="number" value="${esc(adj.misc_adj ?? 0)}" />
+                <input class="input tabular" id="pdMiscAdj" type="number" value="${esc(adj.misc_adj ?? 0)}" ${disAttr} />
               </div>
               <div class="field" style="grid-column:span 2;margin-bottom:0;">
                 <label class="field-label">薪資條備註（會同步顯示給員工）</label>
-                <textarea class="textarea" id="pdRemark" style="min-height:60px;" placeholder="例：含 11 月支援代診津貼、已扣除團購…">${esc(adj.remark || "")}</textarea>
+                <textarea class="textarea" id="pdRemark" style="min-height:60px;" placeholder="例：含 11 月支援代診津貼、已扣除團購…" ${disAttr}>${esc(adj.remark || "")}</textarea>
               </div>
             </div>
           </div>
@@ -3465,16 +3579,24 @@
         };
 
         openModal({
-          title: `💰 單人算薪明細｜${fullName}（${state.payrollPeriod}）`,
+          title: `${isLocked ? "🔒 歷史唯讀" : "💰 單人算薪明細"}｜${fullName}（${state.payrollPeriod}）`,
           wide: true,
-          bodyHtml: step1Html + step2Html + step3Html + step4Html + step5Html + step6Html + step7Html + step8Html,
-          footHtml: `
-            <button class="btn btn-outline" id="btnPdSave" type="button">💾 儲存核算</button>
-            <button class="btn btn-primary" id="btnPdPublishOne" type="button">✅ 發布此人薪資條</button>
-          `,
+          bodyHtml: `<div class="${isLocked ? "pd-locked-drawer" : ""}">` + lockedHeaderHtml + step1Html + step2Html + step3Html + step4Html + step5Html + step6Html + step7Html + step8Html + `</div>`,
+          footHtml: isLocked
+            ? `<button class="btn btn-outline btn-block" id="btnPdLockedClose" type="button">🔒 歷史唯讀・關閉</button>`
+            : `
+              <button class="btn btn-outline" id="btnPdSave" type="button">💾 儲存核算</button>
+              <button class="btn btn-primary" id="btnPdPublishOne" type="button">✅ 發布此人薪資條</button>
+            `,
           onMount: () => {
             if (opts.keepScroll && $("modalBody")) {
               $("modalBody").scrollTop = prevScroll;
+            }
+
+            if (isLocked) {
+              const lcBtn = $("btnPdLockedClose");
+              if (lcBtn) lcBtn.onclick = closeModal;
+              return;
             }
 
             // Inline leave approve/reject
