@@ -4213,7 +4213,7 @@
         btn.disabled = true;
         btn.innerHTML = `<span class="btn-spin">↻</span> 正在建立試算報表（${esc(p)}）…`;
         try {
-          const res = await apiCall({ action: "payroll_export_sheet", period: p });
+          const res = await callApi({ action: "payroll_export_sheet", period: p });
           openModal({
             title: `📊 試算報表已建立（${esc(p)}）`,
             bodyHtml: `
