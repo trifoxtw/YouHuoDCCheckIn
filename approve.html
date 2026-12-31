@@ -1487,6 +1487,7 @@
       broadcastCustomIds: [],
       broadcastMessage: "",
       payrollPeriod: NOW.yyyymm,
+      unlockedPeriods: new Set(),
       payroll: { rows: [], waivedShifts: 0 },
       settings: { leave_notify: null, leave_admins: null, payroll_waived_shifts: null, shift_schedule: null, payroll_defaults: null },
       settingsOpen: false,
@@ -2338,7 +2339,9 @@
       const sa = sched.afternoon || { start: "13:50", end: "17:30", fixed_min: 220 };
       const se = sched.evening || { start: "18:25", end: "21:30", fixed_min: 185 };
       const pDef = state.settings.payroll_defaults || { base_shifts: 47, full_attendance_bonus: 2000 };
-      const periodLocked = Boolean(state.payroll.isLockedPeriod);
+      const rawPeriodLocked = Boolean(state.payroll.isLockedPeriod);
+      const isManuallyUnlocked = rawPeriodLocked && state.unlockedPeriods && state.unlockedPeriods.has(state.payrollPeriod);
+      const periodLocked = rawPeriodLocked && !isManuallyUnlocked;
       const targetEditablePeriod = state.payroll.latestEditablePeriod || NOW.ym.replace("-", "");
       const fmtSignedDiff = (v) => {
         const n = Math.round(Number(v) || 0);
@@ -2350,7 +2353,13 @@
       const previewHtml = rows.length === 0
         ? `<div class="card empty-state">本期尚無可預覽的薪資資料</div>`
         : `
-          ${periodLocked ? `<div class="hist-banner">🔒 歷史月份唯讀比對 — 結算金額皆由本系統公式純算，未參考舊試算表數字。</div>` : ""}
+          ${isManuallyUnlocked
+            ? `<div class="hist-banner" style="background:#fff7ed;border-color:#fdba74;color:#9a3412;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                <span>⚠️ <strong>已開啟修正權限（${esc(state.payrollPeriod)}）</strong> — 修正完成後請務必關閉修正！</span>
+                <button class="btn btn-sm" id="btnLockPeriodTop" type="button" style="background:#9a3412;color:#fff;border:none;white-space:nowrap;">🔒 關閉修正</button>
+              </div>`
+            : (periodLocked ? `<div class="hist-banner">🔒 歷史月份唯讀比對 — 結算金額皆由本系統公式純算，未參考舊試算表數字。</div>` : "")
+          }
           <div class="small muted" style="margin-bottom:8px;">👆 點擊任一員工卡片或列，開啟「單人算薪明細除錯」抽屜${periodLocked ? "（歷史唯讀比對模式）" : "（含 AL:AR 打卡編修、全勤判定、勞健保、AF:AJ 公式預覽）"}。</div>
           <div class="mobile-only">${rows.map((r) => {
             const uid = r.lineUserId || r.line_user_id || "";
@@ -2476,12 +2485,27 @@
         ${periodLocked
           ? `<div class="card" style="margin-top:14px;background:#f8faf9;border-color:#d1d5db;">
               <div style="font-weight:800;font-size:14px;color:#374151;margin-bottom:4px;">🔒 本月份已結算歸檔（僅供唯讀檢視）</div>
-              <div class="small muted" style="margin-bottom:10px;">若發現差額或需調整，請至下個月期別填寫「多退少補」並註明原因。</div>
-              <button class="btn btn-soft btn-block" id="btnGoNextPeriod" data-next-period="${esc(targetEditablePeriod)}" type="button">➕ 前往最新可編輯期別（${esc(targetEditablePeriod)}）</button>
+              <div class="small muted" style="margin-bottom:10px;">若發現差額或需調整，請至下個月期別填寫「多退少補」；或確認需即時修改本期時，可暫時打開修正權限。</div>
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <button class="btn btn-soft btn-block" id="btnGoNextPeriod" data-next-period="${esc(targetEditablePeriod)}" type="button">➕ 前往最新可編輯期別（${esc(targetEditablePeriod)}）</button>
+                <button class="btn btn-block" id="btnUnlockPeriod" type="button" style="background:#fff7ed;color:#9a3412;border:1px solid #fdba74;font-weight:700;">🔓 打開修正權限（修改已結算紀錄）</button>
+                <button class="btn btn-soft btn-block" id="btnExportPayrollSheet" ${rows.length === 0 ? "disabled" : ""} type="button">📊 建立試算報表</button>
+              </div>
             </div>`
-          : `<div class="card" style="margin-top:14px;background:#f8fcfa;border-color:var(--primary-line);">
-              <div class="small muted" style="margin-bottom:8px;">請先逐位確認所有助理明細與總覽金額無誤後，再發布歸檔。</div>
-              <button class="btn btn-primary btn-block" id="btnPublishPayroll" ${rows.length === 0 ? "disabled" : ""} type="button">✅ 發布本月薪資條</button>
+          : `<div class="card" style="margin-top:14px;background:${isManuallyUnlocked ? "#fff7ed" : "#f8fcfa"};border-color:${isManuallyUnlocked ? "#fdba74" : "var(--primary-line)"};">
+              ${isManuallyUnlocked
+                ? `<div style="font-weight:800;font-size:13.5px;color:#9a3412;margin-bottom:6px;">⚠️ 目前處於「已結算修正模式」（${esc(state.payrollPeriod)}）</div>
+                   <div class="small" style="color:#9a3412;margin-bottom:8px;">修改完成後，請按「關閉修正」恢復為已結算鎖定狀態。</div>`
+                : `<div class="small muted" style="margin-bottom:8px;">請先逐位確認所有助理明細與總覽金額無誤後，再發布歸檔。</div>`
+              }
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <button class="btn btn-primary btn-block" id="btnPublishPayroll" ${rows.length === 0 ? "disabled" : ""} type="button">✅ 發布本月薪資條</button>
+                <button class="btn btn-soft btn-block" id="btnExportPayrollSheet" ${rows.length === 0 ? "disabled" : ""} type="button">📊 建立試算報表</button>
+                ${isManuallyUnlocked
+                  ? `<button class="btn btn-block" id="btnLockPeriodBottom" type="button" style="background:#9a3412;color:#fff;border:none;font-weight:700;">🔒 關閉修正（恢復已結算月份）</button>`
+                  : ""
+                }
+              </div>
             </div>`
         }
 
@@ -3242,7 +3266,9 @@
 
         const formulaLines = Array.isArray(d.formulaLines) ? d.formulaLines : [];
         const netPay = Number(d.netPay ?? 0);
-        const isLocked = Boolean(d.isLockedPeriod);
+        const rawIsLocked = Boolean(d.isLockedPeriod);
+        const drawerUnlocked = rawIsLocked && state.unlockedPeriods && state.unlockedPeriods.has(state.payrollPeriod);
+        const isLocked = rawIsLocked && !drawerUnlocked;
         const histSlip = d.historicalSlip || null;
         const diffAmount = (histSlip && histSlip.exists !== false)
           ? Number(d.diffAmount ?? (netPay - Number(histSlip.netPay ?? 0)))
@@ -4136,6 +4162,77 @@
       // Payroll publish
       if (e.target.closest("#btnPublishPayroll")) {
         openPublishConfirmModal();
+        return;
+      }
+
+      // Unlock settled period for urgent corrections (double warning)
+      if (e.target.closest("#btnUnlockPeriod")) {
+        const p = state.payrollPeriod;
+        openModal({
+          title: `⚠️ 確認打開 ${p} 修正權限？`,
+          bodyHtml: `
+            <div style="line-height:1.6;font-size:14px;">
+              <p style="margin-bottom:8px;color:#9a3412;font-weight:700;">請再三考慮清楚是否要直接修正「已結算」月份紀錄！</p>
+              <ul style="padding-left:18px;margin:0 0 10px 0;color:var(--text-sub);font-size:13px;">
+                <li>若本月已完成發薪，建議改到最新期別填寫「多退少補」，保留歷史軌跡。</li>
+                <li>若尚未發薪、確定需即時修正，請於修改完成後務必點擊「<strong>🔒 關閉修正</strong>」恢復已結算狀態。</li>
+              </ul>
+            </div>
+          `,
+          footerHtml: `
+            <button class="btn btn-soft" type="button" onclick="closeModal()">取消</button>
+            <button class="btn" id="btnConfirmUnlockPeriod" type="button" style="background:#9a3412;color:#fff;border:none;font-weight:700;">我已確認，打開修正權限</button>
+          `,
+          onMount: () => {
+            const btn = $("btnConfirmUnlockPeriod");
+            if (btn) btn.onclick = () => {
+              state.unlockedPeriods.add(p);
+              closeModal();
+              toast(`⚠️ 已開啟 ${p} 修正權限，完成後請記得關閉修正`, "warn", 3500);
+              renderPayroll();
+            };
+          },
+        });
+        return;
+      }
+
+      // Re-lock settled period
+      if (e.target.closest("#btnLockPeriodTop") || e.target.closest("#btnLockPeriodBottom")) {
+        const p = state.payrollPeriod;
+        state.unlockedPeriods.delete(p);
+        toast(`🔒 ${p} 已關閉修正，恢復為已結算月份`);
+        renderPayroll();
+        return;
+      }
+
+      // Export payroll spreadsheet report to Google Drive
+      if (e.target.closest("#btnExportPayrollSheet")) {
+        const btn = $("btnExportPayrollSheet");
+        const p = state.payrollPeriod;
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<span class="btn-spin">↻</span> 正在建立試算報表（${esc(p)}）…`;
+        try {
+          const res = await apiCall({ action: "payroll_export_sheet", period: p });
+          openModal({
+            title: `📊 試算報表已建立（${esc(p)}）`,
+            bodyHtml: `
+              <div style="line-height:1.6;font-size:13.5px;">
+                <div style="margin-bottom:8px;">檔案名稱：<strong>${esc(res.title || `${p}悠活牙醫診所助理薪資總覽`)}</strong></div>
+                <div style="margin-bottom:8px;">存放位置：<strong>${esc(res.folderPath || "*悠活牙醫診所薪資 / 試算表輸出")}</strong></div>
+                <div style="margin-bottom:12px;">共建立 <strong>${esc(res.sheetCount || 0)}</strong> 個分頁（含「薪資總覽」與各助理個人明細／打卡表）。</div>
+                ${res.url ? `<a class="btn btn-primary btn-block" href="${esc(res.url)}" target="_blank" rel="noopener noreferrer" style="text-align:center;text-decoration:none;">🔗 開啟 Google 試算表</a>` : ""}
+              </div>
+            `,
+            footerHtml: `<button class="btn btn-soft" type="button" onclick="closeModal()">關閉</button>`,
+          });
+          toast(`✅ 已建立 ${p} 試算報表`);
+        } catch (err) {
+          toast(err.message || "建立試算報表失敗", "err", 4500);
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+        }
         return;
       }
 
