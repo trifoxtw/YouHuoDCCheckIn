@@ -3508,66 +3508,119 @@
           </div>
         `;
 
-        // Build 5. Annual Leave refund + auto-settlement / defer reminder
-        let alMilestoneHtml = "";
+        // Build 5. Annual Leave FIFO tranches + tenure + exact settlement wording (no cashout preview line)
+        const onboardStr = String(staff.onboard_date || "").slice(0, 10);
         const isDeferredThisMonth = Boolean(al.deferred || adj.annual_leave_deferred);
         const deferredFromPeriod = al.deferredFromPeriod || null;
-        const onboardStr = String(staff.onboard_date || "").slice(0, 10);
+        const pStr = String(state.payrollPeriod || "");
+        const hasValidDates = /^\d{4}-\d{2}-\d{2}$/.test(onboardStr) && /^\d{6}$/.test(pStr);
+        let monthsDiff = -1;
+        let tenureText = "未設定到職日";
+        let isSixMonthGrant = false;
+        let isAnniversaryGrant = false;
         let newDays = 0;
-        let milestoneLabel = "";
-        if (/^\d{4}-\d{2}-\d{2}$/.test(onboardStr) && /^\d{6}$/.test(String(state.payrollPeriod || ""))) {
+
+        if (hasValidDates) {
           const [oy, om] = onboardStr.split("-").map(Number);
-          const py = Number(state.payrollPeriod.slice(0, 4));
-          const pm = Number(state.payrollPeriod.slice(4, 6));
-          const monthsDiff = (py - oy) * 12 + (pm - om);
+          const py = Number(pStr.slice(0, 4));
+          const pm = Number(pStr.slice(4, 6));
+          monthsDiff = (py - oy) * 12 + (pm - om);
+          if (monthsDiff < 0) {
+            tenureText = "尚未到職";
+          } else {
+            const yrs = Math.floor(monthsDiff / 12);
+            const mos = monthsDiff % 12;
+            const parts = [];
+            if (yrs > 0) parts.push(`${yrs}年`);
+            if (mos > 0) parts.push(`${mos}個月`);
+            tenureText = parts.length > 0 ? `滿 ${parts.join("")}` : "未滿1個月";
+          }
           if (monthsDiff === 6) {
+            isSixMonthGrant = true;
             newDays = 3;
-            milestoneLabel = "屆滿 6 個月";
           } else if (monthsDiff >= 12 && monthsDiff % 12 === 0) {
+            isAnniversaryGrant = true;
             const yrs = monthsDiff / 12;
-            milestoneLabel = `屆滿 ${yrs} 週年`;
             if (yrs === 1) newDays = 7;
             else if (yrs === 2) newDays = 10;
             else if (yrs <= 4) newDays = 14;
             else if (yrs <= 9) newDays = 15;
             else newDays = Math.min(30, 15 + (yrs - 9));
           }
-          // 若上期選擇延後結算，則本月繼續自動提醒應結算
-          if (newDays === 0 && deferredFromPeriod) {
-            const yrsFloat = monthsDiff / 12;
-            if (monthsDiff >= 6 && monthsDiff < 12) newDays = 3;
-            else if (yrsFloat >= 1 && yrsFloat < 2) newDays = 7;
-            else if (yrsFloat >= 2 && yrsFloat < 3) newDays = 10;
-            else if (yrsFloat >= 3 && yrsFloat < 5) newDays = 14;
-            else if (yrsFloat >= 5 && yrsFloat < 10) newDays = 15;
-            else if (yrsFloat >= 10) newDays = Math.min(30, 15 + Math.floor(yrsFloat - 9));
-            milestoneLabel = `自 ${deferredFromPeriod} 延後結算至今`;
-          }
         }
-        if (newDays > 0 || deferredFromPeriod || isDeferredThisMonth) {
-          const daysText = newDays > 0 ? `<strong>${newDays} 天（${newDays * 2} 診）</strong>` : "依年資規定天數";
-          const statusPrefix = isDeferredThisMonth
-            ? "⏸ 本月已選擇「延後結算」（下個月將繼續自動提醒）｜"
-            : "⚠️ ";
+
+        // FIFO allocation across annual_leave_ledger grants & uses
+        const rawEntries = Array.isArray(al.entries) ? al.entries : [];
+        const grantsSorted = rawEntries
+          .filter((en) => String(en.event_type || "") === "grant" && Number(en.shifts || 0) > 0)
+          .slice()
+          .sort((a, b) => String(a.event_date || "").localeCompare(String(b.event_date || "")));
+        const totalUsedRaw = rawEntries
+          .filter((en) => String(en.event_type || "") === "use")
+          .reduce((acc, en) => acc + Math.abs(Number(en.shifts || 0)), 0);
+        let usedLeft = totalUsedRaw;
+        const tranches = grantsSorted.map((g, idx) => {
+          const issued = Number(g.shifts || 0);
+          const consumed = Math.min(issued, usedLeft);
+          usedLeft = Number((usedLeft - consumed).toFixed(2));
+          const left = Number((issued - consumed).toFixed(2));
+          const ymTag = String(g.event_date || "").slice(0, 7).replace("-", "/");
+          return { idx: idx + 1, date: String(g.event_date || ""), ymTag, issued, consumed, left };
+        });
+        const activeTranches = tranches.filter((t) => t.left > 0);
+        const totalIssuedAll = tranches.reduce((acc, t) => acc + t.issued, 0);
+        const issuedSummary = activeTranches.length > 1
+          ? activeTranches.map((t, i) => `第${i + 1}期(${t.ymTag || "-"}) ${fmtNum(t.issued)} 診`).join("、")
+          : `${fmtNum(totalIssuedAll)} 診`;
+        const remainSummary = activeTranches.length > 1
+          ? activeTranches.map((t, i) => `${i === 0 ? "前一期" : `第${i + 1}期`}剩 ${fmtNum(t.left)} 診`).join("、") + `（合計 ${fmtNum(al.remaining ?? 0)} 診）`
+          : `${fmtNum(al.remaining ?? 0)} 診`;
+
+        // 舊期剩餘診數與折現金額（FIFO 前一期優先結算）
+        const oldRemShifts = activeTranches.length > 1
+          ? activeTranches[0].left
+          : (deferredFromPeriod ? Math.max(0, Number(al.remaining ?? 0)) : 0);
+        const baseSalNum = Number((d.compensation?.baseSalary ?? staff.base_salary) || 0);
+        const settleAmt = (baseShifts > 0 && oldRemShifts > 0 && baseSalNum > 0)
+          ? Math.round((baseSalNum / baseShifts) * oldRemShifts)
+          : 0;
+
+        let alMilestoneHtml = "";
+        let milestoneMsg = "";
+        if (isSixMonthGrant) {
+          milestoneMsg = `已發放滿六個月特休，共 ${newDays} 日合計 ${newDays * 2} 診`;
+        } else if (isAnniversaryGrant) {
+          const actionWord = isDeferredThisMonth ? "延後結算" : "已結算";
+          milestoneMsg = `${actionWord}舊期剩餘特休 ${fmtNum(oldRemShifts)} 診共 ${fmtMoney(settleAmt)} 元，新期發放 ${newDays} 日合計 ${newDays * 2} 診`;
+        } else if (deferredFromPeriod || isDeferredThisMonth) {
+          const actionWord = isDeferredThisMonth ? "延後結算" : "已結算";
+          milestoneMsg = `${actionWord}舊期剩餘特休 ${fmtNum(oldRemShifts)} 診共 ${fmtMoney(settleAmt)} 元`;
+        }
+
+        if (milestoneMsg) {
           alMilestoneHtml = `
-            <div style="font-size:12.5px;color:${isDeferredThisMonth ? "#92400e" : "#c62828"};font-weight:700;background:${isDeferredThisMonth ? "#fffbeb" : "#fef2f2"};border:1px solid ${isDeferredThisMonth ? "#fde68a" : "#fecaca"};border-radius:8px;padding:8px 10px;margin-top:8px;line-height:1.55;">
-              <div>${statusPrefix}員工到職日（${esc(onboardStr || "未設定")}）${esc(milestoneLabel || "特休結算")}：應結算舊期剩餘特休，新期應發放 ${daysText}</div>
-              ${isLocked ? "" : `<div style="margin-top:6px;">
+            <div style="font-size:12.5px;color:#c62828;font-weight:700;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:8px 10px;margin-top:8px;line-height:1.55;">
+              <div>${milestoneMsg}</div>
+              ${(!isLocked && !isSixMonthGrant) ? `<div style="margin-top:6px;">
                 <button class="btn btn-sm" id="btnToggleAlDefer" data-next-defer="${isDeferredThisMonth ? "0" : "1"}" type="button" style="background:${isDeferredThisMonth ? "#0f5e45" : "#fff"};color:${isDeferredThisMonth ? "#fff" : "#c62828"};border:1px solid ${isDeferredThisMonth ? "#0f5e45" : "#fca5a5"};font-weight:700;">
-                  ${isDeferredThisMonth ? "✅ 恢復本月結算" : "⏸ 延後結算（下月繼續提醒）"}
+                  ${isDeferredThisMonth ? "✅ 改回本月結算" : "⏸ 延後結算（下月繼續提醒）"}
                 </button>
-              </div>`}
+              </div>` : ""}
             </div>
           `;
         }
+
         const step5Html = `
           <div class="pd-section">
             <div class="pd-sec-head">
               <div class="pd-sec-title"><span class="pd-step">5</span>特休使用與回補</div>
               <span class="badge badge-approved">剩餘 ${fmtNum(al.remaining ?? 0)} 診</span>
             </div>
-            <div class="small muted" style="margin-bottom:${isLocked ? "0" : "8px"};">
-              預估下次週年折現金額：<strong style="color:var(--primary-dark);" class="tabular">${fmtMoney(al.nextCashoutAmount ?? 0)}</strong>
+            <div style="font-size:12.5px;color:var(--text-main);line-height:1.65;margin-bottom:${isLocked ? "0" : "8px"};">
+              <div>到職日：<strong>${esc(onboardStr || "未設定")}</strong>｜年資：<strong>${esc(tenureText)}</strong></div>
+              <div>已發：<strong>${esc(issuedSummary)}</strong></div>
+              <div>已用：<strong>${fmtNum(totalUsedRaw)} 診</strong>${activeTranches.length > 1 ? `（優先扣前一期）` : ""}</div>
+              <div>剩餘：<strong>${esc(remainSummary)}</strong></div>
             </div>
             ${isLocked ? "" : `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <input class="input tabular" id="pdRefundShifts" type="number" min="0.5" step="0.5" value="1" style="width:76px;padding:6px 8px;font-size:13px;" />
