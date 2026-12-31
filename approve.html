@@ -3691,14 +3691,18 @@
               </div>
               <div class="field">
                 <label class="field-label">生日未休診數</label>
-                <input class="input tabular" id="pdBirthdayUnused" type="number" min="0" step="0.5" value="${esc(adj.birthday_unused_shifts ?? 0)}" ${disAttr} />
                 ${(() => {
+                  const bd = d.birthday || {};
+                  const bdVal = (adj.birthday_unused_shifts !== null && adj.birthday_unused_shifts !== undefined && Number(adj.birthday_unused_shifts) > 0)
+                    ? adj.birthday_unused_shifts
+                    : (bd.effectiveUnusedShifts ?? adj.birthday_unused_shifts ?? 0);
                   const bdStr = String(staff.birth_date || "").slice(0, 10);
                   const pm = String(state.payrollPeriod || "").slice(4, 6);
-                  if (/^\d{4}-\d{2}-\d{2}$/.test(bdStr) && bdStr.slice(5, 7) === pm) {
-                    return `<div class="pd-hint-auto" style="color:#c62828;font-weight:700;">🎂 生日：${esc(bdStr)}</div>`;
-                  }
-                  return "";
+                  const isBday = Boolean(bd.isBirthMonth) || (/^\d{4}-\d{2}-\d{2}$/.test(bdStr) && bdStr.slice(5, 7) === pm);
+                  const hint = isBday
+                    ? `<div class="pd-hint-auto" style="color:#c62828;font-weight:700;">🎂 生日：${esc(bdStr || "當月壽星")}（已休 ${fmtNum(bd.takenShifts ?? 0)}／自動未休 ${fmtNum(bd.autoUnusedShifts ?? bdVal)} 診）</div>`
+                    : "";
+                  return `<input class="input tabular" id="pdBirthdayUnused" type="number" min="0" step="0.5" value="${esc(bdVal)}" ${disAttr} />${hint}`;
                 })()}
               </div>
               <div class="field">
