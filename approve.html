@@ -3328,31 +3328,23 @@
           ` : ""}
         ` : "";
 
-        // Build 1. Shifts & combo alignment
+        // Build 1. Shifts & combo alignment (clean 2-col: 實上/基本診數 + 右側三種連班統計)
         const step1Html = `
           <div class="pd-section">
             <div class="pd-sec-head">
               <div class="pd-sec-title"><span class="pd-step">1</span>已上診數 & 連班對齊</div>
               <span class="badge badge-cat">${esc(category)}</span>
             </div>
-            <div class="pd-stat-grid">
-              <div class="pd-stat-box">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;">
+              <div class="pd-stat-box" style="height:100%;display:flex;flex-direction:column;justify-content:center;">
                 <div class="v">${fmtNum(shiftsWorked)} / ${fmtNum(baseShifts)}</div>
                 <div class="l">實上 / 基本診數</div>
               </div>
-              <div class="pd-stat-box">
-                <div class="v">${fmtNum(fullPayShifts)} / ${fmtNum(halfPayShifts)}</div>
-                <div class="l">全薪假 / 半薪假</div>
+              <div style="display:flex;flex-direction:column;gap:6px;">
+                <span class="badge badge-approved" style="justify-content:center;padding:5px 8px;font-size:12.5px;">早午 ${comboCounts["早午"]}天</span>
+                <span class="badge badge-info" style="justify-content:center;padding:5px 8px;font-size:12.5px;">早午晚 ${comboCounts["早午晚"]}天</span>
+                <span class="badge badge-approved" style="justify-content:center;padding:5px 8px;font-size:12.5px;">午晚 ${comboCounts["午晚"]}天</span>
               </div>
-              <div class="pd-stat-box">
-                <div class="v ${unpaidShifts > 0 ? "warn" : ""}">${fmtNum(unpaidShifts)} / ${fmtNum(doublePayShifts)}</div>
-                <div class="l">扣薪假 / 雙倍薪</div>
-              </div>
-            </div>
-            <div class="pd-combo-tags">
-              <span class="badge badge-approved">早午 ${comboCounts["早午"]}天</span>
-              <span class="badge badge-info">早午晚 ${comboCounts["早午晚"]}天</span>
-              <span class="badge badge-approved">午晚 ${comboCounts["午晚"]}天</span>
             </div>
           </div>
         `;
