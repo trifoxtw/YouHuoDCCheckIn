@@ -2975,7 +2975,7 @@
     function openAdminCreateLeaveModal({ lineUserId, fullName }) {
       const defaultDate = `${state.payrollPeriod.slice(0, 4)}-${state.payrollPeriod.slice(4, 6)}-01`;
       openSubModal({
-        title: `➕ 後補假單｜${fullName}`,
+        title: `➕ 補假單｜${fullName}`,
         bodyHtml: `
           <div class="field">
             <label class="field-label">假別／類型 *</label>
@@ -3014,7 +3014,7 @@
         `,
         footHtml: `
           <button class="btn btn-outline" id="btnCancelAdmLv" type="button">取消</button>
-          <button class="btn btn-primary" id="btnSaveAdmLv" type="button">✅ 送出後補假單</button>
+          <button class="btn btn-primary" id="btnSaveAdmLv" type="button">✅ 送出補假單</button>
         `,
         onMount: () => {
           const typeEl = $("admLvType");
@@ -3056,13 +3056,13 @@
                 status,
                 reason,
               });
-              toast("✅ 已建立主管後補假單");
+              toast("✅ 已建立主管補假單");
               loadedTabs.overview = false;
               loadedTabs.leaves = false;
               closeSubModal();
               await openPayrollDetailDrawer(lineUserId, { keepScroll: true });
             } catch (err) {
-              toast(err.message || "後補假單失敗", "err");
+              toast(err.message || "補假單失敗", "err");
               btn.disabled = false;
             }
           };
@@ -3332,7 +3332,7 @@
           <div class="pd-section">
             <div class="pd-sec-head">
               <div class="pd-sec-title"><span class="pd-step">2</span>請假狀況 <span class="section-count">${leaves.length} 筆</span></div>
-              ${isLocked ? "" : `<button class="btn btn-soft btn-sm" id="btnPdAddLeave" type="button">➕ 後補假單</button>`}
+              ${isLocked ? "" : `<button class="btn btn-soft btn-sm" id="btnPdAddLeave" type="button">➕ 補假單</button>`}
             </div>
             ${leavesHtml}
           </div>
