@@ -3439,7 +3439,7 @@
             <div class="pd-sec-head">
               <div class="pd-sec-title"><span class="pd-step">3</span>遲到與加班分鐘</div>
             </div>
-            <div class="pd-ot-banner">
+            <div class="pd-ot-banner" style="grid-template-columns:1fr 1fr;">
               <div class="pd-ot-box ${lateMin > 0 ? "is-late" : ""}">
                 <div class="v" style="color:${lateMin > 0 ? "var(--danger)" : "var(--text-main)"};">${fmtNum(lateMin)}</div>
                 <div class="l">遲到(分)</div>
@@ -3447,10 +3447,6 @@
               <div class="pd-ot-box ${otMin > 0 ? "is-ot" : ""}">
                 <div class="v" style="color:${otMin > 0 ? "var(--warn)" : "var(--text-main)"};">${fmtNum(otMin)}</div>
                 <div class="l">總加班(分)</div>
-              </div>
-              <div class="pd-ot-box ${(middayOtMin > 0 || eveningOtMin > 0) ? "is-ot" : ""}">
-                <div class="v" style="font-size:13px;color:var(--warn);line-height:1.5;">午 ${fmtNum(middayOtMin)} / 晚 ${fmtNum(eveningOtMin)}</div>
-                <div class="l">早出/晚出OT</div>
               </div>
             </div>
             ${meetingOtVal > 0 ? `<div style="font-size:12.5px;color:#c62828;font-weight:700;margin-top:8px;">⚠️ 總加班時間內含「開會」${fmtNum(meetingOtVal)} 分鐘</div>` : ""}
@@ -3520,31 +3516,57 @@
           </div>
         `;
 
-        // Build 5. Annual Leave refund + anniversary settlement/grant reminder
+        // Build 5. Annual Leave refund + auto-settlement / defer reminder
         let alMilestoneHtml = "";
+        const isDeferredThisMonth = Boolean(al.deferred || adj.annual_leave_deferred);
+        const deferredFromPeriod = al.deferredFromPeriod || null;
         const onboardStr = String(staff.onboard_date || "").slice(0, 10);
+        let newDays = 0;
+        let milestoneLabel = "";
         if (/^\d{4}-\d{2}-\d{2}$/.test(onboardStr) && /^\d{6}$/.test(String(state.payrollPeriod || ""))) {
           const [oy, om] = onboardStr.split("-").map(Number);
           const py = Number(state.payrollPeriod.slice(0, 4));
           const pm = Number(state.payrollPeriod.slice(4, 6));
           const monthsDiff = (py - oy) * 12 + (pm - om);
-          let newDays = 0;
-          let label = "";
           if (monthsDiff === 6) {
             newDays = 3;
-            label = "屆滿 6 個月";
+            milestoneLabel = "屆滿 6 個月";
           } else if (monthsDiff >= 12 && monthsDiff % 12 === 0) {
             const yrs = monthsDiff / 12;
-            label = `屆滿 ${yrs} 週年`;
+            milestoneLabel = `屆滿 ${yrs} 週年`;
             if (yrs === 1) newDays = 7;
             else if (yrs === 2) newDays = 10;
             else if (yrs <= 4) newDays = 14;
             else if (yrs <= 9) newDays = 15;
             else newDays = Math.min(30, 15 + (yrs - 9));
           }
-          if (newDays > 0) {
-            alMilestoneHtml = `<div style="font-size:12.5px;color:#c62828;font-weight:700;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:7px 10px;margin-top:8px;line-height:1.5;">⚠️ 員工到職日（${esc(onboardStr)}）本月${label}：請結算舊期剩餘特休，新期應發放 <strong>${newDays} 天（${newDays * 2} 診）</strong></div>`;
+          // 若上期選擇延後結算，則本月繼續自動提醒應結算
+          if (newDays === 0 && deferredFromPeriod) {
+            const yrsFloat = monthsDiff / 12;
+            if (monthsDiff >= 6 && monthsDiff < 12) newDays = 3;
+            else if (yrsFloat >= 1 && yrsFloat < 2) newDays = 7;
+            else if (yrsFloat >= 2 && yrsFloat < 3) newDays = 10;
+            else if (yrsFloat >= 3 && yrsFloat < 5) newDays = 14;
+            else if (yrsFloat >= 5 && yrsFloat < 10) newDays = 15;
+            else if (yrsFloat >= 10) newDays = Math.min(30, 15 + Math.floor(yrsFloat - 9));
+            milestoneLabel = `自 ${deferredFromPeriod} 延後結算至今`;
           }
+        }
+        if (newDays > 0 || deferredFromPeriod || isDeferredThisMonth) {
+          const daysText = newDays > 0 ? `<strong>${newDays} 天（${newDays * 2} 診）</strong>` : "依年資規定天數";
+          const statusPrefix = isDeferredThisMonth
+            ? "⏸ 本月已選擇「延後結算」（下個月將繼續自動提醒）｜"
+            : "⚠️ ";
+          alMilestoneHtml = `
+            <div style="font-size:12.5px;color:${isDeferredThisMonth ? "#92400e" : "#c62828"};font-weight:700;background:${isDeferredThisMonth ? "#fffbeb" : "#fef2f2"};border:1px solid ${isDeferredThisMonth ? "#fde68a" : "#fecaca"};border-radius:8px;padding:8px 10px;margin-top:8px;line-height:1.55;">
+              <div>${statusPrefix}員工到職日（${esc(onboardStr || "未設定")}）${esc(milestoneLabel || "特休結算")}：應結算舊期剩餘特休，新期應發放 ${daysText}</div>
+              ${isLocked ? "" : `<div style="margin-top:6px;">
+                <button class="btn btn-sm" id="btnToggleAlDefer" data-next-defer="${isDeferredThisMonth ? "0" : "1"}" type="button" style="background:${isDeferredThisMonth ? "#0f5e45" : "#fff"};color:${isDeferredThisMonth ? "#fff" : "#c62828"};border:1px solid ${isDeferredThisMonth ? "#0f5e45" : "#fca5a5"};font-weight:700;">
+                  ${isDeferredThisMonth ? "✅ 恢復本月結算" : "⏸ 延後結算（下月繼續提醒）"}
+                </button>
+              </div>`}
+            </div>
+          `;
         }
         const step5Html = `
           <div class="pd-section">
@@ -3957,6 +3979,28 @@
             });
 
             // Annual leave refund
+            // Toggle annual leave settlement defer
+            const deferBtn = $("btnToggleAlDefer");
+            if (deferBtn) {
+              deferBtn.onclick = async () => {
+                const nextDefer = deferBtn.dataset.nextDefer === "1";
+                deferBtn.disabled = true;
+                try {
+                  await callApi({
+                    action: "payroll_adjustment_save",
+                    period: state.payrollPeriod,
+                    lineUserId,
+                    annual_leave_deferred: nextDefer,
+                  });
+                  toast(nextDefer ? "⏸ 已延後結算（下個月將繼續自動提醒）" : "✅ 已恢復本月結算");
+                  await openPayrollDetailDrawer(lineUserId, { keepScroll: true });
+                } catch (err) {
+                  toast(err.message || "更新延後結算狀態失敗", "err");
+                  deferBtn.disabled = false;
+                }
+              };
+            }
+
             $("btnPdRefund").onclick = async () => {
               const shifts = Number($("pdRefundShifts").value || 0);
               const note = $("pdRefundNote").value.trim() || "主管手動回補特休";
