@@ -3470,10 +3470,20 @@
         const step7Html = `
           <div class="pd-section">
             <div class="pd-sec-head">
-              <div class="pd-sec-title"><span class="pd-step">7</span>獎金、勞退與勞健保</div>
+              <div class="pd-sec-title"><span class="pd-step">7</span>薪資基準、獎金與勞健保</div>
               ${ins.bracketSalary ? `<span class="small muted">投保級距 ${fmtMoney(ins.bracketSalary)}</span>` : ""}
             </div>
             <div class="pd-form-grid">
+              <div class="field">
+                <label class="field-label">本月底薪覆寫（正職）</label>
+                <input class="input tabular" id="pdBaseSalaryOverride" type="number" min="0" placeholder="預設：${esc(staff.base_salary ?? 0)}" value="${esc(adj.base_salary_override ?? "")}" ${disAttr} />
+                <div class="pd-hint-auto">留空用主檔；填寫僅改本月</div>
+              </div>
+              <div class="field">
+                <label class="field-label">本月時薪覆寫（兼職）</label>
+                <input class="input tabular" id="pdHourlyRateOverride" type="number" min="0" placeholder="預設：${esc(staff.hourly_rate ?? 0)}" value="${esc(adj.hourly_rate_override ?? "")}" ${disAttr} />
+                <div class="pd-hint-auto">留空用主檔；填寫僅改本月</div>
+              </div>
               <div class="field">
                 <label class="field-label">獎金 1 名稱</label>
                 <input class="input" id="pdBonusLbl1" value="${esc(adj.bonus_label_1 || "櫃台獎金")}" ${disAttr} />
@@ -3596,6 +3606,8 @@
           const faRaw = $("pdFaOverride").value.trim();
           const hRaw = $("pdHealthIns").value.trim();
           const lRaw = $("pdLaborIns").value.trim();
+          const bsRaw = ($("pdBaseSalaryOverride")?.value ?? "").trim();
+          const hrRaw = ($("pdHourlyRateOverride")?.value ?? "").trim();
           const extra_bonus_items = Array.from(document.querySelectorAll("#pdExtraBonusList .pd-extra-bonus-row"))
             .map((row) => ({
               label: (row.querySelector(".pd-xb-label")?.value || "").trim(),
@@ -3626,6 +3638,8 @@
             misc_adj: miscSum,
             extra_misc_items,
             full_attendance_override: faRaw === "" ? null : Number(faRaw),
+            base_salary_override: bsRaw === "" ? null : Number(bsRaw),
+            hourly_rate_override: hrRaw === "" ? null : Number(hrRaw),
             full_attendance_note: $("pdFaNote").value.trim() || null,
             birthday_unused_shifts: Number($("pdBirthdayUnused").value || 0),
             remark: $("pdRemark").value.trim() || null,
