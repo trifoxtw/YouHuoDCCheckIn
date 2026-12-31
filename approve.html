@@ -3357,7 +3357,45 @@
           </div>
         `;
 
-        // Build 2. Leaves with inline approve/reject
+        // Build 2. Leaves with red approved summary + inline approve/reject/pending
+        const approvedOnly = leaves.filter((lv) => String(lv.status || "") === "approved");
+        const fullMap = {}; let fullTotal = 0;
+        const halfMap = {}; let halfTotal = 0;
+        let dblTotal = 0; let mtgMinTotal = 0;
+        for (const lv of approvedOnly) {
+          const lt = String(lv.leave_type || "").trim();
+          const cnt = Number(lv.shift_count || 0);
+          if (lt === "開會") {
+            const pm = Number(String(lv.sessions ?? "").replace(/[^0-9.]/g, ""));
+            mtgMinTotal += (Number.isFinite(pm) && pm > 0 ? Math.round(pm) : (cnt > 0 ? Math.round(cnt) : 0));
+            continue;
+          }
+          if (lt === "家庭照顧假(分鐘計算)") continue;
+          if (lt.includes("雙倍") || lt.includes("加倍") || lt.includes("國定假日出勤")) {
+            dblTotal += cnt;
+            continue;
+          }
+          if (lt.includes("事假") || lt.includes("家庭照顧") || lt.includes("無薪假") || lt.includes("員旅") || lt.includes("颱風假")) {
+            continue;
+          }
+          if (!lt.includes("公傷") && (lt.includes("病假") || lt.includes("生理假") || lt.includes("安胎"))) {
+            halfTotal += cnt;
+            halfMap[lt] = (halfMap[lt] || 0) + cnt;
+          } else {
+            fullTotal += cnt;
+            fullMap[lt] = (fullMap[lt] || 0) + cnt;
+          }
+        }
+        const fmtBreakdown = (mp) => Object.entries(mp).map(([k, v]) => `${esc(k)} ${fmtNum(v)} 診`).join("、");
+        const approvedSummaryParts = [];
+        if (fullTotal > 0) approvedSummaryParts.push(`全薪假 <strong>${fmtNum(fullTotal)}</strong> 診（${fmtBreakdown(fullMap)}）`);
+        if (halfTotal > 0) approvedSummaryParts.push(`半薪假 <strong>${fmtNum(halfTotal)}</strong> 診（${fmtBreakdown(halfMap)}）`);
+        if (dblTotal > 0) approvedSummaryParts.push(`雙倍薪已核准 <strong>${fmtNum(dblTotal)}</strong> 診`);
+        if (mtgMinTotal > 0) approvedSummaryParts.push(`開會已核准 <strong>${fmtNum(mtgMinTotal)}</strong> 分鐘`);
+        const approvedSummaryHtml = approvedSummaryParts.length > 0
+          ? `<div style="font-size:12.5px;color:#c62828;font-weight:700;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:7px 10px;margin-bottom:8px;line-height:1.55;">已核准彙總：${approvedSummaryParts.join("｜")}</div>`
+          : "";
+
         const leavesHtml = leaves.length === 0
           ? `<div class="small muted">本月無請假申請紀錄</div>`
           : leaves.map((lv) => {
@@ -3366,7 +3404,7 @@
                 ? `${esc(lv.sessions)} 分鐘`
                 : `${esc(lv.sessions || "")}${lv.shift_count ? `（${esc(lv.shift_count)}診）` : ""}`;
               return `
-                <div class="pd-leave-row">
+                <div class="pd-leave-row" style="flex-wrap:wrap;gap:6px;">
                   <div style="min-width:0;flex:1;">
                     <div style="font-weight:700;">
                       <span class="tabular">${esc(lv.leave_date)}</span>｜${esc(lv.leave_type)}
@@ -3375,8 +3413,9 @@
                     <div class="small muted">${unit}${lv.reason ? `｜${esc(lv.reason)}` : ""}</div>
                   </div>
                   ${isLocked ? "" : `<div style="display:flex;gap:4px;flex-shrink:0;">
-                    ${lv.status !== "approved" ? `<button class="btn btn-primary btn-sm" data-pd-leave-act="approved" data-pd-leave-id="${esc(lv.id)}" type="button">✅</button>` : ""}
-                    ${lv.status !== "rejected" ? `<button class="btn btn-danger btn-sm" data-pd-leave-act="rejected" data-pd-leave-id="${esc(lv.id)}" type="button">❌</button>` : ""}
+                    ${lv.status !== "approved" ? `<button class="btn btn-primary btn-sm" data-pd-leave-act="approved" data-pd-leave-id="${esc(lv.id)}" type="button" title="核准">核准</button>` : ""}
+                    ${lv.status !== "pending" ? `<button class="btn btn-soft btn-sm" data-pd-leave-act="pending" data-pd-leave-id="${esc(lv.id)}" type="button" title="改回待審核">待審核</button>` : ""}
+                    ${lv.status !== "rejected" ? `<button class="btn btn-danger btn-sm" data-pd-leave-act="rejected" data-pd-leave-id="${esc(lv.id)}" type="button" title="駁回">駁回</button>` : ""}
                   </div>`}
                 </div>
               `;
@@ -3388,11 +3427,13 @@
               <div class="pd-sec-title"><span class="pd-step">2</span>請假狀況 <span class="section-count">${leaves.length} 筆</span></div>
               ${isLocked ? "" : `<button class="btn btn-soft btn-sm" id="btnPdAddLeave" type="button">➕ 補假單</button>`}
             </div>
+            ${approvedSummaryHtml}
             ${leavesHtml}
           </div>
         `;
 
         // Build 3. Late & OT minutes
+        const meetingOtVal = Number(d.meetingOtMin ?? mtgMinTotal ?? 0);
         const step3Html = `
           <div class="pd-section">
             <div class="pd-sec-head">
@@ -3412,6 +3453,7 @@
                 <div class="l">早出/晚出OT</div>
               </div>
             </div>
+            ${meetingOtVal > 0 ? `<div style="font-size:12.5px;color:#c62828;font-weight:700;margin-top:8px;">⚠️ 總加班時間內含「開會」${fmtNum(meetingOtVal)} 分鐘</div>` : ""}
           </div>
         `;
 
@@ -3478,7 +3520,32 @@
           </div>
         `;
 
-        // Build 5. Annual Leave refund
+        // Build 5. Annual Leave refund + anniversary settlement/grant reminder
+        let alMilestoneHtml = "";
+        const onboardStr = String(staff.onboard_date || "").slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(onboardStr) && /^\d{6}$/.test(String(state.payrollPeriod || ""))) {
+          const [oy, om] = onboardStr.split("-").map(Number);
+          const py = Number(state.payrollPeriod.slice(0, 4));
+          const pm = Number(state.payrollPeriod.slice(4, 6));
+          const monthsDiff = (py - oy) * 12 + (pm - om);
+          let newDays = 0;
+          let label = "";
+          if (monthsDiff === 6) {
+            newDays = 3;
+            label = "屆滿 6 個月";
+          } else if (monthsDiff >= 12 && monthsDiff % 12 === 0) {
+            const yrs = monthsDiff / 12;
+            label = `屆滿 ${yrs} 週年`;
+            if (yrs === 1) newDays = 7;
+            else if (yrs === 2) newDays = 10;
+            else if (yrs <= 4) newDays = 14;
+            else if (yrs <= 9) newDays = 15;
+            else newDays = Math.min(30, 15 + (yrs - 9));
+          }
+          if (newDays > 0) {
+            alMilestoneHtml = `<div style="font-size:12.5px;color:#c62828;font-weight:700;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:7px 10px;margin-top:8px;line-height:1.5;">⚠️ 員工到職日（${esc(onboardStr)}）本月${label}：請結算舊期剩餘特休，新期應發放 <strong>${newDays} 天（${newDays * 2} 診）</strong></div>`;
+          }
+        }
         const step5Html = `
           <div class="pd-section">
             <div class="pd-sec-head">
@@ -3493,6 +3560,7 @@
               <input class="input" id="pdRefundNote" placeholder="回補原因（例：假單改期退回）" style="flex:1;min-width:130px;padding:6px 8px;font-size:13px;" />
               <button class="btn btn-soft btn-sm" id="btnPdRefund" type="button">+ 回補特休診數</button>
             </div>`}
+            ${alMilestoneHtml}
           </div>
         `;
 
@@ -3505,7 +3573,7 @@
             </div>
             <div style="font-size:12.5px;margin-bottom:8px;padding:8px 10px;border-radius:10px;background:var(--bg-subtle);border:1px solid #e1ece7;">
               <div>自動計算金額：<strong class="tabular">${fmtMoney(fa.autoAmount ?? 0)}</strong>${fa.overridden ? ` <span class="badge badge-pending">主管已覆寫</span>` : ""}</div>
-              <div class="small muted" style="margin-top:2px;">判定原因：<strong>${esc(fa.reason || "—")}</strong></div>
+              <div class="small" style="margin-top:2px;color:#c62828;font-weight:700;">判定原因：${esc(fa.reason || "—")}</div>
             </div>
             <div class="pd-form-grid">
               <div class="field">
@@ -3602,6 +3670,14 @@
               <div class="field">
                 <label class="field-label">生日未休診數</label>
                 <input class="input tabular" id="pdBirthdayUnused" type="number" min="0" step="0.5" value="${esc(adj.birthday_unused_shifts ?? 0)}" ${disAttr} />
+                ${(() => {
+                  const bdStr = String(staff.birth_date || "").slice(0, 10);
+                  const pm = String(state.payrollPeriod || "").slice(4, 6);
+                  if (/^\d{4}-\d{2}-\d{2}$/.test(bdStr) && bdStr.slice(5, 7) === pm) {
+                    return `<div class="pd-hint-auto" style="color:#c62828;font-weight:700;">🎂 生日：${esc(bdStr)}</div>`;
+                  }
+                  return "";
+                })()}
               </div>
               <div class="field">
                 <label class="field-label">健保自付</label>
@@ -3641,7 +3717,7 @@
               </div>
               <div class="field" style="grid-column:span 2;margin-bottom:0;">
                 <label class="field-label">薪資條備註（會同步顯示給員工）</label>
-                <textarea class="textarea" id="pdRemark" style="min-height:60px;" placeholder="例：含 11 月支援代診津貼、已扣除團購…" ${disAttr}>${esc(adj.remark || "")}</textarea>
+                <textarea class="textarea" id="pdRemark" style="min-height:60px;color:#c62828;font-weight:600;" placeholder="例：含 11 月支援代診津貼、已扣除團購…" ${disAttr}>${esc(adj.remark || "")}</textarea>
               </div>
             </div>
           </div>
@@ -3845,7 +3921,8 @@
                     id: btn.dataset.pdLeaveId,
                     status: btn.dataset.pdLeaveAct,
                   });
-                  toast(btn.dataset.pdLeaveAct === "approved" ? "✅ 已核准假單" : "❌ 已駁回假單");
+                  const st = btn.dataset.pdLeaveAct;
+                  toast(st === "approved" ? "✅ 已核准假單" : (st === "pending" ? "🕒 已改回待審核" : "❌ 已駁回假單"));
                   loadedTabs.overview = false;
                   loadedTabs.leaves = false;
                   await openPayrollDetailDrawer(lineUserId, { keepScroll: true });
