@@ -3477,13 +3477,14 @@
         const curHourlyVal = (adj.hourly_rate_override !== null && adj.hourly_rate_override !== undefined) ? adj.hourly_rate_override : (comp.hourlyRate ?? defaultHourlyVal);
         const compSourceHint = comp.prevPeriodUsed ? `預設代入上期（${esc(comp.prevPeriodUsed)}）` : "預設代入員工主檔";
         const roleOpts = [
-          { group: "正職（月薪制）", items: ["跟診助理", "櫃台助理", "儲備主管", "主管"] },
+          { group: "正職（月薪制）", items: ["跟診助理", "櫃台助理", "諮詢師", "儲備主管", "主管"] },
           { group: "兼職／支援（時薪制）", items: ["兼職", "支援人員"] },
         ];
         const hasKnownRole = roleOpts.some((g) => g.items.includes(effRole));
         const roleOptionsHtml = roleOpts.map((g) =>
           `<optgroup label="${g.group}">${g.items.map((r) => `<option value="${r}" ${effRole === r ? "selected" : ""}>${r}</option>`).join("")}</optgroup>`
         ).join("") + (hasKnownRole ? "" : `<option value="${esc(effRole)}" selected>${esc(effRole)}</option>`);
+        const shortSourceHint = comp.prevPeriodUsed ? `上期：${esc(comp.prevPeriodUsed)}` : "員工主檔預設";
 
         const step7Html = `
           <div class="pd-section">
@@ -3491,23 +3492,26 @@
               <div class="pd-sec-title"><span class="pd-step">7</span>職位、基本薪資、獎金與勞健保</div>
               ${ins.bracketSalary ? `<span class="small muted">投保級距 ${fmtMoney(ins.bracketSalary)}</span>` : ""}
             </div>
-            <div class="pd-form-grid">
+            <div class="pd-form-grid" style="align-items:start;">
               <div class="field">
-                <label class="field-label">本月職位 <span class="badge ${effPayType === "monthly" ? "badge-approved" : "badge-pending"}" id="pdPayTypeBadge" style="margin-left:4px;font-size:10px;">${effPayType === "monthly" ? "月薪制" : "時薪制"}</span></label>
-                <select class="select" id="pdRoleTitleOverride" ${disAttr}>
+                <label class="field-label" style="display:flex;align-items:center;justify-content:space-between;height:20px;line-height:20px;white-space:nowrap;">
+                  <span>本月職位</span>
+                  <span class="badge ${effPayType === "monthly" ? "badge-approved" : "badge-pending"}" id="pdPayTypeBadge" style="font-size:10px;padding:1px 6px;">${effPayType === "monthly" ? "月薪制" : "時薪制"}</span>
+                </label>
+                <select class="select" id="pdRoleTitleOverride" style="height:44px;box-sizing:border-box;" ${disAttr}>
                   ${roleOptionsHtml}
                 </select>
-                <div class="pd-hint-auto">${compSourceHint}</div>
+                <div class="pd-hint-auto" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${shortSourceHint}</div>
               </div>
               <div class="field" id="pdBaseSalaryWrap" style="${effPayType === "monthly" ? "" : "display:none;"}">
-                <label class="field-label">本月底薪（月薪制）</label>
-                <input class="input tabular" id="pdBaseSalaryOverride" type="number" min="0" value="${esc(curBaseVal)}" placeholder="上期：${esc(defaultBaseVal)}" ${disAttr} />
-                <div class="pd-hint-auto">${compSourceHint}；需要可改</div>
+                <label class="field-label" style="display:flex;align-items:center;height:20px;line-height:20px;white-space:nowrap;">本月底薪</label>
+                <input class="input tabular" id="pdBaseSalaryOverride" type="number" min="0" style="height:44px;box-sizing:border-box;" value="${esc(curBaseVal)}" placeholder="${esc(defaultBaseVal)}" ${disAttr} />
+                <div class="pd-hint-auto" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${shortSourceHint}，可改</div>
               </div>
               <div class="field" id="pdHourlyRateWrap" style="${effPayType === "hourly" ? "" : "display:none;"}">
-                <label class="field-label">本月時薪（時薪制）</label>
-                <input class="input tabular" id="pdHourlyRateOverride" type="number" min="0" value="${esc(curHourlyVal)}" placeholder="上期：${esc(defaultHourlyVal)}" ${disAttr} />
-                <div class="pd-hint-auto">${compSourceHint}；需要可改</div>
+                <label class="field-label" style="display:flex;align-items:center;height:20px;line-height:20px;white-space:nowrap;">本月時薪</label>
+                <input class="input tabular" id="pdHourlyRateOverride" type="number" min="0" style="height:44px;box-sizing:border-box;" value="${esc(curHourlyVal)}" placeholder="${esc(defaultHourlyVal)}" ${disAttr} />
+                <div class="pd-hint-auto" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${shortSourceHint}，可改</div>
               </div>
               <div class="field">
                 <label class="field-label">獎金 1 名稱</label>
