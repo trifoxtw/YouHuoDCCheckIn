@@ -3466,23 +3466,48 @@
           </div>
         `;
 
-        // Build 7. Bonuses, pension, insurance, misc, birthday unused, remark
+        // Build 7. Role/Pay-type + Bonuses, pension, insurance, misc, birthday unused, remark
+        const comp = d.compensation || {};
+        const effRoleRaw = String(comp.roleTitle || staff.role_title || "").trim();
+        const effRole = effRoleRaw === "櫃檯助理" ? "櫃台助理" : (effRoleRaw || ((comp.payType === "hourly") ? "兼職" : "跟診助理"));
+        const effPayType = comp.payType === "hourly" ? "hourly" : "monthly";
+        const defaultBaseVal = comp.defaultBaseSalary ?? staff.base_salary ?? 0;
+        const defaultHourlyVal = comp.defaultHourlyRate ?? staff.hourly_rate ?? 0;
+        const curBaseVal = (adj.base_salary_override !== null && adj.base_salary_override !== undefined) ? adj.base_salary_override : (comp.baseSalary ?? defaultBaseVal);
+        const curHourlyVal = (adj.hourly_rate_override !== null && adj.hourly_rate_override !== undefined) ? adj.hourly_rate_override : (comp.hourlyRate ?? defaultHourlyVal);
+        const compSourceHint = comp.prevPeriodUsed ? `預設代入上期（${esc(comp.prevPeriodUsed)}）` : "預設代入員工主檔";
+        const roleOpts = [
+          { group: "正職（月薪制）", items: ["跟診助理", "櫃台助理", "儲備主管", "主管"] },
+          { group: "兼職／支援（時薪制）", items: ["兼職", "支援人員"] },
+        ];
+        const hasKnownRole = roleOpts.some((g) => g.items.includes(effRole));
+        const roleOptionsHtml = roleOpts.map((g) =>
+          `<optgroup label="${g.group}">${g.items.map((r) => `<option value="${r}" ${effRole === r ? "selected" : ""}>${r}</option>`).join("")}</optgroup>`
+        ).join("") + (hasKnownRole ? "" : `<option value="${esc(effRole)}" selected>${esc(effRole)}</option>`);
+
         const step7Html = `
           <div class="pd-section">
             <div class="pd-sec-head">
-              <div class="pd-sec-title"><span class="pd-step">7</span>薪資基準、獎金與勞健保</div>
+              <div class="pd-sec-title"><span class="pd-step">7</span>職位、基本薪資、獎金與勞健保</div>
               ${ins.bracketSalary ? `<span class="small muted">投保級距 ${fmtMoney(ins.bracketSalary)}</span>` : ""}
             </div>
             <div class="pd-form-grid">
               <div class="field">
-                <label class="field-label">本月底薪覆寫（正職）</label>
-                <input class="input tabular" id="pdBaseSalaryOverride" type="number" min="0" placeholder="預設：${esc(staff.base_salary ?? 0)}" value="${esc(adj.base_salary_override ?? "")}" ${disAttr} />
-                <div class="pd-hint-auto">留空用主檔；填寫僅改本月</div>
+                <label class="field-label">本月職位 <span class="badge ${effPayType === "monthly" ? "badge-approved" : "badge-pending"}" id="pdPayTypeBadge" style="margin-left:4px;font-size:10px;">${effPayType === "monthly" ? "月薪制" : "時薪制"}</span></label>
+                <select class="select" id="pdRoleTitleOverride" ${disAttr}>
+                  ${roleOptionsHtml}
+                </select>
+                <div class="pd-hint-auto">${compSourceHint}</div>
               </div>
-              <div class="field">
-                <label class="field-label">本月時薪覆寫（兼職）</label>
-                <input class="input tabular" id="pdHourlyRateOverride" type="number" min="0" placeholder="預設：${esc(staff.hourly_rate ?? 0)}" value="${esc(adj.hourly_rate_override ?? "")}" ${disAttr} />
-                <div class="pd-hint-auto">留空用主檔；填寫僅改本月</div>
+              <div class="field" id="pdBaseSalaryWrap" style="${effPayType === "monthly" ? "" : "display:none;"}">
+                <label class="field-label">本月底薪（月薪制）</label>
+                <input class="input tabular" id="pdBaseSalaryOverride" type="number" min="0" value="${esc(curBaseVal)}" placeholder="上期：${esc(defaultBaseVal)}" ${disAttr} />
+                <div class="pd-hint-auto">${compSourceHint}；需要可改</div>
+              </div>
+              <div class="field" id="pdHourlyRateWrap" style="${effPayType === "hourly" ? "" : "display:none;"}">
+                <label class="field-label">本月時薪（時薪制）</label>
+                <input class="input tabular" id="pdHourlyRateOverride" type="number" min="0" value="${esc(curHourlyVal)}" placeholder="上期：${esc(defaultHourlyVal)}" ${disAttr} />
+                <div class="pd-hint-auto">${compSourceHint}；需要可改</div>
               </div>
               <div class="field">
                 <label class="field-label">獎金 1 名稱</label>
@@ -3606,6 +3631,8 @@
           const faRaw = $("pdFaOverride").value.trim();
           const hRaw = $("pdHealthIns").value.trim();
           const lRaw = $("pdLaborIns").value.trim();
+          const roleSel = ($("pdRoleTitleOverride")?.value ?? "").trim();
+          const selPayType = (roleSel === "兼職" || roleSel === "支援人員" || roleSel.includes("兼職") || roleSel.includes("支援") || roleSel.includes("工讀")) ? "hourly" : "monthly";
           const bsRaw = ($("pdBaseSalaryOverride")?.value ?? "").trim();
           const hrRaw = ($("pdHourlyRateOverride")?.value ?? "").trim();
           const extra_bonus_items = Array.from(document.querySelectorAll("#pdExtraBonusList .pd-extra-bonus-row"))
@@ -3638,8 +3665,10 @@
             misc_adj: miscSum,
             extra_misc_items,
             full_attendance_override: faRaw === "" ? null : Number(faRaw),
-            base_salary_override: bsRaw === "" ? null : Number(bsRaw),
-            hourly_rate_override: hrRaw === "" ? null : Number(hrRaw),
+            role_title_override: roleSel || null,
+            pay_type_override: selPayType,
+            base_salary_override: selPayType === "monthly" ? (bsRaw === "" ? null : Number(bsRaw)) : null,
+            hourly_rate_override: selPayType === "hourly" ? (hrRaw === "" ? null : Number(hrRaw)) : null,
             full_attendance_note: $("pdFaNote").value.trim() || null,
             birthday_unused_shifts: Number($("pdBirthdayUnused").value || 0),
             remark: $("pdRemark").value.trim() || null,
@@ -3694,6 +3723,24 @@
                 };
               }
               return;
+            }
+
+            // Toggle monthly base salary vs hourly rate input based on selected role
+            const roleSelEl = $("pdRoleTitleOverride");
+            if (roleSelEl) {
+              roleSelEl.addEventListener("change", () => {
+                const v = (roleSelEl.value || "").trim();
+                const isHr = v === "兼職" || v === "支援人員" || v.includes("兼職") || v.includes("支援") || v.includes("工讀");
+                const bWrap = $("pdBaseSalaryWrap");
+                const hWrap = $("pdHourlyRateWrap");
+                const badge = $("pdPayTypeBadge");
+                if (bWrap) bWrap.style.display = isHr ? "none" : "";
+                if (hWrap) hWrap.style.display = isHr ? "" : "none";
+                if (badge) {
+                  badge.textContent = isHr ? "時薪制" : "月薪制";
+                  badge.className = `badge ${isHr ? "badge-pending" : "badge-approved"}`;
+                }
+              });
             }
 
             // Dynamic bonus rows
