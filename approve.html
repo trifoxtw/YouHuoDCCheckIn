@@ -1620,7 +1620,7 @@
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok || data.success === false || data.error) {
-        throw new Error(data.error || data.message || `伺服器錯誤（HTTP ${resp.status}）`);
+        throw new Error(data.message || data.error || `伺服器錯誤（HTTP ${resp.status}）`);
       }
       return data;
     }
