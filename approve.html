@@ -1489,7 +1489,7 @@
       payrollPeriod: NOW.yyyymm,
       unlockedPeriods: new Set(),
       payroll: { rows: [], waivedShifts: 0 },
-      settings: { leave_notify: null, leave_admins: null, payroll_waived_shifts: null, shift_schedule: null, payroll_defaults: null },
+      settings: { leave_notify: null, leave_admins: null, payroll_waived_shifts: null, shift_schedule: null, payroll_defaults: null, payroll_export_target: null },
       settingsOpen: false,
       activePayrollDetail: null,
       profileName: "",
@@ -1757,6 +1757,7 @@
             payroll_waived_shifts: sData.payroll_waived_shifts ?? null,
             shift_schedule: sData.shift_schedule ?? null,
             payroll_defaults: sData.payroll_defaults ?? null,
+            payroll_export_target: sData.payroll_export_target ?? null,
           };
           loadedTabs.payroll = true;
         }
@@ -2558,6 +2559,33 @@
             <div style="text-align:right;margin-top:4px;">
               <button class="btn btn-soft btn-sm" id="btnSavePayrollDefaults" type="button">儲存算薪基準</button>
             </div>
+
+            <div class="divider"></div>
+
+            <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;">📁 試算報表輸出位置（Google 雲端硬碟）</div>
+            ${(() => {
+              const exp = state.settings.payroll_export_target || {};
+              return `
+                <div class="pd-form-grid">
+                  <div class="field">
+                    <label class="field-label">上層資料夾名稱</label>
+                    <input class="input" id="cfgExportParentFolder" placeholder="例：*悠活牙醫診所薪資" value="${esc(exp.parent_folder_name || "")}" />
+                  </div>
+                  <div class="field">
+                    <label class="field-label">子資料夾名稱</label>
+                    <input class="input" id="cfgExportSubFolder" placeholder="例：試算表輸出" value="${esc(exp.sub_folder_name || "試算表輸出")}" />
+                  </div>
+                </div>
+                <div class="field" style="margin-top:6px;">
+                  <label class="field-label">指定資料夾 ID（選填，填寫後優先使用）</label>
+                  <input class="input mono" id="cfgExportFolderId" placeholder="Drive 網址 /folders/ 後面的 ID" value="${esc(exp.folder_id || "")}" />
+                  <div class="pd-hint-auto">若兩家診所有同名資料夾，填資料夾 ID 最精準</div>
+                </div>
+                <div style="text-align:right;margin-top:4px;">
+                  <button class="btn btn-soft btn-sm" id="btnSaveExportTarget" type="button">儲存輸出位置</button>
+                </div>
+              `;
+            })()}
 
             <div class="divider"></div>
 
@@ -4291,6 +4319,31 @@
           toast("✅ 已更新基本診數與全勤基準");
         } catch (err) {
           toast(err.message || "儲存算薪基準失敗", "err");
+        } finally {
+          btn.disabled = false;
+        }
+        return;
+      }
+
+      // Save payroll export target folder
+      if (e.target.closest("#btnSaveExportTarget")) {
+        const btn = $("btnSaveExportTarget");
+        btn.disabled = true;
+        try {
+          const rule_value = {
+            parent_folder_name: ($("cfgExportParentFolder").value || "").trim(),
+            sub_folder_name: ($("cfgExportSubFolder").value || "試算表輸出").trim(),
+            folder_id: ($("cfgExportFolderId").value || "").trim(),
+          };
+          await callApi({
+            action: "settings_update",
+            rule_name: "payroll_export_target",
+            rule_value,
+          });
+          state.settings.payroll_export_target = rule_value;
+          toast("✅ 已更新試算報表輸出資料夾");
+        } catch (err) {
+          toast(err.message || "儲存輸出位置失敗", "err");
         } finally {
           btn.disabled = false;
         }
