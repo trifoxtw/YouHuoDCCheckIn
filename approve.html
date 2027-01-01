@@ -1120,7 +1120,7 @@
       background: #fffbeb;
     }
     .al-time { font-weight: 700; color: var(--text-main); display: block; }
-    .al-time.is-ot { color: var(--warn); }
+    .al-time.is-ot { color: #ea580c; font-weight: 800; }
     .al-time.is-override { color: #b45309; }
     .al-raw {
       display: block;
@@ -3446,6 +3446,15 @@
         `;
 
         // Build 4. AL:AR 7-col punch grid
+        const activeSched = d.schedule || state.settings.shift_schedule || {
+          morning: { start: "09:05", end: "12:00" },
+          afternoon: { start: "13:50", end: "17:30" },
+          evening: { start: "18:25", end: "21:30" },
+        };
+        const hmToMinSafe = (hm) => {
+          const m = String(hm || "").match(/^(\d{1,2}):(\d{2})$/);
+          return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+        };
         const cellHtml = (row, slotKey, shift, type) => {
           const cellObj = (row.cells && row.cells[slotKey]) || row[slotKey] || {};
           const isObj = typeof cellObj === "object" && cellObj !== null;
@@ -3455,8 +3464,13 @@
           const ovHm = isObj ? (cellObj.overrideHm || formatHmFromAny(ovIso)) : "";
           const isIgnored = isObj ? Boolean(cellObj.isIgnored) : false;
           const note = isObj ? (cellObj.note || "") : "";
-          const isOt = isObj ? Boolean(cellObj.isOt || Number(cellObj.otMin || 0) > 0) : false;
           const effHm = isIgnored ? "" : (ovHm || rawHm);
+          const effMin = hmToMinSafe(effHm);
+          const endMin = hmToMinSafe(activeSched?.[shift]?.end);
+          const isOt = Boolean(
+            (isObj && (cellObj.isOt || Number(cellObj.otMin || 0) > 0)) ||
+            (type === "off" && effMin !== null && endMin !== null && effMin > endMin)
+          );
 
           return `<td class="al-cell ${ovHm ? "is-override" : ""} ${isIgnored ? "is-ignored" : ""}" data-ov-date="${esc(row.date || row.workDate || "")}" data-ov-shift="${shift}" data-ov-type="${type}" data-ov-raw="${esc(rawHm)}" data-ov-cur="${esc(ovHm)}" data-ov-ignored="${isIgnored ? "1" : "0"}" data-ov-note="${esc(note)}">
             ${isIgnored
