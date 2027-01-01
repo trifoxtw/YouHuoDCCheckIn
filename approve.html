@@ -1120,7 +1120,8 @@
       background: #fffbeb;
     }
     .al-time { font-weight: 700; color: var(--text-main); display: block; }
-    .al-time.is-ot { color: #ea580c; font-weight: 800; }
+    .al-time.is-ot { color: #15803d; font-weight: 800; }
+    .al-time.is-late { color: #dc2626; font-weight: 800; }
     .al-time.is-override { color: #b45309; }
     .al-raw {
       display: block;
@@ -3455,6 +3456,11 @@
           const m = String(hm || "").match(/^(\d{1,2}):(\d{2})$/);
           return m ? Number(m[1]) * 60 + Number(m[2]) : null;
         };
+        const slotTotals = {
+          morning_on: 0, morning_off: 0,
+          afternoon_on: 0, afternoon_off: 0,
+          evening_on: 0, evening_off: 0,
+        };
         const cellHtml = (row, slotKey, shift, type) => {
           const cellObj = (row.cells && row.cells[slotKey]) || row[slotKey] || {};
           const isObj = typeof cellObj === "object" && cellObj !== null;
@@ -3466,16 +3472,24 @@
           const note = isObj ? (cellObj.note || "") : "";
           const effHm = isIgnored ? "" : (ovHm || rawHm);
           const effMin = hmToMinSafe(effHm);
+          const startMin = hmToMinSafe(activeSched?.[shift]?.start);
           const endMin = hmToMinSafe(activeSched?.[shift]?.end);
-          const isOt = Boolean(
-            (isObj && (cellObj.isOt || Number(cellObj.otMin || 0) > 0)) ||
-            (type === "off" && effMin !== null && endMin !== null && effMin > endMin)
-          );
+          let isLate = false;
+          let isOt = false;
+          if (!isIgnored && effMin !== null) {
+            if (type === "on" && startMin !== null && effMin > startMin) {
+              isLate = true;
+              slotTotals[`${shift}_on`] += (effMin - startMin);
+            } else if (type === "off" && endMin !== null && effMin > endMin) {
+              isOt = true;
+              slotTotals[`${shift}_off`] += (effMin - endMin);
+            }
+          }
 
           return `<td class="al-cell ${ovHm ? "is-override" : ""} ${isIgnored ? "is-ignored" : ""}" data-ov-date="${esc(row.date || row.workDate || "")}" data-ov-shift="${shift}" data-ov-type="${type}" data-ov-raw="${esc(rawHm)}" data-ov-cur="${esc(ovHm)}" data-ov-ignored="${isIgnored ? "1" : "0"}" data-ov-note="${esc(note)}">
             ${isIgnored
               ? `${rawHm ? `<span class="al-raw">${esc(rawHm)}</span>` : `<span class="al-empty">—</span>`}<span class="al-ignored-tag">略</span>`
-              : `${effHm ? `<span class="al-time ${ovHm ? "is-override" : (isOt ? "is-ot" : "")}">${esc(effHm)}</span>` : `<span class="al-empty">—</span>`}${ovHm && rawHm ? `<span class="al-raw">${esc(rawHm)}</span>` : ""}`
+              : `${effHm ? `<span class="al-time ${isLate ? "is-late" : (isOt ? "is-ot" : (ovHm ? "is-override" : ""))}">${esc(effHm)}</span>` : `<span class="al-empty">—</span>`}${ovHm && rawHm ? `<span class="al-raw">${esc(rawHm)}</span>` : ""}`
             }
           </td>`;
         };
@@ -3516,9 +3530,20 @@
                   </tr>
                 </thead>
                 <tbody>${alRowsHtml}</tbody>
+                <tfoot>
+                  <tr style="background:#f1f5f9;border-top:2px solid #cbd5e1;font-weight:800;font-size:12px;">
+                    <td style="text-align:center;padding:6px 2px;color:#334155;">小計</td>
+                    <td class="tabular" style="text-align:center;padding:6px 2px;color:#dc2626;">${slotTotals.morning_on}</td>
+                    <td class="tabular" style="text-align:center;padding:6px 2px;color:#15803d;">${slotTotals.morning_off}</td>
+                    <td class="tabular" style="text-align:center;padding:6px 2px;color:#dc2626;">${slotTotals.afternoon_on}</td>
+                    <td class="tabular" style="text-align:center;padding:6px 2px;color:#15803d;">${slotTotals.afternoon_off}</td>
+                    <td class="tabular" style="text-align:center;padding:6px 2px;color:#dc2626;">${slotTotals.evening_on}</td>
+                    <td class="tabular" style="text-align:center;padding:6px 2px;color:#15803d;">${slotTotals.evening_off}</td>
+                  </tr>
+                </tfoot>
               </table>
             </div>
-            <div class="small muted" style="margin-top:6px;">黃底＝主管覆寫（劃線保留原始打卡）；橘字＝下班加班。</div>
+            <div class="small muted" style="margin-top:6px;">黃底 = 修改、紅字 = 遲到、綠字 = 加班</div>
           </div>
         `;
 
