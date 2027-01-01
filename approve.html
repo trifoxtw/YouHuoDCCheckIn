@@ -2424,7 +2424,8 @@
             const cur = String(selectedCat || extraCats[0] || "其他支出").trim();
             const list = extraCats.includes(cur) ? extraCats : [...extraCats, cur];
             return list.map((c) => `<option value="${esc(c)}" ${c === cur ? "selected" : ""}>${esc(c)}</option>`).join("")
-              + `<option value="__CUSTOM__">➕ 自填新分類…</option>`;
+              + `<option value="__CUSTOM__">➕ 自填新分類…</option>`
+              + `<option value="__MANAGE__">🗑 管理／刪除分類…</option>`;
           };
           const renderClinicExpenseSummaryHtml = (itemsList) => {
             const isSupportStaff = (row) => String(row.staff_category || "").includes("支援") || String(row.role_title || "").includes("支援");
@@ -4612,7 +4613,9 @@
           const cats = (state.settings.payroll_extra_categories && Array.isArray(state.settings.payroll_extra_categories.categories) && state.settings.payroll_extra_categories.categories.length > 0)
             ? state.settings.payroll_extra_categories.categories
             : ["支援薪資", "獎金", "其他支出"];
-          const opts = cats.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("") + `<option value="__CUSTOM__">➕ 自填新分類…</option>`;
+          const opts = cats.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("")
+            + `<option value="__CUSTOM__">➕ 自填新分類…</option>`
+            + `<option value="__MANAGE__">🗑 管理／刪除分類…</option>`;
           const row = document.createElement("div");
           row.className = "pe-row";
           row.style.cssText = "display:flex;flex-direction:column;gap:5px;padding:8px;border:1px solid #e2e8f0;border-radius:10px;background:#fafcfb;";
@@ -5037,11 +5040,91 @@
         return;
       }
       if (e.target.classList && e.target.classList.contains("pe-cat")) {
+        const curCats = (state.settings.payroll_extra_categories && Array.isArray(state.settings.payroll_extra_categories.categories) && state.settings.payroll_extra_categories.categories.length > 0)
+          ? [...state.settings.payroll_extra_categories.categories]
+          : ["小施薪資", "他院支援本院人員薪資", "支援薪資", "獎金", "其他支出"];
+        const rebuildAllCatSelects = (cats, forceTarget, targetVal) => {
+          document.querySelectorAll("#payrollExtraItemsList .pe-cat").forEach((sel) => {
+            const prevVal = (sel === forceTarget && targetVal) ? targetVal : sel.value;
+            const keepVal = cats.includes(prevVal) ? prevVal : (cats[0] || "其他支出");
+            sel.innerHTML = cats.map((c) => `<option value="${esc(c)}" ${c === keepVal ? "selected" : ""}>${esc(c)}</option>`).join("")
+              + `<option value="__CUSTOM__">➕ 自填新分類…</option>`
+              + `<option value="__MANAGE__">🗑 管理／刪除分類…</option>`;
+          });
+        };
+        if (e.target.value === "__MANAGE__") {
+          const triggerSel = e.target;
+          triggerSel.value = curCats[0] || "其他支出";
+          const renderCatManager = () => {
+            const list = (state.settings.payroll_extra_categories && Array.isArray(state.settings.payroll_extra_categories.categories))
+              ? [...state.settings.payroll_extra_categories.categories]
+              : [...curCats];
+            openModal({
+              title: "管理添增細項分類",
+              bodyHtml: `
+                <div style="font-size:13px;color:var(--text-sub);margin-bottom:10px;">點擊右側垃圾桶即可移除不再使用的分類（至少保留 1 個）。</div>
+                <div id="catMgrList" style="display:flex;flex-direction:column;gap:6px;">
+                  ${list.map((c, idx) => `
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;">
+                      <span style="font-weight:700;font-size:14px;">${esc(c)}</span>
+                      <button class="btn btn-danger btn-sm" data-del-cat-idx="${idx}" type="button" ${list.length <= 1 ? "disabled" : ""} style="padding:4px 10px;">🗑 刪除</button>
+                    </div>
+                  `).join("")}
+                </div>
+                <div style="display:flex;gap:6px;margin-top:12px;">
+                  <input class="input" id="catMgrNewInput" placeholder="新增分類名稱" style="height:40px;flex:1;" />
+                  <button class="btn btn-primary btn-sm" id="catMgrAddBtn" type="button" style="height:40px;">➕ 新增</button>
+                </div>
+              `,
+              footHtml: `<button class="btn btn-outline" id="catMgrCloseBtn" type="button">完成</button>`,
+              onMount: () => {
+                $("catMgrCloseBtn").onclick = closeModal;
+                $("catMgrAddBtn").onclick = async () => {
+                  const nm = ($("catMgrNewInput").value || "").trim();
+                  if (!nm) return;
+                  if (!list.includes(nm)) {
+                    const next = [...list, nm];
+                    try {
+                      await callApi({ action: "settings_update", rule_name: "payroll_extra_categories", rule_value: { categories: next } });
+                      state.settings.payroll_extra_categories = { categories: next };
+                      rebuildAllCatSelects(next, triggerSel, nm);
+                      toast(`✅ 已新增分類「${nm}」`);
+                      renderCatManager();
+                    } catch (err) {
+                      toast(err.message || "新增分類失敗", "err");
+                    }
+                  } else {
+                    toast("該分類已存在", "warn");
+                  }
+                };
+                $("modalBody").querySelectorAll("[data-del-cat-idx]").forEach((btn) => {
+                  btn.onclick = async () => {
+                    const idx = Number(btn.dataset.delCatIdx);
+                    const removed = list[idx];
+                    if (list.length <= 1) return;
+                    const next = list.filter((_, i) => i !== idx);
+                    btn.disabled = true;
+                    try {
+                      await callApi({ action: "settings_update", rule_name: "payroll_extra_categories", rule_value: { categories: next } });
+                      state.settings.payroll_extra_categories = { categories: next };
+                      rebuildAllCatSelects(next);
+                      refreshLiveClinicExpenseCard();
+                      toast(`🗑 已刪除分類「${removed}」`);
+                      renderCatManager();
+                    } catch (err) {
+                      toast(err.message || "刪除分類失敗", "err");
+                      btn.disabled = false;
+                    }
+                  };
+                });
+              },
+            });
+          };
+          renderCatManager();
+          return;
+        }
         if (e.target.value === "__CUSTOM__") {
           const newCat = (window.prompt("請輸入新分類名稱：") || "").trim();
-          const curCats = (state.settings.payroll_extra_categories && Array.isArray(state.settings.payroll_extra_categories.categories))
-            ? [...state.settings.payroll_extra_categories.categories]
-            : ["支援薪資", "獎金", "其他支出"];
           if (!newCat) {
             e.target.value = curCats[0] || "其他支出";
             return;
@@ -5056,12 +5139,7 @@
               toast(err.message || "儲存新分類失敗", "err");
             }
           }
-          // Update all category dropdowns to include the newly added category
-          document.querySelectorAll("#payrollExtraItemsList .pe-cat").forEach((sel) => {
-            const prevVal = sel === e.target ? newCat : sel.value;
-            sel.innerHTML = curCats.map((c) => `<option value="${esc(c)}" ${c === prevVal ? "selected" : ""}>${esc(c)}</option>`).join("")
-              + `<option value="__CUSTOM__">➕ 自填新分類…</option>`;
-          });
+          rebuildAllCatSelects(curCats, e.target, newCat);
         }
         refreshLiveClinicExpenseCard();
         return;
