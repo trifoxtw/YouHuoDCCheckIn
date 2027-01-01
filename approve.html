@@ -2418,7 +2418,7 @@
               </div>`
             : (periodLocked ? `<div class="hist-banner">🔒 歷史月份唯讀比對 — 結算金額皆由本系統公式純算，未參考舊試算表數字。</div>` : "")
           }
-          <div class="small muted" style="margin-bottom:8px;">👆 點擊任一員工卡片或列，開啟「單人算薪明細除錯」抽屜${periodLocked ? "（歷史唯讀比對模式）" : "（含 AL:AR 打卡編修、全勤判定、勞健保、AF:AJ 公式預覽）"}。</div>
+          <div class="small muted" style="margin-bottom:8px;">👆 點擊任一員工卡片或列，開啟「個人薪資細項」${periodLocked ? "（歷史唯讀比對模式）" : ""}。</div>
           <div class="mobile-only">${rows.map((r) => {
             const uid = r.lineUserId || r.line_user_id || "";
             const name = r.fullName || r.full_name || r.employee_name || staffNameById(uid);
@@ -3313,9 +3313,9 @@
 
       if (!opts.keepScroll) {
         openModal({
-          title: "單人算薪明細除錯",
+          title: "個人薪資細項",
           wide: true,
-          bodyHtml: `<div class="empty-state"><span class="spinner"></span>正在核算 ${esc(state.payrollPeriod)} 明細與 AL:AR 打卡表…</div>`,
+          bodyHtml: `<div class="empty-state"><span class="spinner"></span>正在開啟${esc(staffNameById(lineUserId))}${esc(state.payrollPeriod)}薪資……</div>`,
           footHtml: `<button class="btn btn-outline" id="btnClosePdLoading" type="button">關閉</button>`,
           onMount: () => { $("btnClosePdLoading").onclick = closeModal; },
         });
