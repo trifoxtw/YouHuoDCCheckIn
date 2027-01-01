@@ -3564,11 +3564,24 @@
         }
 
         // FIFO allocation across annual_leave_ledger grants & uses
+        const fmtDaysShifts = (sh) => {
+          const s = Number(Number(sh || 0).toFixed(2));
+          const dd = Number((s / 2).toFixed(2));
+          return `${fmtNum(dd)}日（${fmtNum(s)}診）`;
+        };
         const rawEntries = Array.isArray(al.entries) ? al.entries : [];
         const grantsSorted = rawEntries
           .filter((en) => String(en.event_type || "") === "grant" && Number(en.shifts || 0) > 0)
           .slice()
           .sort((a, b) => String(a.event_date || "").localeCompare(String(b.event_date || "")));
+        const latestGrant = grantsSorted.length > 0 ? grantsSorted[grantsSorted.length - 1] : null;
+        const latestGrantDate = latestGrant ? String(latestGrant.event_date || "") : "";
+        const latestGrantShifts = latestGrant ? Number(latestGrant.shifts || 0) : 0;
+        const usedSinceLatest = latestGrantDate
+          ? rawEntries
+              .filter((en) => String(en.event_type || "") === "use" && String(en.event_date || "") >= latestGrantDate)
+              .reduce((acc, en) => acc + Math.abs(Number(en.shifts || 0)), 0)
+          : 0;
         const totalUsedRaw = rawEntries
           .filter((en) => String(en.event_type || "") === "use")
           .reduce((acc, en) => acc + Math.abs(Number(en.shifts || 0)), 0);
@@ -3582,13 +3595,11 @@
           return { idx: idx + 1, date: String(g.event_date || ""), ymTag, issued, consumed, left };
         });
         const activeTranches = tranches.filter((t) => t.left > 0);
-        const totalIssuedAll = tranches.reduce((acc, t) => acc + t.issued, 0);
-        const issuedSummary = activeTranches.length > 1
-          ? activeTranches.map((t, i) => `第${i + 1}期(${t.ymTag || "-"}) ${fmtNum(t.issued)} 診`).join("、")
-          : `${fmtNum(totalIssuedAll)} 診`;
-        const remainSummary = activeTranches.length > 1
-          ? activeTranches.map((t, i) => `${i === 0 ? "前一期" : `第${i + 1}期`}剩 ${fmtNum(t.left)} 診`).join("、") + `（合計 ${fmtNum(al.remaining ?? 0)} 診）`
-          : `${fmtNum(al.remaining ?? 0)} 診`;
+        const issuedSummary = latestGrant
+          ? fmtDaysShifts(latestGrantShifts)
+          : fmtDaysShifts(0);
+        const usedSummary = fmtDaysShifts(usedSinceLatest);
+        const remainSummary = fmtDaysShifts(al.remaining ?? 0);
 
         // 舊期剩餘診數與折現金額（FIFO 前一期優先結算）
         const oldRemShifts = activeTranches.length > 1
@@ -3605,10 +3616,10 @@
           milestoneMsg = `已發放滿六個月特休，共 ${newDays} 日合計 ${newDays * 2} 診`;
         } else if (isAnniversaryGrant) {
           const actionWord = isDeferredThisMonth ? "延後結算" : "已結算";
-          milestoneMsg = `${actionWord}舊期剩餘特休 ${fmtNum(oldRemShifts)} 診共 ${fmtMoney(settleAmt)} 元，新期發放 ${newDays} 日合計 ${newDays * 2} 診`;
+          milestoneMsg = `${actionWord}舊期剩餘特休 ${fmtDaysShifts(oldRemShifts)} 共 ${fmtMoney(settleAmt)} 元，新期發放 ${newDays} 日合計 ${newDays * 2} 診`;
         } else if (deferredFromPeriod || isDeferredThisMonth) {
           const actionWord = isDeferredThisMonth ? "延後結算" : "已結算";
-          milestoneMsg = `${actionWord}舊期剩餘特休 ${fmtNum(oldRemShifts)} 診共 ${fmtMoney(settleAmt)} 元`;
+          milestoneMsg = `${actionWord}舊期剩餘特休 ${fmtDaysShifts(oldRemShifts)} 共 ${fmtMoney(settleAmt)} 元`;
         }
 
         if (milestoneMsg) {
@@ -3628,12 +3639,12 @@
           <div class="pd-section">
             <div class="pd-sec-head">
               <div class="pd-sec-title"><span class="pd-step">5</span>特休使用與回補</div>
-              <span class="badge badge-approved">剩餘 ${fmtNum(al.remaining ?? 0)} 診</span>
+              <span class="badge badge-approved">剩餘 ${esc(remainSummary)}</span>
             </div>
             <div style="font-size:12.5px;color:var(--text-main);line-height:1.65;margin-bottom:${isLocked ? "0" : "8px"};">
               <div>到職日：<strong>${esc(onboardStr || "未設定")}</strong>｜年資：<strong>${esc(tenureText)}</strong></div>
-              <div>已發：<strong>${esc(issuedSummary)}</strong></div>
-              <div>已用：<strong>${fmtNum(totalUsedRaw)} 診</strong>${activeTranches.length > 1 ? `（優先扣前一期）` : ""}</div>
+              <div>已發：<strong>${esc(issuedSummary)}</strong>${latestGrantDate ? ` <span class="small muted">(${esc(latestGrantDate)})</span>` : ""}</div>
+              <div>已用：<strong>${esc(usedSummary)}</strong>${activeTranches.length > 1 ? `（優先扣前一期）` : ""}</div>
               <div>剩餘：<strong>${esc(remainSummary)}</strong></div>
             </div>
             ${isLocked ? "" : `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
