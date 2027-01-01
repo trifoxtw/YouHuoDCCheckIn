@@ -3430,7 +3430,7 @@
         const step3Html = `
           <div class="pd-section">
             <div class="pd-sec-head">
-              <div class="pd-sec-title"><span class="pd-step">3</span>遲到與加班分鐘</div>
+              <div class="pd-sec-title"><span class="pd-step">4</span>遲到與加班分鐘</div>
             </div>
             <div class="pd-ot-banner" style="grid-template-columns:1fr 1fr;">
               <div class="pd-ot-box ${lateMin > 0 ? "is-late" : ""}">
@@ -3519,7 +3519,7 @@
         const step4Html = `
           <div class="pd-section">
             <div class="pd-sec-head">
-              <div class="pd-sec-title"><span class="pd-step">4</span>打卡單</div>
+              <div class="pd-sec-title"><span class="pd-step">3</span>打卡單</div>
               <span class="small muted">點任一格編修</span>
             </div>
             <div class="al-wrap">
@@ -3938,7 +3938,7 @@
           : "";
         const drawerSectionsHtml = isExempt
           ? (step2Html + step5Html + step7Html + step8Html)
-          : (step1Html + step2Html + step3Html + step4Html + step5Html + step6Html + step7Html + step8Html);
+          : (step1Html + step2Html + step4Html + step3Html + step5Html + step6Html + step7Html + step8Html);
 
         openModal({
           title: `${isLocked ? "🔒 歷史唯讀" : "💰 單人算薪明細"}｜${fullName}（${state.payrollPeriod}）`,
