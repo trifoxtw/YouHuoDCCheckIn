@@ -2676,6 +2676,14 @@
           </div>
         </div>
       `;
+
+      // Keep the active period pill centered in the horizontal strip (do not jump back to left)
+      const pStrip = $("payrollPeriodStrip");
+      const activePill = pStrip ? pStrip.querySelector(".period-pill.is-active") : null;
+      if (pStrip && activePill) {
+        const targetLeft = activePill.offsetLeft - (pStrip.clientWidth - activePill.offsetWidth) / 2;
+        pStrip.scrollLeft = Math.max(0, targetLeft);
+      }
     }
 
     /* ===== Modals / Bottom Sheets ===== */
