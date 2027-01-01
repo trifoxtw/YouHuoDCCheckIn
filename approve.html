@@ -3737,8 +3737,11 @@
         const step5Html = `
           <div class="pd-section">
             <div class="pd-sec-head" style="align-items:center;">
-              <div class="pd-sec-title"><span class="pd-step">5</span>特休</div>
-              <span class="badge badge-approved" style="font-size:11.5px;white-space:nowrap;">到職：${esc(onboardStr || "未設定")}｜${esc(tenureText)}</span>
+              <div class="pd-sec-title" style="white-space:nowrap;"><span class="pd-step">5</span>特休</div>
+              <span class="badge badge-approved" style="font-size:11.5px;line-height:1.35;padding:4px 10px;border-radius:10px;display:inline-flex;flex-direction:column;align-items:flex-end;">
+                <span>到職：${esc(onboardStr || "未設定")}</span>
+                <span>${esc(tenureText)}</span>
+              </span>
             </div>
             <div style="font-size:12.5px;color:var(--text-main);line-height:1.65;margin-bottom:${isLocked ? "0" : "8px"};">
               <div>已發：<strong>${esc(issuedSummary)}</strong>${latestGrantDate ? ` <span class="small muted">(${esc(latestGrantDate)})</span>` : ""}</div>
