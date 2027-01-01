@@ -3334,7 +3334,7 @@
           <div class="pd-section">
             <div class="pd-sec-head">
               <div class="pd-sec-title"><span class="pd-step">1</span>已上診數</div>
-              <span class="badge badge-cat">${esc(category)}</span>
+              <span class="badge badge-cat">${esc(String(category || "").replace(/^本院/, ""))}</span>
             </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;">
               <div class="pd-stat-box" style="height:100%;display:flex;flex-direction:column;justify-content:center;">
@@ -3417,7 +3417,7 @@
         const step2Html = `
           <div class="pd-section">
             <div class="pd-sec-head">
-              <div class="pd-sec-title"><span class="pd-step">2</span>請假狀況 <span class="section-count">${leaves.length} 筆</span></div>
+              <div class="pd-sec-title"><span class="pd-step">2</span>請假 <span class="section-count">${leaves.length} 筆</span></div>
               ${isLocked ? "" : `<button class="btn btn-soft btn-sm" id="btnPdAddLeave" type="button">➕ 補假單</button>`}
             </div>
             ${approvedSummaryHtml}
@@ -3430,7 +3430,7 @@
         const step3Html = `
           <div class="pd-section">
             <div class="pd-sec-head">
-              <div class="pd-sec-title"><span class="pd-step">4</span>遲到與加班分鐘</div>
+              <div class="pd-sec-title"><span class="pd-step">4</span>遲到與加班</div>
             </div>
             <div class="pd-ot-banner" style="grid-template-columns:1fr 1fr;">
               <div class="pd-ot-box ${lateMin > 0 ? "is-late" : ""}">
