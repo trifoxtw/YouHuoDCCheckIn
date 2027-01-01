@@ -1523,7 +1523,7 @@
       payrollPeriodInitialized: false,
       unlockedPeriods: new Set(),
       payroll: { rows: [], waivedShifts: 0, availablePeriods: [], publishedPeriods: [], oldestUnpublishedPeriod: null },
-      settings: { leave_notify: null, leave_admins: null, payroll_waived_shifts: null, shift_schedule: null, payroll_defaults: null, payroll_export_target: null, payroll_extra_items: null },
+      settings: { leave_notify: null, leave_admins: null, payroll_waived_shifts: null, shift_schedule: null, payroll_defaults: null, payroll_export_target: null, payroll_extra_items: null, payroll_extra_categories: null, payroll_cash_bonuses: null },
       settingsOpen: false,
       activePayrollDetail: null,
       profileName: "",
@@ -1814,6 +1814,8 @@
             payroll_defaults: sData.payroll_defaults ?? null,
             payroll_export_target: sData.payroll_export_target ?? null,
             payroll_extra_items: sData.payroll_extra_items ?? {},
+            payroll_extra_categories: sData.payroll_extra_categories ?? { categories: ["支援薪資", "獎金", "其他支出"] },
+            payroll_cash_bonuses: sData.payroll_cash_bonuses ?? {},
           };
           loadedTabs.payroll = true;
         }
@@ -2409,7 +2411,69 @@
         return "$0";
       };
 
-      const previewHtml = rows.length === 0
+          const cbMapAll = (state.settings.payroll_cash_bonuses && typeof state.settings.payroll_cash_bonuses === "object")
+            ? state.settings.payroll_cash_bonuses
+            : {};
+          const cbPeriodMap = (cbMapAll[state.payrollPeriod] && typeof cbMapAll[state.payrollPeriod] === "object")
+            ? cbMapAll[state.payrollPeriod]
+            : {};
+          const extraCats = (state.settings.payroll_extra_categories && Array.isArray(state.settings.payroll_extra_categories.categories) && state.settings.payroll_extra_categories.categories.length > 0)
+            ? state.settings.payroll_extra_categories.categories
+            : ["支援薪資", "獎金", "其他支出"];
+          const buildCatOptionsHtml = (selectedCat) => {
+            const cur = String(selectedCat || extraCats[0] || "其他支出").trim();
+            const list = extraCats.includes(cur) ? extraCats : [...extraCats, cur];
+            return list.map((c) => `<option value="${esc(c)}" ${c === cur ? "selected" : ""}>${esc(c)}</option>`).join("")
+              + `<option value="__CUSTOM__">➕ 自填新分類…</option>`;
+          };
+          const renderClinicExpenseSummaryHtml = (itemsList) => {
+            const isSupportStaff = (row) => String(row.staff_category || "").includes("支援") || String(row.role_title || "").includes("支援");
+            const clinicPayrollSum = rows.filter((r) => !isSupportStaff(r)).reduce((a, r) => a + Number(r.estimated_net ?? r.net_pay ?? 0), 0);
+            const supportPayrollSum = rows.filter((r) => isSupportStaff(r)).reduce((a, r) => a + Number(r.estimated_net ?? r.net_pay ?? 0), 0);
+            const hasSupport = rows.some((r) => isSupportStaff(r)) && supportPayrollSum !== 0;
+            const cashSum = rows.reduce((a, r) => {
+              const uid = r.lineUserId || r.line_user_id || "";
+              return a + (Number(cbPeriodMap[uid] || 0) || 0);
+            }, 0);
+            const catTotals = new Map();
+            for (const it of (itemsList || [])) {
+              const amt = Number(it.amount) || 0;
+              if (amt === 0 && !String(it.label || "").trim()) continue;
+              const cat = String(it.category || extraCats[0] || "其他支出").trim();
+              catTotals.set(cat, (catTotals.get(cat) || 0) + amt);
+            }
+            const catRowsHtml = Array.from(catTotals.entries()).map(([cat, sum]) => `
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px dashed #e2e8f0;font-size:13.5px;">
+                <span style="color:#475569;">${esc(cat)}</span>
+                <strong class="tabular">${fmtMoney(sum)}</strong>
+              </div>
+            `).join("");
+            const extraSum = Array.from(catTotals.values()).reduce((a, v) => a + v, 0);
+            const grandTotal = clinicPayrollSum + cashSum + (hasSupport ? supportPayrollSum : 0) + extraSum;
+            return `
+              <div style="font-weight:800;font-size:15px;color:#0f5e45;margin-bottom:8px;">全院本月薪資支出</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px dashed #e2e8f0;font-size:13.5px;">
+                <span style="color:#475569;">本院助理薪資</span>
+                <strong class="tabular">${fmtMoney(clinicPayrollSum)}</strong>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px dashed #e2e8f0;font-size:13.5px;">
+                <span style="color:#475569;">現金獎金總計</span>
+                <strong class="tabular">${fmtMoney(cashSum)}</strong>
+              </div>
+              ${hasSupport ? `
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px dashed #e2e8f0;font-size:13.5px;">
+                  <span style="color:#475569;">他院支援本院人員薪資</span>
+                  <strong class="tabular">${fmtMoney(supportPayrollSum)}</strong>
+                </div>
+              ` : ""}
+              ${catRowsHtml}
+              <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 10px 6px 10px;margin-top:6px;border-radius:10px;background:#e6f4ee;">
+                <span style="font-weight:800;font-size:14.5px;color:#0f5e45;">本院總支出</span>
+                <span style="font-weight:900;font-size:18px;color:#0f5e45;" class="tabular">${fmtMoney(grandTotal)}</span>
+              </div>
+            `;
+          };
+          const previewHtml = rows.length === 0
         ? `<div class="card empty-state">本期尚無可預覽的薪資資料</div>`
         : `
           ${isManuallyUnlocked
@@ -2452,6 +2516,10 @@
                   <span class="${diffVal === 0 ? "hist-diff-zero" : "hist-diff-nonzero"}">差額 ${fmtSignedDiff(diffVal)}</span>
                 </div>` : ""}
                 ${remark ? `<div class="pd-remark-pill">備註：${esc(remark)}</div>` : ""}
+              </div>
+              <div class="card" style="margin:-6px 0 12px 0;padding:8px 12px;background:#f8fcfa;border-color:#d7ede4;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                <label class="small" style="font-weight:700;color:#0f5e45;white-space:nowrap;">現金獎金</label>
+                <input class="input tabular" type="number" min="0" placeholder="0" data-cash-bonus-uid="${esc(uid)}" value="${esc(cbPeriodMap[uid] ?? "")}" ${periodLocked ? 'disabled style="max-width:140px;height:36px;padding:4px 8px;background:#f3f4f6;color:#6b7280;"' : 'style="max-width:140px;height:36px;padding:4px 8px;"'} />
               </div>
             `;
           }).join("")}</div>
@@ -2557,7 +2625,7 @@
             : {};
           const items = Array.isArray(allEx[state.payrollPeriod]) && allEx[state.payrollPeriod].length > 0
             ? allEx[state.payrollPeriod]
-            : [{ label: "", amount: "" }];
+            : [{ category: extraCats[0] || "其他支出", label: "", amount: "" }];
           const disEx = periodLocked ? 'disabled style="background:#f3f4f6;color:#6b7280;"' : "";
           const exTotal = items.reduce((acc, it) => acc + (Number(it.amount) || 0), 0);
           return `
@@ -2566,12 +2634,17 @@
                 <div style="font-weight:800;font-size:14.5px;">添增細項</div>
                 <span class="badge badge-approved tabular" id="payrollExtraSubtotal">小計 ${fmtMoney(exTotal)}</span>
               </div>
-              <div id="payrollExtraItemsList" style="display:flex;flex-direction:column;gap:6px;">
+              <div id="payrollExtraItemsList" style="display:flex;flex-direction:column;gap:8px;">
                 ${items.map((it) => `
-                  <div class="pe-row" style="display:grid;grid-template-columns:1fr 110px 36px;gap:6px;align-items:center;">
-                    <input class="input pe-label" placeholder="細項" value="${esc(it.label || "")}" ${disEx} />
-                    <input class="input tabular pe-amount" type="number" placeholder="金額" value="${esc(it.amount ?? "")}" ${disEx} />
-                    ${periodLocked ? `<span></span>` : `<button class="btn btn-danger btn-sm pe-del" type="button" style="height:44px;padding:0;">🗑</button>`}
+                  <div class="pe-row" style="display:flex;flex-direction:column;gap:5px;padding:8px;border:1px solid #e2e8f0;border-radius:10px;background:#fafcfb;">
+                    <div style="display:grid;grid-template-columns:1fr 36px;gap:6px;align-items:center;">
+                      <select class="select pe-cat" style="height:38px;padding:4px 8px;font-size:13px;" ${disEx}>${buildCatOptionsHtml(it.category)}</select>
+                      ${periodLocked ? `<span></span>` : `<button class="btn btn-danger btn-sm pe-del" type="button" style="height:38px;padding:0;">🗑</button>`}
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 110px;gap:6px;align-items:center;">
+                      <input class="input pe-label" placeholder="細項" value="${esc(it.label || "")}" style="height:40px;" ${disEx} />
+                      <input class="input tabular pe-amount" type="number" placeholder="金額" value="${esc(it.amount ?? "")}" style="height:40px;" ${disEx} />
+                    </div>
                   </div>
                 `).join("")}
               </div>
@@ -2581,6 +2654,10 @@
                   <button class="btn btn-primary btn-sm" id="btnSavePayrollExtra" type="button" style="flex:1;">💾 儲存細項</button>
                 </div>
               `}
+            </div>
+
+            <div class="card" id="clinicTotalExpenseCard" style="margin-top:14px;border-color:#b7dccb;">
+              ${renderClinicExpenseSummaryHtml(items)}
             </div>
           `;
         })()}
@@ -4513,6 +4590,7 @@
       }
 
       // Payroll detail drawer
+      if (e.target.closest("[data-cash-bonus-uid]")) return;
       const pdBtn = e.target.closest("[data-open-payroll-detail]");
       if (pdBtn) {
         await openPayrollDetailDrawer(pdBtn.dataset.openPayrollDetail);
@@ -4531,10 +4609,14 @@
       if (e.target.closest("#btnAddPayrollExtra")) {
         const list = $("payrollExtraItemsList");
         if (list) {
+          const cats = (state.settings.payroll_extra_categories && Array.isArray(state.settings.payroll_extra_categories.categories) && state.settings.payroll_extra_categories.categories.length > 0)
+            ? state.settings.payroll_extra_categories.categories
+            : ["支援薪資", "獎金", "其他支出"];
+          const opts = cats.map((c) => `<option value="${esc(c)}">${esc(c)}</option>`).join("") + `<option value="__CUSTOM__">➕ 自填新分類…</option>`;
           const row = document.createElement("div");
           row.className = "pe-row";
-          row.style.cssText = "display:grid;grid-template-columns:1fr 110px 36px;gap:6px;align-items:center;";
-          row.innerHTML = `<input class="input pe-label" placeholder="細項" value="" /><input class="input tabular pe-amount" type="number" placeholder="金額" value="" /><button class="btn btn-danger btn-sm pe-del" type="button" style="height:44px;padding:0;">🗑</button>`;
+          row.style.cssText = "display:flex;flex-direction:column;gap:5px;padding:8px;border:1px solid #e2e8f0;border-radius:10px;background:#fafcfb;";
+          row.innerHTML = `<div style="display:grid;grid-template-columns:1fr 36px;gap:6px;align-items:center;"><select class="select pe-cat" style="height:38px;padding:4px 8px;font-size:13px;">${opts}</select><button class="btn btn-danger btn-sm pe-del" type="button" style="height:38px;padding:0;">🗑</button></div><div style="display:grid;grid-template-columns:1fr 110px;gap:6px;align-items:center;"><input class="input pe-label" placeholder="細項" value="" style="height:40px;" /><input class="input tabular pe-amount" type="number" placeholder="金額" value="" style="height:40px;" /></div>`;
           list.appendChild(row);
         }
         return;
@@ -4552,9 +4634,7 @@
             row.querySelector(".pe-label").value = "";
             row.querySelector(".pe-amount").value = "";
           }
-          const sum = Array.from(list.querySelectorAll(".pe-amount")).reduce((a, el) => a + (Number(el.value) || 0), 0);
-          const sub = $("payrollExtraSubtotal");
-          if (sub) sub.textContent = `小計 ${fmtMoney(sum)}`;
+          refreshLiveClinicExpenseCard();
         }
         return;
       }
@@ -4566,6 +4646,7 @@
         try {
           const items = Array.from(document.querySelectorAll("#payrollExtraItemsList .pe-row"))
             .map((row) => ({
+              category: (row.querySelector(".pe-cat")?.value || "其他支出").trim(),
               label: (row.querySelector(".pe-label")?.value || "").trim(),
               amount: Number(row.querySelector(".pe-amount")?.value || 0),
             }))
@@ -4580,9 +4661,7 @@
             rule_value: curMap,
           });
           state.settings.payroll_extra_items = curMap;
-          const sum = items.reduce((a, it) => a + (Number(it.amount) || 0), 0);
-          const sub = $("payrollExtraSubtotal");
-          if (sub) sub.textContent = `小計 ${fmtMoney(sum)}`;
+          refreshLiveClinicExpenseCard();
           toast("✅ 已儲存添增細項");
         } catch (err) {
           toast(err.message || "儲存添增細項失敗", "err");
@@ -4872,7 +4951,125 @@
       }
     });
 
+    function refreshLiveClinicExpenseCard() {
+      const card = $("clinicTotalExpenseCard");
+      const rows = state.payroll.rows || [];
+      const extraCats = (state.settings.payroll_extra_categories && Array.isArray(state.settings.payroll_extra_categories.categories) && state.settings.payroll_extra_categories.categories.length > 0)
+        ? state.settings.payroll_extra_categories.categories
+        : ["支援薪資", "獎金", "其他支出"];
+      const items = Array.from(document.querySelectorAll("#payrollExtraItemsList .pe-row")).map((row) => ({
+        category: (row.querySelector(".pe-cat")?.value || extraCats[0] || "其他支出").trim(),
+        label: (row.querySelector(".pe-label")?.value || "").trim(),
+        amount: Number(row.querySelector(".pe-amount")?.value || 0),
+      }));
+      const sub = $("payrollExtraSubtotal");
+      if (sub) {
+        const s = items.reduce((a, it) => a + (Number(it.amount) || 0), 0);
+        sub.textContent = `小計 ${fmtMoney(s)}`;
+      }
+      if (!card) return;
+      const isSupportStaff = (row) => String(row.staff_category || "").includes("支援") || String(row.role_title || "").includes("支援");
+      const clinicPayrollSum = rows.filter((r) => !isSupportStaff(r)).reduce((a, r) => a + Number(r.estimated_net ?? r.net_pay ?? 0), 0);
+      const supportPayrollSum = rows.filter((r) => isSupportStaff(r)).reduce((a, r) => a + Number(r.estimated_net ?? r.net_pay ?? 0), 0);
+      const hasSupport = rows.some((r) => isSupportStaff(r)) && supportPayrollSum !== 0;
+      const cbMapAll = (state.settings.payroll_cash_bonuses && typeof state.settings.payroll_cash_bonuses === "object") ? state.settings.payroll_cash_bonuses : {};
+      const cbPeriod = (cbMapAll[state.payrollPeriod] && typeof cbMapAll[state.payrollPeriod] === "object") ? cbMapAll[state.payrollPeriod] : {};
+      const cashSum = rows.reduce((a, r) => a + (Number(cbPeriod[r.lineUserId || r.line_user_id || ""] || 0) || 0), 0);
+      const catTotals = new Map();
+      for (const it of items) {
+        const amt = Number(it.amount) || 0;
+        if (amt === 0 && !it.label) continue;
+        catTotals.set(it.category, (catTotals.get(it.category) || 0) + amt);
+      }
+      const catRowsHtml = Array.from(catTotals.entries()).map(([cat, sum]) => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px dashed #e2e8f0;font-size:13.5px;">
+          <span style="color:#475569;">${esc(cat)}</span>
+          <strong class="tabular">${fmtMoney(sum)}</strong>
+        </div>
+      `).join("");
+      const extraSum = Array.from(catTotals.values()).reduce((a, v) => a + v, 0);
+      const grandTotal = clinicPayrollSum + cashSum + (hasSupport ? supportPayrollSum : 0) + extraSum;
+      card.innerHTML = `
+        <div style="font-weight:800;font-size:15px;color:#0f5e45;margin-bottom:8px;">全院本月薪資支出</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px dashed #e2e8f0;font-size:13.5px;">
+          <span style="color:#475569;">本院助理薪資</span>
+          <strong class="tabular">${fmtMoney(clinicPayrollSum)}</strong>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px dashed #e2e8f0;font-size:13.5px;">
+          <span style="color:#475569;">現金獎金總計</span>
+          <strong class="tabular">${fmtMoney(cashSum)}</strong>
+        </div>
+        ${hasSupport ? `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px dashed #e2e8f0;font-size:13.5px;">
+            <span style="color:#475569;">他院支援本院人員薪資</span>
+            <strong class="tabular">${fmtMoney(supportPayrollSum)}</strong>
+          </div>
+        ` : ""}
+        ${catRowsHtml}
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 10px 6px 10px;margin-top:6px;border-radius:10px;background:#e6f4ee;">
+          <span style="font-weight:800;font-size:14.5px;color:#0f5e45;">本院總支出</span>
+          <span style="font-weight:900;font-size:18px;color:#0f5e45;" class="tabular">${fmtMoney(grandTotal)}</span>
+        </div>
+      `;
+    }
+
     document.addEventListener("change", async (e) => {
+      if (e.target.dataset && e.target.dataset.cashBonusUid) {
+        const uid = e.target.dataset.cashBonusUid;
+        const val = Number(e.target.value || 0);
+        const curAll = (state.settings.payroll_cash_bonuses && typeof state.settings.payroll_cash_bonuses === "object")
+          ? { ...state.settings.payroll_cash_bonuses }
+          : {};
+        const curPeriod = (curAll[state.payrollPeriod] && typeof curAll[state.payrollPeriod] === "object")
+          ? { ...curAll[state.payrollPeriod] }
+          : {};
+        if (val === 0) delete curPeriod[uid];
+        else curPeriod[uid] = val;
+        curAll[state.payrollPeriod] = curPeriod;
+        state.settings.payroll_cash_bonuses = curAll;
+        refreshLiveClinicExpenseCard();
+        try {
+          await callApi({ action: "settings_update", rule_name: "payroll_cash_bonuses", rule_value: curAll });
+          toast("已儲存現金獎金");
+        } catch (err) {
+          toast(err.message || "儲存現金獎金失敗", "err");
+        }
+        return;
+      }
+      if (e.target.classList && e.target.classList.contains("pe-cat")) {
+        if (e.target.value === "__CUSTOM__") {
+          const newCat = (window.prompt("請輸入新分類名稱：") || "").trim();
+          const curCats = (state.settings.payroll_extra_categories && Array.isArray(state.settings.payroll_extra_categories.categories))
+            ? [...state.settings.payroll_extra_categories.categories]
+            : ["支援薪資", "獎金", "其他支出"];
+          if (!newCat) {
+            e.target.value = curCats[0] || "其他支出";
+            return;
+          }
+          if (!curCats.includes(newCat)) {
+            curCats.push(newCat);
+            state.settings.payroll_extra_categories = { categories: curCats };
+            try {
+              await callApi({ action: "settings_update", rule_name: "payroll_extra_categories", rule_value: { categories: curCats } });
+              toast(`✅ 已新增分類「${newCat}」`);
+            } catch (err) {
+              toast(err.message || "儲存新分類失敗", "err");
+            }
+          }
+          // Update all category dropdowns to include the newly added category
+          document.querySelectorAll("#payrollExtraItemsList .pe-cat").forEach((sel) => {
+            const prevVal = sel === e.target ? newCat : sel.value;
+            sel.innerHTML = curCats.map((c) => `<option value="${esc(c)}" ${c === prevVal ? "selected" : ""}>${esc(c)}</option>`).join("")
+              + `<option value="__CUSTOM__">➕ 自填新分類…</option>`;
+          });
+        }
+        refreshLiveClinicExpenseCard();
+        return;
+      }
+      if (e.target.classList && (e.target.classList.contains("pe-amount") || e.target.classList.contains("pe-label"))) {
+        refreshLiveClinicExpenseCard();
+        return;
+      }
       if (e.target.id === "broadcastGroupSelect") {
         state.broadcastGroup = e.target.value;
         renderStaff();
