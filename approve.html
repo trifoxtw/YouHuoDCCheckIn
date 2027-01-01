@@ -3312,10 +3312,12 @@
       const prevScroll = opts.keepScroll && bodyEl ? bodyEl.scrollTop : 0;
 
       if (!opts.keepScroll) {
+        const loadingRow = (state.payroll.rows || []).find((r) => (r.line_user_id || r.lineUserId) === lineUserId);
+        const loadingName = loadingRow?.full_name || loadingRow?.fullName || loadingRow?.employee_name || staffNameById(lineUserId);
         openModal({
           title: "個人薪資細項",
           wide: true,
-          bodyHtml: `<div class="empty-state"><span class="spinner"></span>正在開啟${esc(staffNameById(lineUserId))}${esc(state.payrollPeriod)}薪資……</div>`,
+          bodyHtml: `<div class="empty-state"><span class="spinner"></span>正在開啟${esc(loadingName)}${esc(state.payrollPeriod)}薪資……</div>`,
           footHtml: `<button class="btn btn-outline" id="btnClosePdLoading" type="button">關閉</button>`,
           onMount: () => { $("btnClosePdLoading").onclick = closeModal; },
         });
