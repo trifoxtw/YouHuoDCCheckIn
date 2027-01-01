@@ -3460,7 +3460,7 @@
         if (dblTotal > 0) approvedSummaryParts.push(`雙倍薪已核准 <strong>${fmtNum(dblTotal)}</strong> 診`);
         if (mtgMinTotal > 0) approvedSummaryParts.push(`開會已核准 <strong>${fmtNum(mtgMinTotal)}</strong> 分鐘`);
         const approvedSummaryHtml = approvedSummaryParts.length > 0
-          ? `<div style="font-size:12.5px;color:#c62828;font-weight:700;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:7px 10px;margin-bottom:8px;line-height:1.55;">已核准彙總：${approvedSummaryParts.join("｜")}</div>`
+          ? `<div style="font-size:12.5px;color:#c62828;font-weight:700;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:7px 10px;margin-bottom:8px;line-height:1.55;">已核准：${approvedSummaryParts.join("｜")}</div>`
           : "";
 
         const leavesHtml = leaves.length === 0
