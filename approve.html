@@ -3838,14 +3838,6 @@
           .filter((en) => String(en.event_type || "") === "grant" && Number(en.shifts || 0) > 0)
           .slice()
           .sort((a, b) => String(a.event_date || "").localeCompare(String(b.event_date || "")));
-        const latestGrant = grantsSorted.length > 0 ? grantsSorted[grantsSorted.length - 1] : null;
-        const latestGrantDate = latestGrant ? String(latestGrant.event_date || "") : "";
-        const latestGrantShifts = latestGrant ? Number(latestGrant.shifts || 0) : 0;
-        const usedSinceLatest = latestGrantDate
-          ? rawEntries
-              .filter((en) => String(en.event_type || "") === "use" && String(en.event_date || "") >= latestGrantDate)
-              .reduce((acc, en) => acc + Math.abs(Number(en.shifts || 0)), 0)
-          : 0;
         const totalUsedRaw = rawEntries
           .filter((en) => String(en.event_type || "") === "use")
           .reduce((acc, en) => acc + Math.abs(Number(en.shifts || 0)), 0);
@@ -3859,16 +3851,29 @@
           return { idx: idx + 1, date: String(g.event_date || ""), ymTag, issued, consumed, left };
         });
         const activeTranches = tranches.filter((t) => t.left > 0);
-        const issuedSummary = latestGrant
-          ? fmtDaysShifts(latestGrantShifts)
+        const curPeriodYm = `${String(state.payrollPeriod || "").slice(0, 4)}-${String(state.payrollPeriod || "").slice(4, 6)}`;
+        const priorTranches = tranches.filter((t) => t.date.slice(0, 7) < curPeriodYm);
+        // 新發特休當月：上方顯示前一期特休的完整資訊（已發/已用/剩餘），方便核對結算原因
+        const displayTranche = (isAnniversaryGrant && priorTranches.length > 0)
+          ? priorTranches[priorTranches.length - 1]
+          : (tranches.length > 0 ? tranches[tranches.length - 1] : null);
+        const displayGrantDate = displayTranche ? displayTranche.date : "";
+        const issuedSummary = displayTranche
+          ? fmtDaysShifts(displayTranche.issued)
           : fmtDaysShifts(0);
-        const usedSummary = fmtDaysShifts(usedSinceLatest);
-        const remainSummary = fmtDaysShifts(al.remaining ?? 0);
+        const usedSummary = displayTranche
+          ? fmtDaysShifts(displayTranche.consumed)
+          : fmtDaysShifts(0);
+        const remainSummary = (isAnniversaryGrant && priorTranches.length > 0)
+          ? fmtDaysShifts(displayTranche.left)
+          : fmtDaysShifts(al.remaining ?? 0);
 
         // 舊期剩餘診數與折現金額（FIFO 前一期優先結算）
-        const oldRemShifts = activeTranches.length > 1
-          ? activeTranches[0].left
-          : (deferredFromPeriod ? Math.max(0, Number(al.remaining ?? 0)) : 0);
+        const oldRemShifts = (isAnniversaryGrant && priorTranches.length > 0)
+          ? priorTranches[priorTranches.length - 1].left
+          : (activeTranches.length > 1
+              ? activeTranches[0].left
+              : (deferredFromPeriod ? Math.max(0, Number(al.remaining ?? 0)) : 0));
         const baseSalNum = Number((d.compensation?.baseSalary ?? staff.base_salary) || 0);
         const settleAmt = (baseShifts > 0 && oldRemShifts > 0 && baseSalNum > 0)
           ? Math.round((baseSalNum / baseShifts) * oldRemShifts)
@@ -3877,10 +3882,10 @@
         let alMilestoneHtml = "";
         let milestoneMsg = "";
         if (isSixMonthGrant) {
-          milestoneMsg = `已發放滿六個月特休，共 ${newDays} 日合計 ${newDays * 2} 診`;
+          milestoneMsg = `已發放滿六個月特休，共 ${newDays} 日合計 ${newDays * 2} 診，下月計入新發特休`;
         } else if (isAnniversaryGrant) {
           const actionWord = isDeferredThisMonth ? "延後結算" : "已結算";
-          milestoneMsg = `${actionWord}舊期剩餘特休 ${fmtDaysShifts(oldRemShifts)} 共 ${fmtMoney(settleAmt)} 元，新期發放 ${newDays} 日合計 ${newDays * 2} 診`;
+          milestoneMsg = `${actionWord}舊期剩餘特休 ${fmtDaysShifts(oldRemShifts)} 共 ${fmtMoney(settleAmt)} 元，新期發放 ${newDays} 日合計 ${newDays * 2} 診，下月計入新發特休`;
         } else if (deferredFromPeriod || isDeferredThisMonth) {
           const actionWord = isDeferredThisMonth ? "延後結算" : "已結算";
           milestoneMsg = `${actionWord}舊期剩餘特休 ${fmtDaysShifts(oldRemShifts)} 共 ${fmtMoney(settleAmt)} 元`;
@@ -3909,7 +3914,7 @@
               </span>
             </div>
             <div style="font-size:12.5px;color:var(--text-main);line-height:1.65;margin-bottom:${isLocked ? "0" : "8px"};">
-              <div>已發：<strong>${esc(issuedSummary)}</strong>${latestGrantDate ? ` <span class="small muted">(${esc(latestGrantDate)})</span>` : ""}</div>
+              <div>已發：<strong>${esc(issuedSummary)}</strong>${displayGrantDate ? ` <span class="small muted">(${esc(displayGrantDate)})</span>` : ""}</div>
               <div>已用：<strong>${esc(usedSummary)}</strong>${activeTranches.length > 1 ? `（優先扣前一期）` : ""}</div>
               <div>剩餘：<strong>${esc(remainSummary)}</strong></div>
             </div>
