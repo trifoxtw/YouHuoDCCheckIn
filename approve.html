@@ -2391,14 +2391,51 @@
         return JSON.stringify(v, null, 2);
       })();
 
-      const sched = state.settings.shift_schedule || {
-        morning: { start: "09:05", end: "12:00", fixed_min: 175 },
-        afternoon: { start: "13:50", end: "17:30", fixed_min: 220 },
-        evening: { start: "18:25", end: "21:30", fixed_min: 185 },
+      const resolveShiftSchedule = (raw, period) => {
+        const src = raw && typeof raw === "object" ? raw : {};
+        const def = {
+          morning: { start: "09:05", end: "12:00", fixed_min: 175 },
+          afternoon: { start: "13:50", end: "17:30", fixed_min: 220 },
+          evening: { start: "18:25", end: "21:30", fixed_min: 185 },
+        };
+        const pickWin = (obj, k) => {
+          const v = obj && obj[k] && typeof obj[k] === "object" ? obj[k] : {};
+          return {
+            start: typeof v.start === "string" && /^\d{2}:\d{2}$/.test(v.start) ? v.start : def[k].start,
+            end: typeof v.end === "string" && /^\d{2}:\d{2}$/.test(v.end) ? v.end : def[k].end,
+            fixed_min: Number.isFinite(Number(v.fixed_min)) && Number(v.fixed_min) > 0 ? Number(v.fixed_min) : def[k].fixed_min,
+          };
+        };
+        const fallback = {
+          morning: pickWin(src, "morning"),
+          afternoon: pickWin(src, "afternoon"),
+          evening: pickWin(src, "evening"),
+        };
+        const bp = src.by_period && typeof src.by_period === "object" ? src.by_period : null;
+        if (bp && /^\d{6}$/.test(String(period || ""))) {
+          const keys = Object.keys(bp)
+            .filter((k) => /^\d{6}$/.test(k) && k <= period)
+            .sort((a, b) => b.localeCompare(a));
+          if (keys.length > 0 && bp[keys[0]] && typeof bp[keys[0]] === "object") {
+            const eff = bp[keys[0]];
+            return {
+              schedule: {
+                morning: pickWin({ ...fallback, ...eff }, "morning"),
+                afternoon: pickWin({ ...fallback, ...eff }, "afternoon"),
+                evening: pickWin({ ...fallback, ...eff }, "evening"),
+              },
+              effectivePeriod: keys[0],
+            };
+          }
+        }
+        return { schedule: fallback, effectivePeriod: null };
       };
-      const sm = sched.morning || { start: "09:05", end: "12:00", fixed_min: 175 };
-      const sa = sched.afternoon || { start: "13:50", end: "17:30", fixed_min: 220 };
-      const se = sched.evening || { start: "18:25", end: "21:30", fixed_min: 185 };
+      const resolvedSched = resolveShiftSchedule(state.settings.shift_schedule, state.payrollPeriod);
+      const sched = resolvedSched.schedule;
+      const schedEffectivePeriod = resolvedSched.effectivePeriod;
+      const sm = sched.morning;
+      const sa = sched.afternoon;
+      const se = sched.evening;
       const pDef = state.settings.payroll_defaults || { base_shifts: 47, full_attendance_bonus: 2000 };
       const rawPeriodLocked = Boolean(state.payroll.isLockedPeriod);
       const isManuallyUnlocked = rawPeriodLocked && state.unlockedPeriods && state.unlockedPeriods.has(state.payrollPeriod);
@@ -2699,8 +2736,9 @@
             <span style="font-weight:800;color:var(--primary);">${state.settingsOpen ? "▲" : "▼"}</span>
           </div>
           <div class="collapse-body ${state.settingsOpen ? "" : "hidden"}" id="settingsBody">
-            <div style="font-weight:800;font-size:13.5px;margin-bottom:8px;">🕒 全院班別時間（廣域設定）</div>
-            <div class="small muted" style="margin-bottom:8px;">欄位順序：班別｜上班時間｜下班時間｜固定分鐘（兼職/支援用）</div>
+            <div style="font-weight:800;font-size:13.5px;margin-bottom:4px;">🕒 全院班別時間（依月份沿用）</div>
+            <div class="small" style="color:#0f5e45;font-weight:700;margin-bottom:4px;">套用生效月份：${esc(state.payrollPeriod)}${schedEffectivePeriod && schedEffectivePeriod !== state.payrollPeriod ? `（目前沿用自 ${esc(schedEffectivePeriod)} 設定）` : schedEffectivePeriod === state.payrollPeriod ? `（本月有獨立設定）` : ""}</div>
+            <div class="small muted" style="margin-bottom:8px;">儲存後將記錄於 ${esc(state.payrollPeriod)} 並自動沿用至之後月份，直到下次再變更。欄位順序：班別｜上班｜下班｜固定分鐘（兼職/支援用）</div>
             <div class="pd-schedule-row">
               <span class="pd-schedule-lbl">早診</span>
               <input class="input mono" id="cfgMorningStart" type="time" value="${esc(sm.start || "09:05")}" />
@@ -4763,12 +4801,13 @@
         return;
       }
 
-      // Save global shift schedule
+      // Save per-month shift schedule (auto-inherited by future months)
       if (e.target.closest("#btnSaveShiftSchedule")) {
         const btn = $("btnSaveShiftSchedule");
         btn.disabled = true;
         try {
-          const rule_value = {
+          const p = state.payrollPeriod || NOW.ym.replace("-", "");
+          const entry = {
             morning: {
               start: $("cfgMorningStart").value || "09:05",
               end: $("cfgMorningEnd").value || "12:00",
@@ -4785,13 +4824,29 @@
               fixed_min: Number($("cfgEveningMin").value || 185),
             },
           };
+          const curRaw = (state.settings.shift_schedule && typeof state.settings.shift_schedule === "object")
+            ? state.settings.shift_schedule
+            : {};
+          const nextByPeriod = { ...(curRaw.by_period && typeof curRaw.by_period === "object" ? curRaw.by_period : {}) };
+          nextByPeriod[p] = entry;
+          const allKeys = Object.keys(nextByPeriod).filter((k) => /^\d{6}$/.test(k)).sort();
+          const isLatestKey = allKeys.length === 0 || p >= allKeys[allKeys.length - 1];
+          const rule_value = isLatestKey
+            ? { ...entry, by_period: nextByPeriod }
+            : {
+                morning: curRaw.morning || entry.morning,
+                afternoon: curRaw.afternoon || entry.afternoon,
+                evening: curRaw.evening || entry.evening,
+                by_period: nextByPeriod,
+              };
           await callApi({
             action: "settings_update",
             rule_name: "shift_schedule",
             rule_value,
           });
           state.settings.shift_schedule = rule_value;
-          toast("✅ 已更新全院班別時間設定");
+          toast(`✅ 已儲存 ${p} 班別時間（將自動沿用至後續月份）`);
+          await loadPayroll();
         } catch (err) {
           toast(err.message || "儲存班別時間失敗", "err");
         } finally {
