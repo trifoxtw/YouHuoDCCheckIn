@@ -2554,10 +2554,10 @@
                   <span class="${diffVal === 0 ? "hist-diff-zero" : "hist-diff-nonzero"}">差額 ${fmtSignedDiff(diffVal)}</span>
                 </div>` : ""}
                 ${remark ? `<div class="pd-remark-pill">備註：${esc(remark)}</div>` : ""}
-              </div>
-              <div class="card" style="margin:-6px 0 12px 0;padding:8px 12px;background:#f8fcfa;border-color:#d7ede4;display:flex;align-items:center;justify-content:space-between;gap:10px;">
-                <label class="small" style="font-weight:700;color:#0f5e45;white-space:nowrap;">現金獎金</label>
-                <input class="input tabular" type="number" min="0" placeholder="0" data-cash-bonus-uid="${esc(uid)}" value="${esc(cbPeriodMap[uid] ?? "")}" ${periodLocked ? 'disabled style="max-width:140px;height:36px;padding:4px 8px;background:#f3f4f6;color:#6b7280;"' : 'style="max-width:140px;height:36px;padding:4px 8px;"'} />
+                <div data-cash-bonus-wrap="1" style="margin-top:8px;padding-top:8px;border-top:1px dashed #d7ede4;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                  <label class="small" style="font-weight:700;color:#0f5e45;white-space:nowrap;">現金獎金</label>
+                  <input class="input tabular" type="number" min="0" placeholder="0" data-cash-bonus-uid="${esc(uid)}" value="${esc(cbPeriodMap[uid] ?? "")}" ${periodLocked ? 'disabled style="max-width:140px;height:36px;padding:4px 8px;background:#f3f4f6;color:#6b7280;"' : 'style="max-width:140px;height:36px;padding:4px 8px;"'} />
+                </div>
               </div>
             `;
           }).join("")}</div>
@@ -4629,7 +4629,7 @@
       }
 
       // Payroll detail drawer
-      if (e.target.closest("[data-cash-bonus-uid]")) return;
+      if (e.target.closest("[data-cash-bonus-uid], [data-cash-bonus-wrap]")) return;
       const pdBtn = e.target.closest("[data-open-payroll-detail]");
       if (pdBtn) {
         await openPayrollDetailDrawer(pdBtn.dataset.openPayrollDetail);
