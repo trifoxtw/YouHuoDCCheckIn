@@ -1523,7 +1523,7 @@
       payrollPeriodInitialized: false,
       unlockedPeriods: new Set(),
       payroll: { rows: [], waivedShifts: 0, availablePeriods: [], publishedPeriods: [], oldestUnpublishedPeriod: null },
-      settings: { leave_notify: null, leave_admins: null, payroll_waived_shifts: null, shift_schedule: null, payroll_defaults: null, payroll_export_target: null },
+      settings: { leave_notify: null, leave_admins: null, payroll_waived_shifts: null, shift_schedule: null, payroll_defaults: null, payroll_export_target: null, payroll_extra_items: null },
       settingsOpen: false,
       activePayrollDetail: null,
       profileName: "",
@@ -1813,6 +1813,7 @@
             shift_schedule: sData.shift_schedule ?? null,
             payroll_defaults: sData.payroll_defaults ?? null,
             payroll_export_target: sData.payroll_export_target ?? null,
+            payroll_extra_items: sData.payroll_extra_items ?? {},
           };
           loadedTabs.payroll = true;
         }
@@ -2549,6 +2550,40 @@
           <div class="section-title">本月薪資條預覽（${esc(state.payrollPeriod)}）</div>
         </div>
         ${previewHtml}
+
+        ${(() => {
+          const allEx = (state.settings.payroll_extra_items && typeof state.settings.payroll_extra_items === "object")
+            ? state.settings.payroll_extra_items
+            : {};
+          const items = Array.isArray(allEx[state.payrollPeriod]) && allEx[state.payrollPeriod].length > 0
+            ? allEx[state.payrollPeriod]
+            : [{ label: "", amount: "" }];
+          const disEx = periodLocked ? 'disabled style="background:#f3f4f6;color:#6b7280;"' : "";
+          const exTotal = items.reduce((acc, it) => acc + (Number(it.amount) || 0), 0);
+          return `
+            <div class="card" style="margin-top:14px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+                <div style="font-weight:800;font-size:14.5px;">添增細項</div>
+                <span class="badge badge-approved tabular" id="payrollExtraSubtotal">小計 ${fmtMoney(exTotal)}</span>
+              </div>
+              <div id="payrollExtraItemsList" style="display:flex;flex-direction:column;gap:6px;">
+                ${items.map((it) => `
+                  <div class="pe-row" style="display:grid;grid-template-columns:1fr 110px 36px;gap:6px;align-items:center;">
+                    <input class="input pe-label" placeholder="細項" value="${esc(it.label || "")}" ${disEx} />
+                    <input class="input tabular pe-amount" type="number" placeholder="金額" value="${esc(it.amount ?? "")}" ${disEx} />
+                    ${periodLocked ? `<span></span>` : `<button class="btn btn-danger btn-sm pe-del" type="button" style="height:44px;padding:0;">🗑</button>`}
+                  </div>
+                `).join("")}
+              </div>
+              ${periodLocked ? "" : `
+                <div style="display:flex;gap:8px;margin-top:8px;">
+                  <button class="btn btn-soft btn-sm" id="btnAddPayrollExtra" type="button" style="flex:1;">➕ 新增細項</button>
+                  <button class="btn btn-primary btn-sm" id="btnSavePayrollExtra" type="button" style="flex:1;">💾 儲存細項</button>
+                </div>
+              `}
+            </div>
+          `;
+        })()}
 
         ${periodLocked
           ? `<div class="card" style="margin-top:14px;background:#f8faf9;border-color:#d1d5db;">
@@ -4489,6 +4524,71 @@
       if (nextPeriodBtn && nextPeriodBtn.dataset.nextPeriod) {
         state.payrollPeriod = nextPeriodBtn.dataset.nextPeriod;
         await loadTabData("payroll", true);
+        return;
+      }
+
+      // Extra payroll items: add row
+      if (e.target.closest("#btnAddPayrollExtra")) {
+        const list = $("payrollExtraItemsList");
+        if (list) {
+          const row = document.createElement("div");
+          row.className = "pe-row";
+          row.style.cssText = "display:grid;grid-template-columns:1fr 110px 36px;gap:6px;align-items:center;";
+          row.innerHTML = `<input class="input pe-label" placeholder="細項" value="" /><input class="input tabular pe-amount" type="number" placeholder="金額" value="" /><button class="btn btn-danger btn-sm pe-del" type="button" style="height:44px;padding:0;">🗑</button>`;
+          list.appendChild(row);
+        }
+        return;
+      }
+
+      // Extra payroll items: delete row
+      const delPeBtn = e.target.closest(".pe-del");
+      if (delPeBtn) {
+        const row = delPeBtn.closest(".pe-row");
+        const list = $("payrollExtraItemsList");
+        if (row && list) {
+          if (list.querySelectorAll(".pe-row").length > 1) {
+            row.remove();
+          } else {
+            row.querySelector(".pe-label").value = "";
+            row.querySelector(".pe-amount").value = "";
+          }
+          const sum = Array.from(list.querySelectorAll(".pe-amount")).reduce((a, el) => a + (Number(el.value) || 0), 0);
+          const sub = $("payrollExtraSubtotal");
+          if (sub) sub.textContent = `小計 ${fmtMoney(sum)}`;
+        }
+        return;
+      }
+
+      // Extra payroll items: save to clinic_settings.payroll_extra_items[period]
+      if (e.target.closest("#btnSavePayrollExtra")) {
+        const btn = $("btnSavePayrollExtra");
+        btn.disabled = true;
+        try {
+          const items = Array.from(document.querySelectorAll("#payrollExtraItemsList .pe-row"))
+            .map((row) => ({
+              label: (row.querySelector(".pe-label")?.value || "").trim(),
+              amount: Number(row.querySelector(".pe-amount")?.value || 0),
+            }))
+            .filter((it) => it.label !== "" || it.amount !== 0);
+          const curMap = (state.settings.payroll_extra_items && typeof state.settings.payroll_extra_items === "object")
+            ? { ...state.settings.payroll_extra_items }
+            : {};
+          curMap[state.payrollPeriod] = items;
+          await callApi({
+            action: "settings_update",
+            rule_name: "payroll_extra_items",
+            rule_value: curMap,
+          });
+          state.settings.payroll_extra_items = curMap;
+          const sum = items.reduce((a, it) => a + (Number(it.amount) || 0), 0);
+          const sub = $("payrollExtraSubtotal");
+          if (sub) sub.textContent = `小計 ${fmtMoney(sum)}`;
+          toast("✅ 已儲存添增細項");
+        } catch (err) {
+          toast(err.message || "儲存添增細項失敗", "err");
+        } finally {
+          btn.disabled = false;
+        }
         return;
       }
 
