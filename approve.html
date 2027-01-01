@@ -2556,7 +2556,7 @@
                     <div style="font-size:18px;font-weight:800;color:var(--primary);" class="tabular">${fmtMoney(r.estimated_net ?? r.net_pay ?? 0)}</div>
                   </div>
                 </div>
-                <div class="item-meta">基本薪：${fmtMoney(r.base_pay ?? 0)}</div>
+                <div class="item-meta">底薪：${fmtMoney(r.base_pay ?? 0)}</div>
                 <div class="item-meta">已核假單：${esc(leaveTxt)}</div>
                 ${hasHist ? `<div class="hist-diff-row">
                   <span>新公式 ${fmtMoney(r.estimated_net ?? r.net_pay ?? 0)}</span>
