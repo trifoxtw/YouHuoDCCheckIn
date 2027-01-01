@@ -2511,6 +2511,20 @@
               </div>
             `;
           };
+          const fmtShortLeaveSummary = (raw) => {
+            const s = (typeof raw === "object" && raw !== null ? JSON.stringify(raw) : String(raw || "")).trim();
+            if (!s || s === "無") return "無";
+            const parts = s.split(/[、,，]+/).map((x) => x.trim()).filter(Boolean);
+            const out = parts.map((p) => {
+              const m = p.match(/^(.+?)\s*(\d+(?:\.\d+)?)\s*(診|分鐘|分|小時|天)?$/);
+              if (!m) return p;
+              const cleanLabel = m[1].replace(/[（(].*$/, "").trim();
+              const shortLabel = cleanLabel.slice(0, 2);
+              const unit = m[3] || "診";
+              return `${shortLabel}${m[2]}${unit}`;
+            });
+            return out.length > 0 ? out.join("、") : "無";
+          };
           const previewHtml = rows.length === 0
         ? `<div class="card empty-state">本期尚無可預覽的薪資資料</div>`
         : `
@@ -2525,27 +2539,25 @@
           <div class="mobile-only">${rows.map((r) => {
             const uid = r.lineUserId || r.line_user_id || "";
             const name = r.fullName || r.full_name || r.employee_name || staffNameById(uid);
+            const roleLabel = r.role_title || r.roleTitle || r.staff_category || "";
             const remark = String(r.remark || r.adjustment?.remark || "").trim();
             const hasHist = r.historicalNetPay !== null && r.historicalNetPay !== undefined;
             const diffVal = Number(r.diffAmount ?? (hasHist ? Number(r.estimated_net ?? r.net_pay ?? 0) - Number(r.historicalNetPay) : 0));
             const rowLocked = Boolean(r.isLockedPeriod || periodLocked);
-            const leaveTxt = typeof r.approved_leave_summary === "object" && r.approved_leave_summary !== null
-              ? JSON.stringify(r.approved_leave_summary)
-              : (r.approved_leave_summary || "無");
+            const leaveTxt = fmtShortLeaveSummary(r.approved_leave_summary);
             return `
               <div class="card card-clickable" data-open-payroll-detail="${esc(uid)}" style="margin-bottom:10px;">
                 <div class="item-top">
                   <div>
                     <div class="item-title">${esc(name)} ${rowLocked ? `<span class="badge badge-muted" style="font-size:10px;padding:1px 6px;">🔒 唯讀</span>` : ""} <span class="small muted">›</span></div>
-                    <div class="small muted">${esc(r.staff_category || "")}｜出勤 ${fmtNum(r.worked_shifts ?? 0)} 診</div>
+                    <div class="small muted">${esc(roleLabel)}｜出勤 ${fmtNum(r.worked_shifts ?? 0)} 診</div>
                   </div>
                   <div style="text-align:right;">
                     <div style="font-size:18px;font-weight:800;color:var(--primary);" class="tabular">${fmtMoney(r.estimated_net ?? r.net_pay ?? 0)}</div>
-                    <div class="small muted">${hasHist ? "新公式純算" : "預估實發"}</div>
                   </div>
                 </div>
-                <div class="item-meta">底薪/時薪基準：${fmtMoney(r.base_pay ?? 0)}｜特休餘額：${fmtNum(r.annual_leave_remaining ?? 0)} 診</div>
-                <div class="item-meta">已核准請假：${esc(leaveTxt)}｜減免診數：${fmtNum(r.waived_shifts ?? waived)} 診</div>
+                <div class="item-meta">基本薪：${fmtMoney(r.base_pay ?? 0)}</div>
+                <div class="item-meta">已核假單：${esc(leaveTxt)}</div>
                 ${hasHist ? `<div class="hist-diff-row">
                   <span>新公式 ${fmtMoney(r.estimated_net ?? r.net_pay ?? 0)}</span>
                   <span class="muted">|</span>
