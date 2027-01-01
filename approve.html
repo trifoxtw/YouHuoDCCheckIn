@@ -3980,7 +3980,7 @@
             <div class="pd-form-grid" style="align-items:start;">
               <div class="field">
                 <label class="field-label" style="display:flex;align-items:center;justify-content:space-between;height:20px;line-height:20px;white-space:nowrap;">
-                  <span>本月職位</span>
+                  <span>職位</span>
                   <span class="badge ${effPayType === "monthly" ? "badge-approved" : "badge-pending"}" id="pdPayTypeBadge" style="font-size:10px;padding:1px 6px;">${effPayType === "monthly" ? "月薪制" : "時薪制"}</span>
                 </label>
                 <select class="select" id="pdRoleTitleOverride" style="height:44px;box-sizing:border-box;" ${disAttr}>
@@ -3988,11 +3988,11 @@
                 </select>
               </div>
               <div class="field" id="pdBaseSalaryWrap" style="${effPayType === "monthly" ? "" : "display:none;"}">
-                <label class="field-label" style="display:flex;align-items:center;height:20px;line-height:20px;white-space:nowrap;">本月底薪</label>
+                <label class="field-label" style="display:flex;align-items:center;height:20px;line-height:20px;white-space:nowrap;">底薪</label>
                 <input class="input tabular" id="pdBaseSalaryOverride" type="number" min="0" style="height:44px;box-sizing:border-box;" value="${esc(curBaseVal)}" placeholder="${esc(defaultBaseVal)}" ${disAttr} />
               </div>
               <div class="field" id="pdHourlyRateWrap" style="${effPayType === "hourly" ? "" : "display:none;"}">
-                <label class="field-label" style="display:flex;align-items:center;height:20px;line-height:20px;white-space:nowrap;">本月時薪</label>
+                <label class="field-label" style="display:flex;align-items:center;height:20px;line-height:20px;white-space:nowrap;">時薪</label>
                 <input class="input tabular" id="pdHourlyRateOverride" type="number" min="0" style="height:44px;box-sizing:border-box;" value="${esc(curHourlyVal)}" placeholder="${esc(defaultHourlyVal)}" ${disAttr} />
               </div>
               <div class="field">
