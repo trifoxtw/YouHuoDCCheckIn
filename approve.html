@@ -3761,20 +3761,20 @@
         const step6Html = `
           <div class="pd-section">
             <div class="pd-sec-head">
-              <div class="pd-sec-title"><span class="pd-step">6</span>全勤判定</div>
+              <div class="pd-sec-title"><span class="pd-step">6</span>全勤</div>
               <span class="badge ${Number(fa.effectiveAmount ?? 0) > 0 ? "badge-approved" : "badge-rejected"}">實領 ${fmtMoney(fa.effectiveAmount ?? 0)}</span>
             </div>
             <div style="font-size:12.5px;margin-bottom:8px;padding:8px 10px;border-radius:10px;background:var(--bg-subtle);border:1px solid #e1ece7;">
               <div>自動計算金額：<strong class="tabular">${fmtMoney(fa.autoAmount ?? 0)}</strong>${fa.overridden ? ` <span class="badge badge-pending">主管已覆寫</span>` : ""}</div>
-              <div class="small" style="margin-top:2px;color:#c62828;font-weight:700;">判定原因：${esc(fa.reason || "—")}</div>
+              <div class="small" style="margin-top:2px;color:#c62828;font-weight:700;">${esc(fa.reason || "—")}</div>
             </div>
             <div class="pd-form-grid">
               <div class="field">
-                <label class="field-label">全勤覆寫金額</label>
+                <label class="field-label">修改全勤金額</label>
                 <input class="input tabular" id="pdFaOverride" type="number" placeholder="自動：${esc(fa.autoAmount ?? 0)}" value="${esc(adj.full_attendance_override ?? "")}" ${disAttr} />
               </div>
               <div class="field">
-                <label class="field-label">全勤說明備註</label>
+                <label class="field-label">修改備註</label>
                 <input class="input" id="pdFaNote" placeholder="選填" value="${esc(adj.full_attendance_note || "")}" ${disAttr} />
               </div>
             </div>
@@ -3804,7 +3804,7 @@
         const step7Html = `
           <div class="pd-section">
             <div class="pd-sec-head">
-              <div class="pd-sec-title"><span class="pd-step">7</span>職位、基本薪資、獎金與勞健保</div>
+              <div class="pd-sec-title"><span class="pd-step">7</span>獎金與勞健保</div>
               ${ins.bracketSalary ? `<span class="small muted">投保級距 ${fmtMoney(ins.bracketSalary)}</span>` : ""}
             </div>
             <div class="pd-form-grid" style="align-items:start;">
