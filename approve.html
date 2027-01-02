@@ -3306,7 +3306,7 @@
 
           const groupsHtml = groups.slice().reverse().map((g, gi) => {
             const isLatest = gi === 0;
-            const rowsHtml = g.items.map(({ r, evType, delta, note, balanceAfter }) => {
+            const rowsHtml = g.items.slice().reverse().map(({ r, evType, delta, note, balanceAfter }) => {
               const isSettle = note.includes("結算");
               const badgeTxt = isSettle ? "結算" : (evType === "use" ? "使用" : (delta > 0 ? "回補" : "扣減"));
               const badgeCls = isSettle ? "badge-muted" : (delta < 0 ? "badge-rejected" : "badge-info");
@@ -3352,15 +3352,15 @@
               <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#f8faf9;border:1px solid #d7ede4;border-radius:10px;padding:10px 6px;text-align:center;">
                 <div>
                   <div class="small muted" style="font-size:11px;">累計已發</div>
-                  <div class="tabular" style="font-weight:800;font-size:13px;">${fmtDaysSh(totalGranted)}</div>
+                  <div class="tabular" style="font-weight:800;font-size:13px;line-height:1.35;">${fmtNum(Number((totalGranted / 2).toFixed(2)))}日<br/><span class="small muted" style="font-weight:600;">(${fmtSh(totalGranted)}診)</span></div>
                 </div>
                 <div>
                   <div class="small muted" style="font-size:11px;">累計已用/結</div>
-                  <div class="tabular" style="font-weight:800;font-size:13px;color:#b45309;">${fmtDaysSh(totalUsed)}</div>
+                  <div class="tabular" style="font-weight:800;font-size:13px;color:#b45309;line-height:1.35;">${fmtNum(Number((totalUsed / 2).toFixed(2)))}日<br/><span class="small" style="font-weight:600;">(${fmtSh(totalUsed)}診)</span></div>
                 </div>
                 <div>
                   <div class="small muted" style="font-size:11px;">目前剩餘</div>
-                  <div class="tabular" style="font-weight:900;font-size:13.5px;color:var(--primary);">${fmtDaysSh(running)}</div>
+                  <div class="tabular" style="font-weight:900;font-size:13.5px;color:var(--primary);line-height:1.35;">${fmtNum(Number((running / 2).toFixed(2)))}日<br/><span class="small" style="font-weight:700;">(${fmtSh(running)}診)</span></div>
                 </div>
               </div>
             </div>
