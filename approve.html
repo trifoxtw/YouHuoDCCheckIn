@@ -1621,10 +1621,11 @@
         row = sum[lineUserId];
       }
       if (!row) return { granted: 0, used: 0, remaining: 0 };
-      const granted = Number(row.granted ?? row.grant_total ?? row.total_granted ?? row.grant ?? 0);
-      const used = Number(row.used ?? row.use_total ?? row.total_used ?? row.use ?? 0);
+      const granted = Number(row.grantSum ?? row.granted ?? row.grant_total ?? row.total_granted ?? row.grant ?? 0);
+      const usedRaw = Number(row.useSum ?? row.used ?? row.use_total ?? row.total_used ?? row.use ?? 0);
+      const used = Math.abs(usedRaw);
       const remaining = Number(
-        row.remaining ?? row.balance ?? row.latest_balance ?? row.snapshot ?? (granted - used)
+        row.remainingShifts ?? row.netShifts ?? row.remaining ?? row.balance ?? row.latest_balance ?? row.snapshot ?? (granted - used)
       );
       return { granted, used, remaining };
     }
@@ -2234,34 +2235,61 @@
           bodyHtml = `<div class="card empty-state">沒有符合的人員資料</div>`;
         } else {
           bodyHtml = `
-            <div class="table-wrap">
+            <div class="mobile-only">${list.map((s) => {
+              const lg = getLedgerFor(s.line_user_id);
+              const fmtSh = (v) => fmtNum(Number(Number(v || 0).toFixed(2)));
+              return `
+                <div class="card card-clickable" data-open-al-detail="${esc(s.line_user_id)}" style="margin-bottom:10px;padding:12px 14px;">
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                    <div style="min-width:0;">
+                      <div style="font-weight:800;font-size:15.5px;color:var(--text-main);">${esc(s.full_name)}</div>
+                      <div class="small muted">${esc(s.role_title || s.staff_category || "")}${s.onboard_date ? `｜到職 ${esc(s.onboard_date)}` : ""}</div>
+                    </div>
+                    <span class="btn btn-soft btn-sm" style="white-space:nowrap;flex-shrink:0;padding:4px 10px;font-size:12px;">明細 ›</span>
+                  </div>
+                  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;padding-top:8px;border-top:1px dashed #e2e8f0;text-align:center;">
+                    <div>
+                      <div class="small muted" style="font-size:11px;">累計已發</div>
+                      <div class="tabular" style="font-weight:700;font-size:14px;">${fmtSh(lg.granted)} 診</div>
+                    </div>
+                    <div>
+                      <div class="small muted" style="font-size:11px;">已用／結算</div>
+                      <div class="tabular" style="font-weight:700;font-size:14px;color:#b45309;">${fmtSh(lg.used)} 診</div>
+                    </div>
+                    <div>
+                      <div class="small muted" style="font-size:11px;">目前剩餘</div>
+                      <div class="tabular" style="font-weight:800;font-size:14.5px;color:${lg.remaining > 0 ? "var(--primary)" : "var(--text-sub)"};">${fmtSh(lg.remaining)} 診</div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join("")}</div>
+            <div class="table-wrap desktop-only">
               <table class="data-table">
                 <thead>
                   <tr>
                     <th>姓名</th>
-                    <th class="desktop-only">職稱 / 類別</th>
-                    <th class="desktop-only">到職日</th>
-                    <th class="num">已入帳(診)</th>
-                    <th class="num">已使用(診)</th>
-                    <th class="num">剩餘(診)</th>
+                    <th>職稱 / 類別</th>
+                    <th>到職日</th>
+                    <th class="num">累計已發(診)</th>
+                    <th class="num">已用／結算(診)</th>
+                    <th class="num">目前剩餘(診)</th>
                     <th></th>
                   </tr>
                 </thead>
                 <tbody>
                   ${list.map((s) => {
                     const lg = getLedgerFor(s.line_user_id);
+                    const fmtSh = (v) => fmtNum(Number(Number(v || 0).toFixed(2)));
                     return `
-                      <tr class="card-clickable" data-edit-staff="${esc(s.line_user_id)}">
-                        <td>
-                          <strong>${esc(s.full_name)}</strong>
-                          <div class="small muted mobile-only">${esc(s.staff_category || "")} ${s.onboard_date ? `・${esc(s.onboard_date)}` : ""}</div>
-                        </td>
-                        <td class="desktop-only">${esc(s.role_title || "—")} <span class="badge badge-cat">${esc(s.staff_category || "")}</span></td>
-                        <td class="desktop-only tabular">${esc(s.onboard_date || "—")}</td>
-                        <td class="num">${fmtNum(lg.granted)}</td>
-                        <td class="num">${fmtNum(lg.used)}</td>
-                        <td class="num"><strong style="color:${lg.remaining > 0 ? "var(--primary)" : "var(--text-sub)"};">${fmtNum(lg.remaining)}</strong></td>
-                        <td style="text-align:right;"><span class="small muted">明細 ›</span></td>
+                      <tr class="card-clickable" data-open-al-detail="${esc(s.line_user_id)}">
+                        <td><strong>${esc(s.full_name)}</strong></td>
+                        <td>${esc(s.role_title || "—")} <span class="badge badge-cat">${esc(s.staff_category || "")}</span></td>
+                        <td class="tabular">${esc(s.onboard_date || "—")}</td>
+                        <td class="num">${fmtSh(lg.granted)}</td>
+                        <td class="num">${fmtSh(lg.used)}</td>
+                        <td class="num"><strong style="color:${lg.remaining > 0 ? "var(--primary)" : "var(--text-sub)"};">${fmtSh(lg.remaining)}</strong></td>
+                        <td style="text-align:right;white-space:nowrap;"><span class="small muted">明細 ›</span></td>
                       </tr>
                     `;
                   }).join("")}
@@ -3202,6 +3230,149 @@
           };
         },
       });
+    }
+
+    function openAnnualLeaveHistoryModal(s) {
+      const fmtSh = (v) => fmtNum(Number(Number(v || 0).toFixed(2)));
+      const fmtDaysSh = (v) => {
+        const n = Number(Number(v || 0).toFixed(2));
+        const d = Number((n / 2).toFixed(2));
+        return `${fmtNum(d)}日（${fmtNum(n)}診）`;
+      };
+      openModal({
+        title: `🌿 特休明細｜${s.full_name}`,
+        bodyHtml: `<div id="alHistBody" style="padding:16px 0;text-align:center;" class="muted"><span class="spinner"></span> 正在載入 ${esc(s.full_name)} 的歷年特休明細…</div>`,
+        footerHtml: `
+          <button class="btn btn-soft" type="button" id="btnAlHistEditStaff">編輯人員資料</button>
+          <button class="btn btn-primary" type="button" onclick="closeModal()">關閉</button>
+        `,
+      });
+      const editBtn = $("btnAlHistEditStaff");
+      if (editBtn) editBtn.onclick = () => openStaffDrawer(s);
+
+      callApi({ action: "annual_leave_ledger", lineUserId: s.line_user_id })
+        .then((res) => {
+          const box = $("alHistBody");
+          if (!box) return;
+          const rows = Array.isArray(res.rows) ? res.rows.slice() : [];
+          if (rows.length === 0) {
+            box.innerHTML = `<div class="muted" style="padding:20px 0;">目前尚無任何特休發放或使用紀錄${s.onboard_date ? `<br/><span class="small">到職日：${esc(s.onboard_date)}</span>` : ""}</div>`;
+            return;
+          }
+          // Sort chronologically (oldest -> newest) so running balance flows from Year 1 to latest
+          rows.sort((a, b) => {
+            const dc = String(a.event_date || "").localeCompare(String(b.event_date || ""));
+            if (dc !== 0) return dc;
+            const order = { grant: 0, snapshot: 1, use: 2, adjust: 3, refund: 3 };
+            const oa = order[String(a.event_type || "").toLowerCase()] ?? 2;
+            const ob = order[String(b.event_type || "").toLowerCase()] ?? 2;
+            if (oa !== ob) return oa - ob;
+            return String(a.created_at || "").localeCompare(String(b.created_at || ""));
+          });
+
+          let running = 0;
+          let totalGranted = 0;
+          let totalUsed = 0;
+          const groups = [];
+          let curGroup = null;
+          for (const r of rows) {
+            const evType = String(r.event_type || "").toLowerCase();
+            const delta = Number(r.shifts ?? r.shifts_delta ?? r.amount ?? 0);
+            const note = String(r.note || r.source_ref || "");
+            if (evType === "grant") {
+              totalGranted += delta;
+              running = Number((running + delta).toFixed(2));
+              curGroup = {
+                title: `${String(r.event_date || "").slice(0, 7).replace("-", "/")} 發放`,
+                date: String(r.event_date || ""),
+                grantShifts: delta,
+                note,
+                items: [],
+              };
+              groups.push(curGroup);
+            } else {
+              if (evType === "use") totalUsed += Math.abs(delta);
+              running = Number((running + delta).toFixed(2));
+              if (!curGroup) {
+                curGroup = { title: "前期／其他紀錄", date: "", grantShifts: 0, note: "", items: [] };
+                groups.push(curGroup);
+              }
+              curGroup.items.push({ r, evType, delta, note, balanceAfter: running });
+            }
+            if (evType === "grant" && curGroup) {
+              curGroup.grantBalanceAfter = running;
+            }
+          }
+
+          const groupsHtml = groups.slice().reverse().map((g, gi) => {
+            const isLatest = gi === 0;
+            const rowsHtml = g.items.map(({ r, evType, delta, note, balanceAfter }) => {
+              const isSettle = note.includes("結算");
+              const badgeTxt = isSettle ? "結算" : (evType === "use" ? "使用" : (delta > 0 ? "回補" : "扣減"));
+              const badgeCls = isSettle ? "badge-muted" : (delta < 0 ? "badge-rejected" : "badge-info");
+              return `
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:7px 0;border-top:1px dashed #e2e8f0;font-size:12.5px;">
+                  <div style="min-width:0;">
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <span class="tabular" style="font-weight:700;color:var(--text-main);">${esc(r.event_date || "")}</span>
+                      <span class="badge ${badgeCls}" style="font-size:10.5px;padding:1px 6px;">${badgeTxt}</span>
+                    </div>
+                    ${note ? `<div class="small muted" style="margin-top:2px;line-height:1.4;">${esc(note)}</div>` : ""}
+                  </div>
+                  <div style="text-align:right;flex-shrink:0;" class="tabular">
+                    <div style="font-weight:800;color:${delta < 0 ? "#c62828" : "var(--primary)"};">${delta > 0 ? "+" : ""}${fmtSh(delta)} 診</div>
+                    <div class="small muted">餘 ${fmtSh(balanceAfter)} 診</div>
+                  </div>
+                </div>
+              `;
+            }).join("");
+
+            return `
+              <div style="border:1px solid ${isLatest ? "#a7d7c5" : "#e2e8f0"};border-radius:12px;padding:10px 12px;margin-bottom:10px;background:${isLatest ? "#f4fbf8" : "#fff"};text-align:left;">
+                <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+                  <div>
+                    <div style="font-weight:800;font-size:13.5px;color:#0f5e45;">
+                      ${esc(g.date || g.title)} ${isLatest ? `<span class="badge badge-approved" style="font-size:10px;padding:1px 6px;">最新一期</span>` : ""}
+                    </div>
+                    ${g.note ? `<div class="small muted" style="margin-top:2px;">${esc(g.note)}</div>` : ""}
+                  </div>
+                  ${g.grantShifts > 0 ? `<div style="text-align:right;flex-shrink:0;" class="tabular">
+                    <div style="font-weight:800;color:var(--primary);">+${fmtSh(g.grantShifts)} 診</div>
+                    <div class="small muted">${fmtNum(g.grantShifts / 2)} 日</div>
+                  </div>` : ""}
+                </div>
+                ${rowsHtml}
+              </div>
+            `;
+          }).join("");
+
+          box.innerHTML = `
+            <div style="text-align:left;margin-bottom:10px;">
+              ${s.onboard_date ? `<div class="small muted" style="margin-bottom:8px;">到職日：<strong class="tabular">${esc(s.onboard_date)}</strong>｜職位：${esc(s.role_title || s.staff_category || "—")}</div>` : ""}
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:#f8faf9;border:1px solid #d7ede4;border-radius:10px;padding:10px 6px;text-align:center;">
+                <div>
+                  <div class="small muted" style="font-size:11px;">累計已發</div>
+                  <div class="tabular" style="font-weight:800;font-size:13px;">${fmtDaysSh(totalGranted)}</div>
+                </div>
+                <div>
+                  <div class="small muted" style="font-size:11px;">累計已用/結</div>
+                  <div class="tabular" style="font-weight:800;font-size:13px;color:#b45309;">${fmtDaysSh(totalUsed)}</div>
+                </div>
+                <div>
+                  <div class="small muted" style="font-size:11px;">目前剩餘</div>
+                  <div class="tabular" style="font-weight:900;font-size:13.5px;color:var(--primary);">${fmtDaysSh(running)}</div>
+                </div>
+              </div>
+            </div>
+            <div style="max-height:55vh;overflow-y:auto;padding-right:2px;">
+              ${groupsHtml}
+            </div>
+          `;
+        })
+        .catch((err) => {
+          const box = $("alHistBody");
+          if (box) box.innerHTML = `<div style="color:var(--danger);padding:16px 0;">無法載入特休明細：${esc(err.message)}</div>`;
+        });
     }
 
     async function runAnnualLeaveSync() {
@@ -4632,6 +4803,15 @@
           toast(err.message || `${actionLabel}失敗`, "err");
           tmBtn.disabled = false;
         }
+        return;
+      }
+
+      // Full annual leave history modal (first year -> latest period)
+      const alDetailEl = e.target.closest("[data-open-al-detail]");
+      if (alDetailEl) {
+        const uid = alDetailEl.dataset.openAlDetail;
+        const staffObj = state.staff.find((s) => s.line_user_id === uid);
+        if (staffObj) openAnnualLeaveHistoryModal(staffObj);
         return;
       }
 
