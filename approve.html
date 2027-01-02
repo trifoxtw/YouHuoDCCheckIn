@@ -1689,12 +1689,24 @@
       if (typeof onMount === "function") onMount();
     }
 
+    let payrollOverviewDirty = false;
+    function markTabsDirty(tabs = ["overview", "leaves", "attendance", "staff", "payroll"], reloadPayrollOnClose = true) {
+      for (const t of tabs) {
+        if (Object.prototype.hasOwnProperty.call(loadedTabs, t)) loadedTabs[t] = false;
+      }
+      if (reloadPayrollOnClose) payrollOverviewDirty = true;
+    }
+
     function closeModal() {
       $("modalRoot").classList.add("hidden");
       $("modalSheet").classList.remove("wide");
       $("modalBody").innerHTML = "";
       $("modalFoot").innerHTML = "";
       document.body.style.overflow = "";
+      if (payrollOverviewDirty && activeTab === "payroll") {
+        payrollOverviewDirty = false;
+        setTimeout(() => loadTabData("payroll", true), 0);
+      }
     }
 
     function openSubModal({ title, bodyHtml, footHtml, onMount }) {
@@ -1818,6 +1830,7 @@
             payroll_cash_bonuses: sData.payroll_cash_bonuses ?? {},
           };
           loadedTabs.payroll = true;
+          payrollOverviewDirty = false;
         }
         updateNavBadges();
         renderTab(tab);
@@ -3517,8 +3530,7 @@
                 reason,
               });
               toast("✅ 已建立主管補假單");
-              loadedTabs.overview = false;
-              loadedTabs.leaves = false;
+              markTabsDirty(["overview", "leaves", "payroll"]);
               closeSubModal();
               await openPayrollDetailDrawer(lineUserId, { keepScroll: true });
             } catch (err) {
@@ -3582,6 +3594,7 @@
                 note,
               });
               toast("✅ 已儲存打卡覆寫");
+              markTabsDirty(["overview", "attendance", "payroll"]);
               closeSubModal();
               await openPayrollDetailDrawer(lineUserId, { keepScroll: true });
             } catch (err) {
@@ -3605,6 +3618,7 @@
                   note,
                 });
                 toast("🙈 已忽略此筆打卡（不計薪）");
+                markTabsDirty(["overview", "attendance", "payroll"]);
                 closeSubModal();
                 await openPayrollDetailDrawer(lineUserId, { keepScroll: true });
               } catch (err) {
@@ -3627,6 +3641,7 @@
                   delete: true,
                 });
                 toast("↺ 已還原原始打卡");
+                markTabsDirty(["overview", "attendance", "payroll"]);
                 closeSubModal();
                 await openPayrollDetailDrawer(lineUserId, { keepScroll: true });
               } catch (err) {
@@ -4457,8 +4472,7 @@
                   });
                   const st = btn.dataset.pdLeaveAct;
                   toast(st === "approved" ? "✅ 已核准假單" : (st === "pending" ? "🕒 已改回待審核" : "❌ 已駁回假單"));
-                  loadedTabs.overview = false;
-                  loadedTabs.leaves = false;
+                  markTabsDirty(["overview", "leaves", "payroll"]);
                   await openPayrollDetailDrawer(lineUserId, { keepScroll: true });
                 } catch (err) {
                   toast(err.message || "假單審核失敗", "err");
@@ -4505,6 +4519,7 @@
                     annual_leave_deferred: nextDefer,
                   });
                   toast(nextDefer ? "⏸ 已延後結算（下個月將繼續自動提醒）" : "✅ 已恢復本月結算");
+                  markTabsDirty(["overview", "staff", "payroll"]);
                   await openPayrollDetailDrawer(lineUserId, { keepScroll: true });
                 } catch (err) {
                   toast(err.message || "更新延後結算狀態失敗", "err");
@@ -4530,7 +4545,7 @@
                   note,
                 });
                 toast(`✅ 已回補 ${shifts} 診特休`);
-                loadedTabs.staff = false;
+                markTabsDirty(["overview", "staff", "payroll"]);
                 await openPayrollDetailDrawer(lineUserId, { keepScroll: true });
               } catch (err) {
                 toast(err.message || "回補失敗", "err");
@@ -4545,6 +4560,7 @@
               try {
                 await callApi(collectAdjustmentPayload());
                 toast("💾 已儲存核算，正在重算預覽…");
+                markTabsDirty(["overview", "staff"], false);
                 await loadTabData("payroll", true);
                 await openPayrollDetailDrawer(lineUserId, { keepScroll: true });
               } catch (err) {
@@ -4586,6 +4602,7 @@
                   slips: [slipPayload],
                 });
                 toast(`✅ 已發布「${fullName}」${state.payrollPeriod} 薪資條`);
+                markTabsDirty(["overview", "staff"], false);
                 await loadTabData("payroll", true);
                 await openPayrollDetailDrawer(lineUserId, { keepScroll: true });
               } catch (err) {
